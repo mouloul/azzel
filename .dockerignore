@@ -1,0 +1,33 @@
+# Contexte de build Docker : ni secrets, ni dépendances de l'hôte, ni artefacts.
+.git
+**/node_modules
+**/.next
+**/*.tsbuildinfo
+**/.DS_Store
+coverage
+
+# Environnement : jamais dans l'image (les variables passent au démarrage)
+.env
+.env.*
+!.env.example
+deploy/.env
+*.recette
+
+# Données coureurs (preuves) et documents internes
+data
+**/data
+
+# Planification, outillage et docs : inutiles au build
+_bmad
+_bmad-output
+.claude
+.github
+.opencode
+docs/draft
+docs/polices-source
+docs/*.pdf
+docs/*.docx
+
+# Mobile : non construit ici
+apps/runners/node_modules
+apps/runners/.expo

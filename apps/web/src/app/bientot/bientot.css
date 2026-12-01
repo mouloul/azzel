@@ -1,0 +1,145 @@
+/* Page de garde avec compte à rebours (portail d'ouverture).
+   Aucune couleur littérale : tokens uniquement, clair et sombre (le thème est
+   posé sur <html data-theme> par le script du layout). */
+
+/* L'en-tête, le pied et l'onglet « Mon trail » portent la navigation du site :
+   avant l'ouverture, aucun lien ne doit mener ailleurs. */
+body:has(.page-garde) .site-header,
+body:has(.page-garde) .site-footer,
+body:has(.page-garde) .mon-trail {
+  display: none;
+}
+
+/* L'onglet « Mon trail » masqué, son couloir réservé en mobile (globals.css,
+   `body:has(.mon-trail__onglet) main`) n'a plus lieu d'être : sans cette
+   règle, la carte est décentrée de 44 px. Sélecteur à id pour l'emporter. */
+body:has(.page-garde) main#contenu {
+  padding-inline-end: 0;
+}
+
+.page-garde {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  /* Hauteur visible réelle sous la barre d'adresse mobile (repli : 100vh). */
+  min-height: 100dvh;
+  padding: var(--az-space-6) var(--az-space-gutter);
+}
+
+.page-garde__carte {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--az-space-5);
+  width: 100%;
+  max-width: 720px;
+  padding: var(--az-space-7) var(--az-space-5);
+  border: 1px solid var(--az-filet);
+  border-radius: var(--az-radius-lg);
+  background: var(--az-surface);
+  text-align: center;
+}
+
+.page-garde__logo {
+  display: block;
+  height: 64px;
+  aspect-ratio: 540 / 140;
+  background-image: url('/charte/logos/aitaissi-logo.svg');
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
+
+[data-theme='dark'] .page-garde__logo {
+  background-image: url('/charte/logos/aitaissi-logo-negatif.svg');
+}
+
+.page-garde__titre {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--heading);
+  text-wrap: balance;
+}
+
+.page-garde__decompte {
+  width: 100%;
+}
+
+.page-garde__unites {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--az-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page-garde__unite {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--az-space-1);
+  padding: var(--az-space-4) var(--az-space-2);
+  border: 1px solid var(--az-filet);
+  border-radius: var(--az-radius-md);
+  background: var(--az-bg);
+}
+
+.page-garde__valeur {
+  font-family: var(--font-display);
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--heading);
+}
+
+.page-garde__libelle {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--az-texte-2);
+}
+
+.page-garde__date {
+  margin: 0;
+  font-size: var(--az-font-size-body-lg);
+  color: var(--az-texte);
+}
+
+@media (max-width: 480px) {
+  .page-garde__carte {
+    padding-inline: var(--az-space-4);
+  }
+
+  .page-garde__logo {
+    height: 48px;
+  }
+
+  .page-garde__titre {
+    font-size: 30px;
+  }
+
+  .page-garde__valeur {
+    font-size: 36px;
+  }
+
+  .page-garde__libelle {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+  }
+}
+
+/* Petits écrans (320 px) : « SECONDES » ne tient plus dans un quart de
+   largeur — deux colonnes. */
+@media (max-width: 360px) {
+  .page-garde__unites {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

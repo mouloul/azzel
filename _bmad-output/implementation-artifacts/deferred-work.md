@@ -362,3 +362,7 @@ Revue à 4 couches (Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance
 - source_spec: `_bmad-output/implementation-artifacts/spec-12-1-observabilite-de-production.md`
   summary: Vérifier en recette que les 3 crons (`emails:send`, `inscriptions:echeances`, `emails:j7`) appellent bien `HEARTBEAT_URL_EMAILS`/`_ECHEANCES`/`_J7` (URL pointée vers un serveur local).
   evidence: Revue 12.1 (VG), non vérifié — une faute de nom rendrait un cron muet pour le moniteur (medium) ; le câblage est derrière `invokedDirectly`, non exercé par les tests.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-prod-vps-page-garde.md`
+  summary: Aucun test ne monte `CompteARebours` pour vérifier que le décompte à zéro déclenche bien `rechargerALOuverture` puis `location.reload`.
+  evidence: vitest en environnement `node` sans jsdom ; `page.test.tsx` fait un rendu statique (effets non exécutés). Un câblage cassé ne se verrait qu'à la vérification manuelle du 15/12 à 8 h (deploiement-production-vps.md § 8).

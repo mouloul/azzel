@@ -1,0 +1,66 @@
+# Pile de production Azzel : application Next + Caddy (TLS automatique).
+# Pilotée à la main depuis le VPS, dans ce répertoire :
+#   cp env.production.example .env   # puis renseigner les valeurs (mode 600)
+#   docker compose up -d --build
+# Redéploiement : git pull && docker compose up -d --build
+# Mode opératoire : _bmad-output/implementation-artifacts/deploiement-production-vps.md
+#
+# Pas de base Postgres ici : la base de production reste Supabase.
+# Seul Caddy publie des ports (80/443) ; l'application n'est joignable que par lui.
+
+name: azzel
+
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_ARCGIS_API_KEY: ${NEXT_PUBLIC_ARCGIS_API_KEY:-}
+    image: azzel-web
+    env_file: .env
+    restart: unless-stopped
+    # pnpm lance Next en processus fils : un init relaie SIGTERM (arrêt propre).
+    init: true
+    logging: &journaux
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    volumes:
+      - preuves:/data/preuves
+    expose:
+      - "3000"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    logging: *journaux
+    depends_on:
+      - web
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  # Crons et commandes ponctuelles : même image que l'application, à la demande.
+  #   docker compose run --rm outils pnpm -F @azzel/web emails:send
+  # Les migrations, elles, se lancent depuis un poste (rôle propriétaire, jamais
+  # dans .env) : voir le mode opératoire, § 5.
+  outils:
+    profiles: ["outils"]
+    image: azzel-web
+    env_file: .env
+    init: true
+    volumes:
+      - preuves:/data/preuves
+
+volumes:
+  # Certificats Let's Encrypt : à ne jamais perdre (limites d'émission).
+  caddy_data:
+  caddy_config:
+  preuves:
