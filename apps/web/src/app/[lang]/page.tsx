@@ -1,5 +1,7 @@
 import Link from 'next/link';
 
+import { cheminLocalise } from '@azzel/shared';
+
 import { AaPhoto } from '@/components/aa-photo';
 import { assistancePhoneHref } from '@/components/assistance-button';
 import { Crete, Frise } from '@/components/frise';
@@ -85,7 +87,7 @@ const PILIERS = [
 ];
 
 import '../vue-parcours.css';
-import { metadonneesDePage, type PropsLangue } from '@/lib/alternates';
+import { langueDePage, metadonneesDePage, type PropsLangue } from '@/lib/alternates';
 
 const metadata = {
   title: 'Week-end Sportif Aït Aïssi',
@@ -104,7 +106,8 @@ export function generateMetadata({ params }: PropsLangue) {
 // /admin/sponsors invalident la page immédiatement (revalidatePath).
 export const revalidate = 60;
 
-export default async function HomePage() {
+export default async function HomePage({ params }: PropsLangue) {
+  const langue = await langueDePage(params);
   // Chaque lecture en base est bornée (lib/lecture-bornee) : une base muette
   // ne doit ni bloquer le build, ni figer l'accueil.
   const [telephone, partenaires, parcours, retourImages, places, dateCourse] = await Promise.all([
@@ -194,7 +197,7 @@ export default async function HomePage() {
           <div className="aa-hero__actions">
             {/* Recette du 04/11/2026 : « Participer » plutôt que « S'inscrire » —
                 le parcours derrière (connexion puis inscription) est inchangé. */}
-            <Link className="socle-action" href="/connexion?parcours=inscription">
+            <Link className="socle-action" href={cheminLocalise(langue, '/connexion?parcours=inscription')}>
               Participer
             </Link>
             <a
@@ -255,6 +258,7 @@ export default async function HomePage() {
           Grande Boucle ou Boucle Moyenne, et le détail de l'épreuve (chiffres, carte en relief,
           profil) s'affiche juste en dessous. Reprise de la vue du POC 3D. */}
       <SectionParcours
+        langue={langue}
         entete={{
           id: 'titre-epreuves-2027',
           surtitre: 'Les épreuves',
@@ -269,7 +273,7 @@ export default async function HomePage() {
                 consignes » passait inaperçu et promettait des horaires que la
                 page ne publie pas. Un vrai bouton, qui dit ce qu'on y trouve. */}
             <p className="aa-liens-vitrine">
-              <Link className="socle-action socle-action--contour" href="/parcours">
+              <Link className="socle-action socle-action--contour" href={cheminLocalise(langue, '/parcours')}>
                 Voir les parcours en détail : carte, profil et ravitaillements
               </Link>
             </p>
@@ -290,7 +294,7 @@ export default async function HomePage() {
                     les coureurs sur la ligne. Ici, on ne franchit pas l’arrivée
                     seul.
                   </p>
-                  <Link className="aa-lien-texte" href="/retour-en-images">
+                  <Link className="aa-lien-texte" href={cheminLocalise(langue, '/retour-en-images')}>
                     Revivre l’édition 2026 en images
                   </Link>
                 </div>
@@ -311,7 +315,7 @@ export default async function HomePage() {
                     Aït Aïssi, c’est aussi découvrir un territoire. Où dormir, comment
                     venir, que voir autour.
                   </p>
-                  <Link className="aa-lien-texte" href="/region">
+                  <Link className="aa-lien-texte" href={cheminLocalise(langue, '/region')}>
                     Découvrir la région et préparer son séjour
                   </Link>
                 </div>

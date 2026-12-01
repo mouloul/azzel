@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { cheminLocalise } from '@azzel/shared';
+
 import { Crete, Frise } from '@/components/frise';
 import { assistancePhoneHref } from '@/components/assistance-button';
 import { DEFAULT_ASSISTANCE_PHONE, lireTelephoneAssistancePublic } from '@/lib/assistance-phone';
@@ -11,7 +13,7 @@ import { CarteCourse } from './carte-course';
 import { ResultatsLive } from './resultats-live';
 
 import './resultats.css';
-import { metadonneesDePage, type PropsLangue } from '@/lib/alternates';
+import { langueDePage, metadonneesDePage, type PropsLangue } from '@/lib/alternates';
 
 // Story 7.2 — page publique /resultats (FR-16, SM-5, AD-7) : SSR COMPLET à
 // chaque requête (lisible < 5 s sur 3G lent — le client n'est qu'un
@@ -43,10 +45,12 @@ export function generateMetadata({ params }: PropsLangue) {
 }
 
 export default async function ResultatsPage({
+  params: paramsLangue,
   searchParams,
-}: {
+}: PropsLangue & {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const langue = await langueDePage(paramsLangue);
   const params = await searchParams;
 
   // Lecture publique, comptage (URL documentée ?partage=1 UNIQUEMENT) et
@@ -105,10 +109,10 @@ export default async function ResultatsPage({
           <CarteCourse />
 
           <p className="aa-liens-vitrine">
-            <Link className="aa-lien-texte" href="/parcours">
+            <Link className="aa-lien-texte" href={cheminLocalise(langue, '/parcours')}>
               Voir les parcours en détail
             </Link>
-            <Link className="aa-lien-texte" href="/">
+            <Link className="aa-lien-texte" href={cheminLocalise(langue, '/')}>
               Revenir à l’accueil
             </Link>
           </p>

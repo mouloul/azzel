@@ -13,6 +13,10 @@ vi.mock(
 import type { TrailerPlayer, TemoignageView } from '@/modules/retour-images/domain';
 
 import RetourEnImagesPage, { dynamic as RETOUR_DYNAMIC } from './page';
+import { estSousAr, liensInternes } from '@/test/liens-internes';
+
+const PARAMS_FR = Promise.resolve({ lang: 'fr' });
+const PARAMS_AR = Promise.resolve({ lang: 'ar' });
 
 interface PageView {
   trailer: TrailerPlayer | null;
@@ -41,7 +45,7 @@ const TRAILER_YOUTUBE: PageView = {
 
 async function rendu(view: PageView): Promise<string> {
   serviceMock.getRetourImagesPage.mockResolvedValue(view);
-  const flux = await renderToReadableStream(<RetourEnImagesPage />);
+  const flux = await renderToReadableStream(<RetourEnImagesPage params={PARAMS_FR} />);
   return await new Response(flux).text();
 }
 
@@ -133,7 +137,7 @@ describe('page /retour-en-images — la lecture ne casse jamais la page', () => 
       serviceMock.getRetourImagesPage.mockRejectedValue(
         new Error('Organisation « ait-aissi » absente'),
       );
-      const flux = await renderToReadableStream(<RetourEnImagesPage />);
+      const flux = await renderToReadableStream(<RetourEnImagesPage params={PARAMS_FR} />);
       const html = await new Response(flux).text();
       expect(html).toContain('id="titre-retour-images"');
       expect(html).toContain('id="titre-galerie"');
@@ -150,9 +154,27 @@ describe('page /retour-en-images — la lecture ne casse jamais la page', () => 
       trailer: null,
       temoignages: [],
     });
-    const flux = await renderToReadableStream(<RetourEnImagesPage />);
+    const flux = await renderToReadableStream(<RetourEnImagesPage params={PARAMS_FR} />);
     const html = await new Response(flux).text();
     expect(html).toContain('id="titre-galerie"');
     expect(html).not.toContain('aa-trailer__poster');
+  });
+});
+
+describe('page /retour-en-images — liens internes localisés (13.3.1)', () => {
+  it('ar : tous les liens de page sous /ar', async () => {
+    serviceMock.getRetourImagesPage.mockResolvedValue(TRAILER_YOUTUBE);
+    const flux = await renderToReadableStream(<RetourEnImagesPage params={PARAMS_AR} />);
+    const liens = liensInternes(await new Response(flux).text());
+    expect(liens).toContain('/ar/parcours');
+    expect(liens).toContain('/ar');
+    expect(liens.filter((href) => !estSousAr(href))).toEqual([]);
+  });
+
+  it('fr : href historiques inchangés', async () => {
+    const liens = liensInternes(await rendu(TRAILER_YOUTUBE));
+    expect(liens).toContain('/parcours');
+    expect(liens).toContain('/');
+    expect(liens.filter((href) => estSousAr(href))).toEqual([]);
   });
 });

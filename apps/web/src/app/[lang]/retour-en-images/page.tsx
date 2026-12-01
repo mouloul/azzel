@@ -1,5 +1,7 @@
 import Link from 'next/link';
 
+import { cheminLocalise } from '@azzel/shared';
+
 import { AaPhoto } from '@/components/aa-photo';
 import { Crete, Frise } from '@/components/frise';
 import { lectureBornee } from '@/lib/lecture-bornee';
@@ -12,7 +14,7 @@ import { getRetourImagesPage } from '@/modules/retour-images/service';
 import { TrailerBloc } from '@/components/trailer-bloc';
 
 import '../../vitrine-textes.css';
-import { metadonneesDePage, type PropsLangue } from '@/lib/alternates';
+import { langueDePage, metadonneesDePage, type PropsLangue } from '@/lib/alternates';
 
 const PHOTOS = '/charte/photos-2026';
 
@@ -54,7 +56,8 @@ export function generateMetadata({ params }: PropsLangue) {
   return metadonneesDePage(params, '/retour-en-images', metadata);
 }
 
-export default async function RetourEnImagesPage() {
+export default async function RetourEnImagesPage({ params }: PropsLangue) {
+  const langue = await langueDePage(params);
   // Page publique : aucune erreur ne doit casser la coquille (intro + galerie).
   // La panne de base est déjà dégradée en vue vide par le service (warning) ;
   // ici, toute erreur résiduelle (organisation absente, bug de code) rend
@@ -143,10 +146,10 @@ export default async function RetourEnImagesPage() {
           </section>
 
           <p className="aa-liens-vitrine">
-            <Link className="aa-lien-texte" href="/parcours">
+            <Link className="aa-lien-texte" href={cheminLocalise(langue, '/parcours')}>
               Découvrir les parcours 2027
             </Link>
-            <Link className="aa-lien-texte" href="/">
+            <Link className="aa-lien-texte" href={cheminLocalise(langue, '/')}>
               Revenir à l’accueil
             </Link>
           </p>

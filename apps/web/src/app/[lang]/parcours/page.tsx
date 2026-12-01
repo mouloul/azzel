@@ -1,5 +1,7 @@
 import Link from 'next/link';
 
+import { cheminLocalise, type Langue } from '@azzel/shared';
+
 import { Crete, Frise } from '@/components/frise';
 import { PRESENTATIONS_EPREUVES } from '@/components/presentations-epreuves';
 import { RavitaillementsListe } from '@/components/ravitaillements-liste';
@@ -10,7 +12,7 @@ import { getSectionParcours, SECTION_PARCOURS_VIDE } from '@/modules/contenus/se
 
 import '../../vitrine-textes.css';
 import '../../vue-parcours.css';
-import { metadonneesDePage, type PropsLangue } from '@/lib/alternates';
+import { langueDePage, metadonneesDePage, type PropsLangue } from '@/lib/alternates';
 
 const CHAPEAU =
   'Deux trails au départ du stade Agni Lhoudh, sur les sentiers de la forêt de Yakouren. Les détails de l’édition 2027 sont confirmés par le comité avant publication.';
@@ -27,7 +29,8 @@ export function generateMetadata({ params }: PropsLangue) {
   return metadonneesDePage(params, '/parcours', metadata);
 }
 
-export default async function ParcoursPage() {
+export default async function ParcoursPage({ params }: PropsLangue) {
+  const langue = await langueDePage(params);
   // Lecture bornée (lib/lecture-bornee) : une base muette rendait la page
   // jusqu'au timeout de 300 s de la fonction Vercel (504) au lieu du repli
   // déjà appliqué sur l'accueil pour cette même lecture.
@@ -49,7 +52,7 @@ export default async function ParcoursPage() {
               Les parcours détaillés de l’édition 2027 seront publiés après
               confirmation par le comité.
             </p>
-            <LiensVitrine />
+            <LiensVitrine langue={langue} />
           </div>
         </section>
         <Frise />
@@ -63,6 +66,7 @@ export default async function ParcoursPage() {
       {/* Même vue que l'accueil (sélecteur Grande Boucle / Boucle Moyenne, carte en relief,
           profil) : une seule composition pour les deux pages. */}
       <SectionParcours
+        langue={langue}
         entete={{
           id: 'titre-parcours',
           surtitre: 'Se préparer',
@@ -73,7 +77,7 @@ export default async function ParcoursPage() {
         pied={
           <>
             <RavitaillementsListe />
-            <LiensVitrine />
+            <LiensVitrine langue={langue} />
           </>
         }
         presentations={PRESENTATIONS_EPREUVES}
@@ -86,13 +90,13 @@ export default async function ParcoursPage() {
   );
 }
 
-function LiensVitrine() {
+function LiensVitrine({ langue }: { langue: Langue }) {
   return (
     <p className="aa-liens-vitrine">
-      <Link className="aa-lien-texte" href="/region">
+      <Link className="aa-lien-texte" href={cheminLocalise(langue, '/region')}>
         Préparez votre séjour dans la région
       </Link>
-      <Link className="aa-lien-texte" href="/">
+      <Link className="aa-lien-texte" href={cheminLocalise(langue, '/')}>
         Revenir à l’accueil
       </Link>
     </p>

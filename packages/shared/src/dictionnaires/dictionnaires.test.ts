@@ -32,4 +32,14 @@ describe('dictionnaires', () => {
     expect(fr.coquille.navigationPied).toBe('Le week-end sportif');
     expect(fr.coquille.mentionPied).toBe('Plateforme Azzel');
   });
+
+  it('le français reste la source : textes historiques du chrome inchangés (13.3.1)', () => {
+    const { chrome } = dictionnaire('fr');
+    expect(chrome.theme).toEqual({ groupe: 'Thème', clair: 'Thème clair', sombre: 'Thème sombre' });
+    expect(chrome.monTrail.onglet).toBe('Mon trail');
+    expect(chrome.monTrail.connexion).toBe('Me connecter');
+    expect(chrome.monTrail.inscription).toBe('M’inscrire');
+    expect(chrome.monTrail.deconnexion).toBe('Me déconnecter');
+    expect(chrome.administration).toBe('Administration');
+  });
 });

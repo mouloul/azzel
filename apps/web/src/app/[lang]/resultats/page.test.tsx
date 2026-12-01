@@ -30,6 +30,10 @@ vi.mock(
 );
 
 import ResultatsPage, { dynamic as RESULTATS_DYNAMIC, generateMetadata } from './page';
+import { estSousAr, liensInternes } from '@/test/liens-internes';
+
+const PARAMS_FR = Promise.resolve({ lang: 'fr' });
+const PARAMS_AR = Promise.resolve({ lang: 'ar' });
 
 const RESULTATS = {
   classements: {
@@ -57,7 +61,7 @@ const RESULTATS = {
 
 async function rendu(params: Record<string, string | string[] | undefined> = {}): Promise<string> {
   const flux = await renderToReadableStream(
-    <ResultatsPage searchParams={Promise.resolve(params)} />,
+    <ResultatsPage params={PARAMS_FR} searchParams={Promise.resolve(params)} />,
   );
   return await new Response(flux).text();
 }
@@ -239,5 +243,24 @@ describe('page /resultats — section carte (story 7.3, pare-chemin-critique)', 
     const positionCarte = html.indexOf('carte-course');
     expect(positionLive).toBeGreaterThan(-1);
     expect(positionCarte).toBeGreaterThan(positionLive);
+  });
+});
+
+describe('page /resultats — liens internes localisés (13.3.1)', () => {
+  it('ar : tous les liens de page sous /ar', async () => {
+    const flux = await renderToReadableStream(
+      <ResultatsPage params={PARAMS_AR} searchParams={Promise.resolve({})} />,
+    );
+    const liens = liensInternes(await new Response(flux).text());
+    expect(liens).toContain('/ar/parcours');
+    expect(liens).toContain('/ar');
+    expect(liens.filter((href) => !estSousAr(href))).toEqual([]);
+  });
+
+  it('fr : href historiques inchangés', async () => {
+    const liens = liensInternes(await rendu());
+    expect(liens).toContain('/parcours');
+    expect(liens).toContain('/');
+    expect(liens.filter((href) => estSousAr(href))).toEqual([]);
   });
 });

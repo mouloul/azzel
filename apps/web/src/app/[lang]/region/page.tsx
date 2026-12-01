@@ -1,12 +1,14 @@
 import Link from 'next/link';
 
+import { cheminLocalise } from '@azzel/shared';
+
 import { CorpsContenu } from '@/components/corps-contenu';
 import { Crete, Frise } from '@/components/frise';
 import { lectureBornee } from '@/lib/lecture-bornee';
 import { getRegionPage, REGION_PAGE_VIDE } from '@/modules/contenus/service';
 
 import '../../vitrine-textes.css';
-import { metadonneesDePage, type PropsLangue } from '@/lib/alternates';
+import { langueDePage, metadonneesDePage, type PropsLangue } from '@/lib/alternates';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +22,8 @@ export function generateMetadata({ params }: PropsLangue) {
   return metadonneesDePage(params, '/region', metadata);
 }
 
-export default async function RegionPage() {
+export default async function RegionPage({ params }: PropsLangue) {
+  const langue = await langueDePage(params);
   // Lecture bornée (lib/lecture-bornee) : une base muette rendait la page
   // jusqu'au timeout de 300 s de la fonction Vercel (504) au lieu du repli
   // déjà appliqué sur l'accueil pour cette même lecture.
@@ -62,10 +65,10 @@ export default async function RegionPage() {
             ))}
           </div>
           <p className="aa-liens-vitrine">
-            <Link className="aa-lien-texte" href="/parcours">
+            <Link className="aa-lien-texte" href={cheminLocalise(langue, '/parcours')}>
               Découvrir les parcours
             </Link>
-            <Link className="aa-lien-texte" href="/">
+            <Link className="aa-lien-texte" href={cheminLocalise(langue, '/')}>
               Revenir à l’accueil
             </Link>
           </p>

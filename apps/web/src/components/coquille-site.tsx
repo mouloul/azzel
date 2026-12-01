@@ -17,6 +17,7 @@ import { NavVitrine } from '@/components/nav-vitrine';
 import { SelecteurLangue } from '@/components/selecteur-langue';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { buildThemeInitScript } from '@/lib/theme';
+import { CONNEXION_PATH } from '@/modules/iam/constants';
 
 /**
  * Métadonnées racine communes aux trois racines de l'application (`[lang]`,
@@ -112,7 +113,7 @@ export function CoquilleSite({
               libelles={textes.coquille.liens}
             />
             <div className="header-actions">
-              <AdminHeaderLink />
+              <AdminHeaderLink libelle={textes.chrome.administration} />
               {languesSelecteur.length > 0 ? (
                 <SelecteurLangue
                   langue={langue}
@@ -120,13 +121,19 @@ export function CoquilleSite({
                   libelle={textes.selecteur.aria}
                 />
               ) : null}
-              <ThemeToggle />
+              <ThemeToggle libelles={textes.chrome.theme} />
             </div>
           </div>
         </header>
         {/* Onglet « Mon trail » (bord droit) : session lue côté client, à
             l'ouverture de l'encart seulement — le layout reste statique. */}
-        <MonTrail />
+        <MonTrail
+          libelles={textes.chrome.monTrail}
+          liens={{
+            connexion: cheminLocalise(langue, CONNEXION_PATH),
+            inscription: cheminLocalise(langue, `${CONNEXION_PATH}?parcours=inscription`),
+          }}
+        />
         <main id="contenu">{children}</main>
         <footer className="site-footer">
           <div className="site-footer__inner">

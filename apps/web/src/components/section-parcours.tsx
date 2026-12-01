@@ -1,5 +1,7 @@
 import Link from 'next/link';
 
+import { cheminLocalise, type Langue } from '@azzel/shared';
+
 import { isHttpsUrl } from '@/modules/contenus/domain';
 import { VueParcours } from '@/components/vue-parcours';
 import {
@@ -236,6 +238,7 @@ function PanneauEpreuve({
 }
 
 export function SectionParcours({
+  langue,
   view,
   version = 0,
   entete,
@@ -243,6 +246,8 @@ export function SectionParcours({
   pied,
   sansLienDetail = false,
 }: {
+  /** Langue de la page : les liens internes de la section sont localisés. */
+  langue: Langue;
   view: SectionParcoursView;
   /** Version publiée du document : elle est dans l'URL du tracé servi à la carte. */
   version?: number;
@@ -279,7 +284,7 @@ export function SectionParcours({
         {epreuves.length === 0 ? (
           <p className="aa-note">
             Les fiches des épreuves sont publiées sur la{' '}
-            <Link className="aa-lien-texte" href="/parcours">
+            <Link className="aa-lien-texte" href={cheminLocalise(langue, '/parcours')}>
               page Parcours
             </Link>
             .
@@ -329,7 +334,7 @@ export function SectionParcours({
         )}
         {sansLienDetail ? null : (
           <p className="aa-liens-vitrine">
-            <Link className="aa-lien-texte" href="/parcours">
+            <Link className="aa-lien-texte" href={cheminLocalise(langue, '/parcours')}>
               Voir le détail des parcours
             </Link>
           </p>

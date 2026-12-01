@@ -13,6 +13,10 @@ vi.mock(
 );
 
 import RegionPage, { dynamic as REGION_DYNAMIC } from './page';
+import { estSousAr, liensInternes } from '@/test/liens-internes';
+
+const PARAMS_FR = Promise.resolve({ lang: 'fr' });
+const PARAMS_AR = Promise.resolve({ lang: 'ar' });
 
 const BLOCS = [
   {
@@ -45,7 +49,7 @@ const BLOCS = [
 
 async function rendu(blocs = BLOCS): Promise<string> {
   contenusServiceMock.getRegionPage.mockResolvedValue({ blocs });
-  const flux = await renderToReadableStream(<RegionPage />);
+  const flux = await renderToReadableStream(<RegionPage params={PARAMS_FR} />);
   return await new Response(flux).text();
 }
 
@@ -112,5 +116,23 @@ describe('page /region — blocs manquants', () => {
     const vide = await rendu([]);
     expect(vide).toContain('id="titre-region"');
     expect(vide).not.toContain('aa-region-section"');
+  });
+});
+
+describe('page /region — liens internes localisés (13.3.1)', () => {
+  it('ar : tous les liens de page sous /ar', async () => {
+    contenusServiceMock.getRegionPage.mockResolvedValue({ blocs: BLOCS });
+    const flux = await renderToReadableStream(<RegionPage params={PARAMS_AR} />);
+    const liens = liensInternes(await new Response(flux).text());
+    expect(liens).toContain('/ar/parcours');
+    expect(liens).toContain('/ar');
+    expect(liens.filter((href) => !estSousAr(href))).toEqual([]);
+  });
+
+  it('fr : href historiques inchangés', async () => {
+    const liens = liensInternes(await rendu());
+    expect(liens).toContain('/parcours');
+    expect(liens).toContain('/');
+    expect(liens.filter((href) => estSousAr(href))).toEqual([]);
   });
 });

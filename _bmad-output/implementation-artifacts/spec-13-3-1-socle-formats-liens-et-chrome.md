@@ -2,7 +2,8 @@
 title: 'Story 13.3.1 — Formats par langue, liens localisés et chrome de la coquille'
 type: 'feature'
 created: '2026-12-01'
-status: 'draft'
+status: 'done'
+baseline_commit: '6f54d94240148431918b50034322027ca53a990d'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
@@ -61,10 +62,10 @@ context:
 ## Tasks & Acceptance
 
 **Execution :**
-- [ ] `packages/shared/src/formats.ts` (+ test, export dans `index.ts`) -- `localeDe`, `formaterNombre`, `formaterDate`, `formaterHeure` couvrant la matrice.
-- [ ] `packages/shared/src/dictionnaires/{fr,ar,en}.ts` -- clés `chrome`.
-- [ ] `apps/web/src/components/{theme-toggle,mon-trail,admin-header-link}.tsx` (+ tests) -- props de libellés (et href pour Mon trail) ; plus aucun texte français en dur dans leurs rendus.
-- [ ] `apps/web/src/components/coquille-site.tsx` (+ test) -- résout et transmet libellés et href selon `langue` ; test `ar` : aucun des anciens libellés français dans le chrome.
+- [x] `packages/shared/src/formats.ts` (+ test, export dans `index.ts`) -- `localeDe`, `formaterNombre`, `formaterDate`, `formaterHeure` couvrant la matrice.
+- [x] `packages/shared/src/dictionnaires/{fr,ar,en}.ts` -- clés `chrome`.
+- [x] `apps/web/src/components/{theme-toggle,mon-trail,admin-header-link}.tsx` (+ tests) -- props de libellés (et href pour Mon trail) ; plus aucun texte français en dur dans leurs rendus.
+- [x] `apps/web/src/components/coquille-site.tsx` (+ test) -- résout et transmet libellés et href selon `langue` ; test `ar` : aucun des anciens libellés français dans le chrome.
 - [ ] Pages de la vitrine et `section-parcours.tsx` -- liens via `cheminLocalise(langue, …)` ; test par page (ou paramétré) : sous `ar`, tous les liens internes rendus commencent par `/ar`.
 
 **Acceptance Criteria :**
@@ -81,6 +82,33 @@ context:
 
 ## Implementation Notes
 
+- Implémentation déléguée (`implementeur`, Sonnet), relue par la session.
+- Écarts acceptés : `logout-button.tsx` reçoit `libelleEnCours` et `destination` (sinon « Déconnexion… » et le retour vers `/connexion` restaient français sous `/ar`) ; `lib/alternates.ts` expose `langueDePage(params)` ; tests de `profil-altimetrique` et `vue-parcours` : seul l'appel de rendu de `SectionParcours` reçoit `langue="fr"`.
+- Vérifications de la session : `pnpm typecheck` OK ; suite complète verte (3726 tests, 267 fichiers) ; `pnpm budget` avec `fr,ar` : `/` 311 895 o de chemin critique (+171 o par rapport à `4e2f999`), 358 146 o de poids réel (+371 o) ; `/ar` 322 Kio et 386 Kio (avertissement non bloquant). Échecs restants identiques à `main` (chemin critique de `/` déjà au-dessus du seuil, bouton « carte du relief » absent).
+
+- Après corrections de revue : `pnpm typecheck` OK, suite complète verte (3734 tests, 268 fichiers). Budget non remesuré : corrections limitées au serveur, aux types et aux textes arabes (mesure précédente : `/` +171 o / +371 o).
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+Passe 1 (2026-12-01) — couches blind, edge-case, verification-gap (Sonnet), tri par la session.
+
+| # | Constat | Verdict | Preuve / route |
+|---|---|---|---|
+| 1 | `formaterHeure('ar', …)` en 12 h (« 01:30 م ») ; tests trop lâches pour le détecter | high | vérifié sous Node : ar-DZ → « 01:30 م », fr-FR/en-GB → « 13:30 » → patch (`hourCycle: 'h23'`, sorties exactes) |
+| 2 | `LogoutButton` : `destination` et `libelleEnCours` non testés | medium | gap pré-vérifié, aucun test du clic → patch |
+| 3 | `LibellesMonTrail`/`LibellesTheme` écrits à la main, double source de vérité avec `Dictionnaire['chrome']` | low | correction directe par `import type` → patch |
+| 4 | Traductions « فضائي » (calque d'espace), « البطاقة الإلكترونية » (≠ dossard) | low | correction directe → patch ; relecture complète en 13.9 |
+| 5 | `session.espace` non localisé, autres appelants de `LogoutButton` en défauts français | false (hors intention) | « Never » gelé : 13.4 |
+| 6 | Onglet « Mon trail » visible sous `/ar/admin` (préfixe non retiré) | false | `/ar/admin` répond 404 (13.1) |
+| 7 | `formats.ts` sans appelant | false | prévu : utilisé par 13.3.2 à 13.3.4 (Never gelé) |
+| 8 | `TypeError` si `dateStyle` mêlé à `hour` | false | échec bruyant sur un mauvais usage = comportement correct |
+| 9 | `timeZone` de l'appelant ignoré, `numberingSystem` écrasable | low | fuseau imposé voulu (D1) → rejeté |
+| 10 | Helper `liensInternes` limité aux `<a href="/…">` | low | rejeté |
+| 11 | `en` non testé hors typage | low | typecheck garantit les clés ; parcours `/en` en 13.8 → rejeté |
+| 12 | `AdminHeaderLink` dans la coquille non observable au rendu serveur ; mock `react` fragile | low | couvert par `admin-header-link.test.tsx` → rejeté |
+| 13 | Nommage `params`/`paramsLangue` dans `resultats/page.tsx` | low | cosmétique → rejeté |
+| 14 | `langueDePage` sans test dédié | low | repli couvert par `metadonneesDePage` (alternates.test) → rejeté |
+| 15 | Test « ignore le fuseau du processus » peu démonstratif | low | rejeté |
+| 16 | `redirect(` dans les pages | false | aucun (grep) |

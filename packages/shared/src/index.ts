@@ -11,4 +11,5 @@ export * from './classements';
 export * from './carte';
 export * from './masquage';
 export * from './langues';
+export * from './formats';
 export * from './dictionnaires';

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+import type { Dictionnaire } from '@azzel/shared';
+
 import {
   readStoredTheme,
   resolveInitialTheme,
@@ -16,10 +18,8 @@ function applyTheme(theme: Theme): void {
   document.documentElement.setAttribute('data-theme', theme);
 }
 
-const CHOIX: readonly { valeur: Theme; libelle: string }[] = [
-  { valeur: 'light', libelle: 'Thème clair' },
-  { valeur: 'dark', libelle: 'Thème sombre' },
-];
+/** Libellés de la bascule, résolus côté serveur (dictionnaire de la langue de la page). */
+export type LibellesTheme = Dictionnaire['chrome']['theme'];
 
 /** Soleil (thème clair) — trait en currentColor, suit la couleur de l'en-tête. */
 function IconeClair() {
@@ -56,7 +56,7 @@ function IconeSombre() {
  * icôniques à la place : largeur fixe, libellés lus par les lecteurs d'écran,
  * état courant visible sans dépendre de la seule couleur (fond plein + contour).
  */
-export function ThemeToggle() {
+export function ThemeToggle({ libelles }: { libelles: LibellesTheme }) {
   const [theme, setTheme] = useState<Theme | null>(null);
 
   useEffect(() => {
@@ -101,9 +101,14 @@ export function ThemeToggle() {
     setTheme(valeur);
   }, []);
 
+  const choix: readonly { valeur: Theme; libelle: string }[] = [
+    { valeur: 'light', libelle: libelles.clair },
+    { valeur: 'dark', libelle: libelles.sombre },
+  ];
+
   return (
-    <div className="theme-switch" role="radiogroup" aria-label="Thème">
-      {CHOIX.map(({ valeur, libelle }) => (
+    <div className="theme-switch" role="radiogroup" aria-label={libelles.groupe}>
+      {choix.map(({ valeur, libelle }) => (
         <label className="theme-switch__option" key={valeur}>
           <input
             type="radio"

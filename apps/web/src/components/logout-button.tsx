@@ -9,10 +9,16 @@ import { CONNEXION_PATH } from '@/modules/iam/constants';
 
 export function LogoutButton({
   libelle = 'Se déconnecter',
+  libelleEnCours = 'Déconnexion…',
+  destination = CONNEXION_PATH,
   className = 'btn-contour',
 }: {
   /** Libellé du bouton (l'onglet Mon trail dit « Me déconnecter »). */
   libelle?: string;
+  /** Libellé pendant la déconnexion. */
+  libelleEnCours?: string;
+  /** Page affichée après la déconnexion (connexion, dans la langue de la page). */
+  destination?: string;
   className?: string;
 } = {}) {
   const router = useRouter();
@@ -38,12 +44,12 @@ export function LogoutButton({
     } catch {} finally {
       setPending(false);
     }
-    router.replace(CONNEXION_PATH);
+    router.replace(destination);
   }
 
   return (
     <button type="button" className={className} onClick={onLogout} disabled={pending}>
-      {pending ? 'Déconnexion…' : libelle}
+      {pending ? libelleEnCours : libelle}
     </button>
   );
 }

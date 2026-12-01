@@ -19,6 +19,27 @@ export const ar: Dictionnaire = {
       resultats: 'النتائج',
     },
   },
+  chrome: {
+    theme: {
+      groupe: 'المظهر',
+      clair: 'المظهر الفاتح',
+      sombre: 'المظهر الداكن',
+    },
+    monTrail: {
+      onglet: 'مساري',
+      titre: 'مساري',
+      fermer: 'إغلاق',
+      chargement: 'جارٍ التحميل…',
+      sessionOuverte: 'جلستك مفتوحة على هذا الجهاز.',
+      invitation: 'التسجيل والملف ورقم الصدرية الإلكتروني: كل شيء في حسابك.',
+      monEspace: 'حسابي',
+      deconnexion: 'تسجيل الخروج',
+      deconnexionEnCours: 'جارٍ تسجيل الخروج…',
+      connexion: 'تسجيل الدخول',
+      inscription: 'التسجيل',
+    },
+    administration: 'الإدارة',
+  },
   selecteur: {
     aria: 'اللغة',
   },

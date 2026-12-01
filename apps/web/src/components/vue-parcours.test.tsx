@@ -111,6 +111,7 @@ describe('SectionParcours — l’accueil fusionné, avec la vraie vue', () => {
     if (PROFIL === null) throw new Error('parcours.json absent');
     return renderToStaticMarkup(
       <SectionParcours
+        langue="fr"
         entete={{
           id: 'titre-epreuves-2027',
           surtitre: 'Les épreuves',
@@ -176,6 +177,7 @@ describe('SectionParcours — l’accueil fusionné, avec la vraie vue', () => {
     if (PROFIL === null) throw new Error('parcours.json absent');
     const html = renderToStaticMarkup(
       <SectionParcours
+        langue="fr"
         view={{
           epreuves: [
             {

@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { dictionnaire } from '@azzel/shared';
+
 import { CoquilleSite } from './coquille-site';
 
 /** Coquille française : le rendu historique du layout racine. */
@@ -177,5 +179,60 @@ describe('coquille du site — préchargement des polices (story 13.2)', () => {
   it('fr : aucune référence à Plex Arabic dans le HTML', () => {
     const html = renderToStaticMarkup(CoquilleSite({ langue: 'fr', children: enfant }));
     expect(html).not.toContain('ibm-plex-sans-arabic');
+  });
+});
+
+describe('coquille du site — chrome client traduit (story 13.3.1)', () => {
+  const enfant = <p>Contenu de page</p>;
+  const ANCIENS_LIBELLES_FR = [
+    'Thème clair',
+    'Thème sombre',
+    'aria-label="Thème"',
+    'Mon trail',
+    'Fermer',
+    'Me connecter',
+    'M’inscrire',
+    'Chargement',
+    'Administration',
+  ];
+
+  /** En-tête + onglet « Mon trail » : tout le chrome, hors contenu de page et pied. */
+  function chrome(html: string): string {
+    return html.slice(html.indexOf('class="site-header"'), html.indexOf('<main'));
+  }
+
+  it('ar : aucun ancien libellé français dans l’en-tête, la bascule de thème et « Mon trail »', () => {
+    const html = renderToStaticMarkup(
+      CoquilleSite({ langue: 'ar', languesSelecteur: ['fr', 'ar'], children: enfant }),
+    );
+    const entete = chrome(html);
+    for (const ancien of ANCIENS_LIBELLES_FR) {
+      expect(entete, ancien).not.toContain(ancien);
+    }
+    const { chrome: textes } = dictionnaire('ar');
+    expect(entete).toContain(`aria-label="${textes.theme.groupe}"`);
+    expect(entete).toContain(`>${textes.theme.clair}</span>`);
+    expect(entete).toContain(`>${textes.monTrail.onglet}</span>`);
+    expect(entete).toContain(`>${textes.monTrail.titre}</h2>`);
+    expect(entete).toContain(`>${textes.monTrail.fermer}</button>`);
+  });
+
+  it('ar : liens de « Mon trail » localisés, requête conservée', () => {
+    const html = renderToStaticMarkup(CoquilleSite({ langue: 'ar', children: enfant }));
+    expect(html).toMatch(/<a[^>]*href="\/ar\/connexion"[^>]*>/);
+    expect(html).toContain('href="/ar/connexion?parcours=inscription"');
+    expect(html).not.toContain('href="/connexion');
+  });
+
+  it('fr : chrome identique à l’historique, liens non préfixés', () => {
+    const html = renderToStaticMarkup(CoquilleSite({ langue: 'fr', children: enfant }));
+    expect(html).toContain('aria-label="Thème"');
+    expect(html).toContain('>Thème clair</span>');
+    expect(html).toContain('>Mon trail</span>');
+    expect(html).toContain('>Fermer</button>');
+    expect(html).toMatch(/<a[^>]*href="\/connexion"[^>]*>Me connecter<\/a>/);
+    expect(html).toMatch(
+      /<a[^>]*href="\/connexion\?parcours=inscription"[^>]*>M’inscrire<\/a>/,
+    );
   });
 });

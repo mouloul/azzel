@@ -15,6 +15,10 @@ vi.mock(
 );
 
 import ParcoursPage, { dynamic as PARCOURS_DYNAMIC } from './page';
+import { estSousAr, liensInternes } from '@/test/liens-internes';
+
+const PARAMS_FR = Promise.resolve({ lang: 'fr' });
+const PARAMS_AR = Promise.resolve({ lang: 'ar' });
 
 const BLOCS = [
   {
@@ -44,7 +48,7 @@ const BLOCS = [
 
 async function rendu(blocs = BLOCS): Promise<string> {
   contenusServiceMock.getParcoursPage.mockResolvedValue({ blocs });
-  const flux = await renderToReadableStream(<ParcoursPage />);
+  const flux = await renderToReadableStream(<ParcoursPage params={PARAMS_FR} />);
   return await new Response(flux).text();
 }
 
@@ -128,5 +132,23 @@ describe('page /parcours — sans contenu (seed absent ou base indisponible)', (
     expect(vide).not.toContain('Aman d laman');
     // État vide explicite (pas de conteneur vide, pas de promesse « ici »).
     expect(vide).toContain('seront publiés après');
+  });
+});
+
+describe('page /parcours — liens internes localisés (13.3.1)', () => {
+  it('ar : tous les liens de page sous /ar', async () => {
+    contenusServiceMock.getParcoursPage.mockResolvedValue({ blocs: BLOCS });
+    const flux = await renderToReadableStream(<ParcoursPage params={PARAMS_AR} />);
+    const liens = liensInternes(await new Response(flux).text());
+    expect(liens).toContain('/ar/region');
+    expect(liens).toContain('/ar');
+    expect(liens.filter((href) => !estSousAr(href))).toEqual([]);
+  });
+
+  it('fr : href historiques inchangés', async () => {
+    const liens = liensInternes(await rendu());
+    expect(liens).toContain('/region');
+    expect(liens).toContain('/');
+    expect(liens.filter((href) => estSousAr(href))).toEqual([]);
   });
 });

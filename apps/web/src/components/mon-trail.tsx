@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 
+import type { Dictionnaire } from '@azzel/shared';
+
 import { fetchAvecDelai } from '@/lib/fetch-delai';
 import {
   ACCOUNT_ROLES,
@@ -21,8 +23,21 @@ const LogoutButton = lazy(() =>
 
 export const ID_ENCART_MON_TRAIL = 'mon-trail-encart';
 export const ID_TITRE_MON_TRAIL = 'mon-trail-titre';
+/** Liens français historiques ; les autres langues reçoivent les leurs en props (`LiensMonTrail`). */
 export const LIEN_ME_CONNECTER = CONNEXION_PATH;
 export const LIEN_M_INSCRIRE = `${CONNEXION_PATH}?parcours=inscription`;
+
+/**
+ * Textes de l'onglet et de l'encart, résolus côté serveur dans la langue de la
+ * page : ce composant client n'importe jamais le dictionnaire (JS du navigateur).
+ */
+export type LibellesMonTrail = Dictionnaire['chrome']['monTrail'];
+
+/** Destinations des deux boutons du visiteur, déjà localisées par la coquille. */
+export interface LiensMonTrail {
+  connexion: string;
+  inscription: string;
+}
 
 const ESPACES_SANS_ONGLET = ['/admin', '/volontaires'] as const;
 
@@ -125,25 +140,34 @@ export function activerEncart({
 export function ContenuEncart({
   session,
   chargement,
+  libelles,
+  liens,
   onNaviguer,
 }: {
   session: EtatSession;
   chargement: boolean;
+  libelles: LibellesMonTrail;
+  liens: LiensMonTrail;
   onNaviguer?: () => void;
 }) {
   if (chargement) {
-    return <p className="mon-trail__texte">Chargement…</p>;
+    return <p className="mon-trail__texte">{libelles.chargement}</p>;
   }
   if (session.connecte) {
     return (
       <>
-        <p className="mon-trail__texte">Votre session est ouverte sur cet appareil.</p>
+        <p className="mon-trail__texte">{libelles.sessionOuverte}</p>
         <div className="mon-trail__actions">
           <Link className="aa-btn aa-btn--primary" href={session.espace} onClick={onNaviguer}>
-            Mon espace
+            {libelles.monEspace}
           </Link>
           <Suspense fallback={null}>
-            <LogoutButton libelle="Me déconnecter" className="aa-btn aa-btn--secondary" />
+            <LogoutButton
+              libelle={libelles.deconnexion}
+              libelleEnCours={libelles.deconnexionEnCours}
+              destination={liens.connexion}
+              className="aa-btn aa-btn--secondary"
+            />
           </Suspense>
         </div>
       </>
@@ -151,15 +175,13 @@ export function ContenuEncart({
   }
   return (
     <>
-      <p className="mon-trail__texte">
-        Inscription, dossier et e-dossard : tout se passe dans votre espace.
-      </p>
+      <p className="mon-trail__texte">{libelles.invitation}</p>
       <div className="mon-trail__actions">
-        <Link className="aa-btn aa-btn--primary" href={LIEN_ME_CONNECTER} onClick={onNaviguer}>
-          Me connecter
+        <Link className="aa-btn aa-btn--primary" href={liens.connexion} onClick={onNaviguer}>
+          {libelles.connexion}
         </Link>
-        <Link className="aa-btn aa-btn--secondary" href={LIEN_M_INSCRIRE} onClick={onNaviguer}>
-          M’inscrire
+        <Link className="aa-btn aa-btn--secondary" href={liens.inscription} onClick={onNaviguer}>
+          {libelles.inscription}
         </Link>
       </div>
     </>
@@ -172,7 +194,13 @@ export function ContenuEncart({
  * quand une session est lue). Les deux boutons mènent à la page de connexion
  * unique ; la destination finale est décidée par le serveur selon le rôle.
  */
-export function MonTrail() {
+export function MonTrail({
+  libelles,
+  liens,
+}: {
+  libelles: LibellesMonTrail;
+  liens: LiensMonTrail;
+}) {
   const pathname = usePathname();
   const [ouvert, setOuvert] = useState(false);
   const [session, setSession] = useState<EtatSession>(SESSION_ANONYME);
@@ -239,7 +267,7 @@ export function MonTrail() {
         aria-controls={ID_ENCART_MON_TRAIL}
         onClick={() => (ouvert ? fermerVersOnglet() : setOuvert(true))}
       >
-        <span className="mon-trail__onglet-texte">Mon trail</span>
+        <span className="mon-trail__onglet-texte">{libelles.onglet}</span>
       </button>
       <section
         ref={panneauRef}
@@ -252,15 +280,17 @@ export function MonTrail() {
       >
         <div className="mon-trail__entete">
           <h2 className="mon-trail__titre" id={ID_TITRE_MON_TRAIL}>
-            Mon trail
+            {libelles.titre}
           </h2>
           <button type="button" className="mon-trail__fermer" onClick={fermerVersOnglet}>
-            Fermer
+            {libelles.fermer}
           </button>
         </div>
         <ContenuEncart
           session={session}
           chargement={chargement}
+          libelles={libelles}
+          liens={liens}
           onNaviguer={fermerApresNavigation}
         />
       </section>

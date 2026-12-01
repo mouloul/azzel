@@ -57,6 +57,10 @@ vi.mock('@/modules/inscriptions/store', async (importOriginal) => {
 });
 
 import HomePage, { revalidate as ACCUEIL_REVALIDATE } from './page';
+import { estSousAr, liensInternes } from '@/test/liens-internes';
+
+const PARAMS_FR = Promise.resolve({ lang: 'fr' });
+const PARAMS_AR = Promise.resolve({ lang: 'ar' });
 
 const VUE_PARCOURS_ACCUEIL = {
   epreuves: [
@@ -89,7 +93,7 @@ beforeAll(async () => {
 
 async function renduAccueil(): Promise<string> {
   const flux = await renderToReadableStream(
-    <HomePage />,
+    <HomePage params={PARAMS_FR} />,
   );
   return await new Response(flux).text();
 }
@@ -528,5 +532,24 @@ describe('accueil vitrine — identité village (story 2.2)', () => {
     expect(html).not.toContain('medaillon');
     expect(html).not.toContain('mascotte');
     expect(html).not.toContain('drapeau');
+  });
+});
+
+describe('accueil vitrine — liens internes localisés (13.3.1)', () => {
+  it('ar : « Participer » et tous les liens de page sous /ar', async () => {
+    sectionParcoursMock.getSectionParcours.mockResolvedValue(VUE_PARCOURS_ACCUEIL);
+    const flux = await renderToReadableStream(<HomePage params={PARAMS_AR} />);
+    const html = await new Response(flux).text();
+    const liens = liensInternes(html);
+    expect(liens).toContain('/ar/connexion?parcours=inscription');
+    expect(liens).toContain('/ar/parcours');
+    expect(liens.filter((href) => !estSousAr(href))).toEqual([]);
+  });
+
+  it('fr : href historiques inchangés', () => {
+    const liens = liensInternes(HTML_ACCUEIL);
+    expect(liens).toContain('/connexion?parcours=inscription');
+    expect(liens).toContain('/parcours');
+    expect(liens.filter((href) => estSousAr(href))).toEqual([]);
   });
 });

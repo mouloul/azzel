@@ -127,7 +127,7 @@ describe('section parcours accueil — aside viz par épreuve (story 11.4)', () 
       },
     ],
   };
-  const html = renderToStaticMarkup(<SectionParcours view={vue} />);
+  const html = renderToStaticMarkup(<SectionParcours langue="fr" view={vue} />);
 
   /* Recette du 05/11/2026 : la visualisation n'est plus un aside à part avec sa
    * propre règle de bascule — elle vit DANS le panneau de son épreuve (vue du
@@ -165,6 +165,7 @@ describe('section parcours accueil — aside viz par épreuve (story 11.4)', () 
   it('moyenne (sans données) : mention « tracé provisoire » absente', () => {
     const sansProfil = renderToStaticMarkup(
       <SectionParcours
+        langue="fr"
         view={{
           epreuves: [
             epreuveAvecProfil(null),
@@ -187,6 +188,7 @@ describe('section parcours accueil — aside viz par épreuve (story 11.4)', () 
   it('moyenne (sans données) : AUCUNE visualisation ni chiffre de profil, annonce conservée', () => {
     const sansProfil = renderToStaticMarkup(
       <SectionParcours
+        langue="fr"
         view={{
           epreuves: [
             epreuveAvecProfil(null),

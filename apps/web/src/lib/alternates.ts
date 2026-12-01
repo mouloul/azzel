@@ -56,6 +56,15 @@ export function alternates(
 export type PropsLangue = { params: Promise<{ lang: string }> };
 
 /**
+ * Langue d'une page sous `[lang]` d'après ses `params` (story 13.3.1). Un
+ * segment inconnu (déjà rejeté en 404 par le layout) retombe sur le français.
+ */
+export async function langueDePage(params: PropsLangue['params']): Promise<Langue> {
+  const { lang } = await params;
+  return estLangue(lang) ? lang : LANGUE_PAR_DEFAUT;
+}
+
+/**
  * `generateMetadata` commun des pages sous `[lang]` : métadonnées propres à la
  * page (`base`) + `alternates`. Un segment inconnu (déjà rejeté en 404 par le
  * layout) retombe sur le français plutôt que de lever.
@@ -65,7 +74,6 @@ export async function metadonneesDePage(
   chemin: string,
   base: Metadata = {},
 ): Promise<Metadata> {
-  const { lang } = await params;
-  const langue: Langue = estLangue(lang) ? lang : LANGUE_PAR_DEFAUT;
+  const langue = await langueDePage(params);
   return { ...base, ...alternates(langue, chemin) };
 }
