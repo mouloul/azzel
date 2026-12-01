@@ -2,6 +2,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { SectionParcours } from '@/components/section-parcours';
+import { AVERTISSEMENT_VARIATION_PARCOURS } from '@/modules/contenus/parcours/gpx-export';
+import { getParcoursDoc } from '@/modules/contenus/parcours/lecture';
+import { construireProfilEpreuve } from '@/modules/contenus/parcours/profil';
 import type {
   EpreuveSectionParcours,
   SectionParcoursView,
@@ -260,3 +263,49 @@ describe('section parcours — détail des points de passage (retour comité 202
   });
 });
 
+
+describe('section parcours — variation possible et GPX téléchargeable (retour comité)', () => {
+  const echapper = (texte: string) => texte.replace(/'/g, '&#x27;');
+
+  it('avertit que le parcours définitif peut varier légèrement', () => {
+    const html = renderToStaticMarkup(<SectionParcours view={VUE_ACTUELLE} />);
+    expect(html).toContain(echapper(AVERTISSEMENT_VARIATION_PARCOURS));
+    expect(html).not.toContain('Tracé provisoire');
+  });
+
+  it('vue vide : pas d’avertissement sans parcours affiché', () => {
+    const html = renderToStaticMarkup(<SectionParcours view={{ epreuves: [] }} />);
+    expect(html).not.toContain(echapper(AVERTISSEMENT_VARIATION_PARCOURS));
+  });
+
+  it('épreuve tracée sans GPX admin : lien vers le GPX généré, en téléchargement', () => {
+    const doc = getParcoursDoc();
+    const profil = doc === null ? null : construireProfilEpreuve(doc, 'moyenne');
+    expect(profil).not.toBeNull();
+    const html = renderToStaticMarkup(
+      <SectionParcours
+        view={{
+          epreuves: [
+            {
+              slug: 'moyenne',
+              nom: 'La Boucle Moyenne',
+              distanceKm: 13,
+              gpxUrl: null,
+              metriques: null,
+              profil,
+              pointsDePassage: null,
+            },
+          ],
+        }}
+      />,
+    );
+    expect(html).toMatch(/<a[^>]*download=""[^>]*href="\/api\/parcours\/moyenne\/gpx"/);
+    expect(html).toContain('montre ou votre application GPS');
+  });
+
+  it('GPX admin https : il prime sur le GPX généré', () => {
+    const html = renderToStaticMarkup(<SectionParcours view={VUE_ACTUELLE} />);
+    expect(panneau(html, 0)).toContain('href="https://files.exemple.dz/longue.gpx"');
+    expect(panneau(html, 0)).not.toContain('/api/parcours/longue/gpx');
+  });
+});
