@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { isHttpsUrl } from '@/modules/contenus/domain';
+import { AVERTISSEMENT_VARIATION_PARCOURS } from '@/modules/contenus/parcours/gpx-export';
 import { VueParcours } from '@/components/vue-parcours';
 import {
   analyserProfil,
@@ -118,10 +119,17 @@ function PanneauEpreuve({
 }) {
   // Garde de rendu (défense en profondeur, même garde que /parcours) : une URL
   // non https échappée en base ne devient jamais un href.
-  const gpxUrl =
-    epreuve.gpxUrl !== null && isHttpsUrl(epreuve.gpxUrl) ? epreuve.gpxUrl : null;
-  const points = epreuve.pointsDePassage;
   const profil = epreuve.profil ?? null;
+  // Un GPX publié par l'admin prime ; sinon, une épreuve tracée dans
+  // parcours.json est téléchargeable telle que la carte l'affiche.
+  const gpxUrl =
+    epreuve.gpxUrl !== null && isHttpsUrl(epreuve.gpxUrl)
+      ? epreuve.gpxUrl
+      : profil !== null
+        ? `/api/parcours/${encodeURIComponent(epreuve.slug)}/gpx`
+        : null;
+  const gpxLocal = gpxUrl !== null && gpxUrl.startsWith('/');
+  const points = epreuve.pointsDePassage;
   return (
     <article className="socle-carte aa-parcours-accueil__panneau" data-panneau={rang}>
       <header className="aa-parcours-accueil__tete">
@@ -203,9 +211,19 @@ function PanneauEpreuve({
         </>
       )}
       {gpxUrl !== null ? (
-        <a className="aa-lien-texte aa-parcours-accueil__gpx" href={gpxUrl} rel="noopener noreferrer">
-          Télécharger le tracé GPX
-        </a>
+        <p className="aa-parcours-accueil__gpx">
+          <a
+            className="aa-lien-texte"
+            download={gpxLocal ? '' : undefined}
+            href={gpxUrl}
+            rel={gpxLocal ? undefined : 'noopener noreferrer'}
+          >
+            Télécharger le tracé GPX
+          </a>
+          <span className="aa-parcours-accueil__gpx-aide">
+            À importer dans votre montre ou votre application GPS.
+          </span>
+        </p>
       ) : null}
       {points !== null && points.length > 0 ? (
         <div className="aa-parcours-accueil__passages">
@@ -276,6 +294,11 @@ export function SectionParcours({
           {entete?.chapeau ??
             'Choisissez une épreuve : la fiche affichée la suit entièrement, du kilométrage au tracé GPX.'}
         </p>
+        {epreuves.length > 0 ? (
+          <p className="aa-note aa-parcours-accueil__variation" role="note">
+            {AVERTISSEMENT_VARIATION_PARCOURS}
+          </p>
+        ) : null}
         {epreuves.length === 0 ? (
           <p className="aa-note">
             Les fiches des épreuves sont publiées sur la{' '}
