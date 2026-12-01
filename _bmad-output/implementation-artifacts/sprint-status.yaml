@@ -132,3 +132,16 @@ development_status:
   12-1-observabilité-de-production: review
   12-2-sauvegardes-de-la-base-et-des-preuves: review
   epic-12-retrospective: optional
+
+  # Avenant 2026-12-01 (sprint-change-proposal-2026-12-01) — à développer avant 11.5 à 11.7
+  epic-13: backlog
+  13-1-socle-de-langues-et-routage: backlog
+  13-2-écriture-de-droite-à-gauche-et-typographie-arabe: backlog
+  13-3-vitrine-en-arabe: backlog
+  13-4-parcours-coureur-en-arabe: backlog
+  13-5-e-mails-coureurs-en-arabe: backlog
+  13-6-décharge-et-règlement-traduits: backlog
+  13-7-contenus-éditables-par-langue: backlog
+  13-8-anglais: backlog
+  13-9-relecture-non-régression-et-recette: backlog
+  epic-13-retrospective: optional

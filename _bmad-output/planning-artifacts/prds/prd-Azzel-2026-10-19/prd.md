@@ -210,6 +210,20 @@ L'admin peut exporter le rapport de l'édition (inscrits, présents, passages, a
 Toutes les données sont rattachées au triplet `organisation → événement → édition` dès la V1 ; l'instance unique n'expose aucune donnée inter-organisations.
 - La création d'une seconde organisation ne demande aucun changement de schéma (préparé pour la location d'instances post-V1).
 
+### 4.9 Langues du site
+
+**Description.** Avenant du 01/12/2026 (sprint-change-proposal-2026-12-01) : le site public et coureur devient multilingue.
+
+#### FR-40 : Site multilingue
+Les surfaces publiques et coureur
+(vitrine, connexion, inscription, acceptations, preuve, espace coureur) et les e-mails envoyés
+aux coureurs sont disponibles en français (défaut, `/`), en arabe (`/ar`, écriture de droite à
+gauche) puis en anglais (`/en`). Un sélecteur de langue est visible dans l'en-tête. La décharge
+et le règlement sont traduits à titre indicatif ; seule la version française fait foi et c'est
+elle que l'acceptation horodatée enregistre. Les contenus éditables par l'organisateur ont un
+champ par langue, avec repli sur le français. Les e-mails partent dans la langue choisie par le
+coureur à l'inscription. Aucune traduction n'est mise en ligne sans relecture d'un locuteur.
+
 ## 5. Non-objectifs (explicites)
 
 - **Gestion du sponsoring** : contractualisation hors application.
@@ -233,8 +247,11 @@ FR-1 à FR-27, avec les nuances Should/Could suivantes : timeline d'engagement p
 | **Dry-run** avant le jour J | FR-7 à FR-14, FR-24 à FR-25 (cœur offline + PC course) |
 | **26/03/2027** — jour J | Tout le Must en service (dont FR-15 à FR-23) ; FR-26 dans la semaine |
 
+**Avenant du 01/12/2026 (sprint-change-proposal-2026-12-01) :** FR-40 « site multilingue » entre dans le MVP — arabe d'abord, puis anglais, avant le jour J.
+
 ### 6.2 Exclus du MVP
-- Tout le §5, plus : notifications push natives, mode hors-ligne de la vitrine, interface multilingue (V1 : **français**, confirmé).
+- Tout le §5, plus : notifications push natives, mode hors-ligne de la vitrine.
+- Interface multilingue de l'admin, de la PWA volontaires et de l'app native coureurs (restent en français ; avenant du 01/12/2026, qui révise l'exclusion « V1 : français, confirmé »).
 
 ## 7. Critères de succès
 
@@ -268,3 +285,5 @@ FR-1 à FR-27, avec les nuances Should/Could suivantes : timeline d'engagement p
 - FR-19 — Positions plus vieilles que 1 h estompées.
 - FR-21 — Premier chargement < 300 ko ; rendu < 5 s sur 3G lent.
 - FR-25 — Alerte batterie < 15 % (Should).
+- FR-40 — Les coureurs visés lisent le français, l'arabe ou l'anglais ; le tamazight (kabyle) n'est pas proposé en V1.
+- FR-40 — Chiffres occidentaux (0-9) conservés en arabe pour les dossards, temps, distances et dates.

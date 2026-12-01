@@ -231,6 +231,10 @@ Aucune webfont. La voix typographique est une **stack système humaniste arrondi
 
 Sur mobile, `display` descend — cible 44–48 px `[ASSUMPTION]` : les maquettes ne figent que le desktop (62 px) ; à valider sur écrans hétérogènes. Le dynamic type / taille système est honoré là où la plateforme le propose `[ASSUMPTION]`.
 
+### Écriture de droite à gauche et typographie arabe
+
+Avenant du 01/12/2026 (FR-40, UX-DR-43, UX-DR-44). Sous `/ar`, la page est en `dir="rtl"` : la mise en page passe en miroir par propriétés CSS logiques (`margin-inline-start`, `inset-inline-end`…), jamais par des valeurs gauche/droite ; les icônes directionnelles (flèches, chevrons) sont inversées. Restent de gauche à droite, en chiffres occidentaux : carte, profil altimétrique, numéros de dossard, temps, distances. La police arabe est une police libre en sous-ensemble arabe (choix final en story 13.2, sur mesure du poids), chargée uniquement sous `/ar` ; l'interlignage est relevé pour l'arabe, le plancher de frappe de 15 px et les contrastes AA+ restent exigés.
+
 ## Layout & Spacing
 
 Échelle 4 → 48 px (`{spacing.1}` … `{spacing.7}`). Les grands écarts séparent les sections majeures ; les petits, les éléments liés. Gouttière standard `{spacing.gutter}` ; marges latérales mobiles `{spacing.margin-mobile}` — le contenu est cadré comme une page, jamais collé aux bords.

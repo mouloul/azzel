@@ -92,7 +92,8 @@ graph LR
 | Logging | Journal JSON sur stdout (`apps/web/src/lib/journal.ts`), **sans donnée personnelle** (clés personnelles refusées par le logger) ; journal sync (lots, rejets, offsets horloge) inchangé — l'auditabilité du chrono prime. |
 | Observabilité | Erreurs : **Sentry, organisation en région UE** (protocole Sentry — sortie GlitchTip par simple changement de DSN), masquage commun dans `shared`, `sendDefaultPii: false`, pas de replay ni de tracing. Disponibilité et crons : **moniteur externe au VPS** (Better Stack Uptime) sur `/api/sante`, battement de cœur en fin de chaque cron. Rien d'auto-hébergé sur le VPS applicatif. Alertes : Boss. (note-archi-winston-observabilite, 2026-11-14) |
 | Sauvegardes | Supabase free tier n'en fait aucune : dump Postgres + copie du bucket preuves depuis le VPS, **chiffrés**, stockés **hors VPS et hors Supabase** (UE), restauration éprouvée ; battement de cœur sur chaque sauvegarde. Modalités : story 12.2. |
-| Nommage | Code et identifiants en anglais ; documents et UI en français. |
+| Nommage | Code et identifiants en anglais ; documents en français ; UI publique et coureur en français, arabe et anglais (FR-40), UI d'exploitation en français. |
+| Langues | Segment de langue optionnel : `/` = français (défaut, URL historiques inchangées), `/ar` (RTL), `/en`. Dictionnaires TypeScript typés dans `packages/shared` (`fr` est la source, `ar`/`en` doivent en couvrir toutes les clés), lus côté serveur : aucune bibliothèque i18n tierce, aucun JavaScript client ajouté (NFR-2). Langues servies pilotées par `AZZEL_LANGUES_ACTIVES`. `account.locale` porte la langue des e-mails. Contenus éditables stockés par langue, repli sur `fr`. Erreurs de domaine exposées au coureur par code. Juridique : l'acceptation référence la version française. (sprint-change-proposal-2026-12-01) |
 
 ## Stack
 
@@ -153,6 +154,7 @@ erDiagram
 | Vitrine (FR-21..23) | `apps/web` public ; module `vitrine` | AD-1 ; budget FR-21 |
 | Admin & PC (FR-24..26) | `apps/web` ; module `admin` | AD-3 (audit), AD-4 |
 | Socle multi-organisation (FR-27) | schéma + RLS | AD-4, AD-6 |
+| Langues (FR-40) | `packages/shared` (dictionnaires) + `apps/web` (routage, gabarit e-mail) | convention Langues ; NFR-2 |
 
 **Séquencement de build** (détail au PRD §6.1) : 15/11/2026 → module `inscriptions` + vitrine minimale sur `apps/web` ; dry-run → cœur offline (scan, outbox, annuaire, `apps/runners`) + PC ; 26/03/2027 → tout le Must. Le monorepo et `shared` existent dès le premier commit.
 
