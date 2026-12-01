@@ -1,0 +1,139 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import {
+  cheminLocalise,
+  dictionnaire,
+  directionDe,
+  type Langue,
+} from '@azzel/shared';
+
+import '@/app/globals.css';
+import '@/app/socle.css';
+import '@/app/tokens-synchronises.css';
+import { AdminHeaderLink } from '@/components/admin-header-link';
+import { MonTrail } from '@/components/mon-trail';
+import { NavVitrine } from '@/components/nav-vitrine';
+import { SelecteurLangue } from '@/components/selecteur-langue';
+import { ThemeToggle } from '@/components/theme-toggle';
+import { buildThemeInitScript } from '@/lib/theme';
+
+/**
+ * Métadonnées racine communes aux trois racines de l'application (`[lang]`,
+ * `admin`, `volontaires`) : chacune rend son propre `<html>` via
+ * `CoquilleSite` et réexporte ces valeurs.
+ */
+export const metadataRacine: Metadata = {
+  title: {
+    default: 'Azzel',
+    template: '%s — Week-end Sportif Aït Aïssi',
+  },
+  description:
+    'Inscriptions, e-dossard et gestion de course pour le Week-end Sportif Aït Aïssi — Sport, Santé et Citoyenneté, au village d’Aït Aïssi (Yakouren).',
+};
+
+const themeInitScript = buildThemeInitScript();
+
+/**
+ * Coquille du site : `<html>` (langue et direction rendues côté serveur, sans
+ * jamais lire `headers()` ni `cookies()` — le layout reste statique, l'accueil
+ * reste en ISR), polices, thème, en-tête, pied de page.
+ *
+ * `languesSelecteur` : langues proposées dans l'en-tête ; vide = pas de
+ * sélecteur (admin, volontaires, site monolingue).
+ */
+export function CoquilleSite({
+  langue,
+  languesSelecteur = [],
+  children,
+}: {
+  langue: Langue;
+  languesSelecteur?: readonly Langue[];
+  children: ReactNode;
+}) {
+  const textes = dictionnaire(langue);
+  return (
+    <html lang={langue} dir={directionDe(langue)} data-theme="light" suppressHydrationWarning>
+      <body>
+        {/* Préchargements du chemin critique : Barlow 800 (titre du hero, LCP)
+            et Inter 400 (texte courant). Barlow Condensed 700 (libellés de
+            boutons, rail, nav) n'est pas préchargé : son @font-face reste dans
+            tokens-synchronises.css avec font-display swap, et le repli
+            métriquement calibré « Barlow Condensed Fallback » (ascent/descent
+            overrides + size-adjust) garantit des hauteurs de ligne identiques —
+            mesure CDP : aucun déplacement vertical, seules les pilules et la nav
+            se recalent horizontalement (CLS ≈ 0,002, seuil 0,1). Spec 9.6 : ce
+            retrait n'enlève AUCUN octet de la page (la police reste servie via
+            @font-face) — il sort la police du décompte du chemin critique du
+            script de budget et débloque le premier rendu, qui n'attend plus ce
+            fichier. */}
+        <link
+          rel="preload"
+          href="/charte/fonts/barlow-condensed-latin-800-normal.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="preload"
+          href="/charte/fonts/inter-latin-400-normal.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <a className="skip-link" href="#contenu">
+          {textes.coquille.lienEvitement}
+        </a>
+        <header className="site-header">
+          <div className="site-header__inner">
+            <Link
+              className="brand-logo"
+              href={cheminLocalise(langue, '/')}
+              aria-label={textes.coquille.logoAria}
+            >
+              <span className="header-logo" aria-hidden="true" />
+            </Link>
+            {/* Navigation vitrine dans l'en-tête à partir de 960 px (sous ce
+                seuil, le pied de page porte les mêmes liens). */}
+            <NavVitrine
+              className="header-nav"
+              label={textes.coquille.navigationEntete}
+              langue={langue}
+              libelles={textes.coquille.liens}
+            />
+            <div className="header-actions">
+              <AdminHeaderLink />
+              {languesSelecteur.length > 0 ? (
+                <SelecteurLangue
+                  langue={langue}
+                  langues={languesSelecteur}
+                  libelle={textes.selecteur.aria}
+                />
+              ) : null}
+              <ThemeToggle />
+            </div>
+          </div>
+        </header>
+        {/* Onglet « Mon trail » (bord droit) : session lue côté client, à
+            l'ouverture de l'encart seulement — le layout reste statique. */}
+        <MonTrail />
+        <main id="contenu">{children}</main>
+        <footer className="site-footer">
+          <div className="site-footer__inner">
+            {/* Mêmes liens texte sobres que l'en-tête (stories 2.4, 2.5, 7.2) :
+                le trailer et le retour en images restent hors du budget de
+                premier chargement de l'accueil. */}
+            <NavVitrine
+              className="footer-nav"
+              label={textes.coquille.navigationPied}
+              langue={langue}
+              libelles={textes.coquille.liens}
+            />
+            <p className="meta">{textes.coquille.mentionPied}</p>
+          </div>
+        </footer>
+      </body>
+    </html>
+  );
+}

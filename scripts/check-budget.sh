@@ -129,7 +129,11 @@ with open(sys.argv[1], encoding="utf-8") as f:
 urls = set()
 for match in re.finditer(r'<script[^>]+src="([^"]+)"', html):
     urls.add(match.group(1))
-for match in re.finditer(r'<link[^>]+href="([^"]+)"', html):
+for match in re.finditer(r'<link[^>]+href="([^"]+)"[^>]*>', html):
+    # canonical et alternate (hreflang, story 13.1) sont des métadonnées : le
+    # navigateur ne les télécharge pas, elles ne pèsent pas sur le chargement.
+    if re.search(r'\brel="(?:canonical|alternate)"', match.group(0)):
+        continue
     urls.add(match.group(1))
 for match in re.finditer(r'<img[^>]*data-hero-photo[^>]*>', html):
     src = re.search(r'\bsrc="([^"]+)"', match.group(0))

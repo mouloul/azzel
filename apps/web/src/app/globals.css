@@ -832,6 +832,41 @@ main {
   outline-offset: -3px;
 }
 
+/* Sélecteur de langue (story 13.1, UX-DR-42) : un ensemble de liens, sans JS
+   ajouté, cible tactile ≥ 48 px. La langue courante est marquée par le
+   graissage ET le soulignement (aria-current), jamais par la couleur seule.
+   Propriétés logiques uniquement : la mise en miroir sous /ar en dépend. */
+.selecteur-langue {
+  display: flex;
+  align-items: center;
+}
+
+.selecteur-langue__lien {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 48px;
+  min-inline-size: 48px;
+  padding-inline: var(--az-space-2);
+  font-family: var(--az-font-body);
+  font-size: var(--az-font-size-meta-lg);
+  font-weight: 400;
+  text-decoration: none;
+  color: var(--heading);
+}
+
+.selecteur-langue__lien:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.selecteur-langue__lien[aria-current='true'] {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -1592,7 +1627,8 @@ body:has(.aa-hero--plein) .site-header .admin-link:hover {
   color: var(--forest);
 }
 
-body:has(.aa-hero--plein) .header-nav a {
+body:has(.aa-hero--plein) .header-nav a,
+body:has(.aa-hero--plein) .selecteur-langue__lien {
   color: var(--on-forest);
 }
 body:has(.aa-hero--plein) .site-header :is(a, button):focus-visible {

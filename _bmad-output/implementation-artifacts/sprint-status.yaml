@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 10-20-2026 22:35
-last_updated: 11-19-2026 11:13
+last_updated: 2026-12-01
 project: Azzel
 project_key: NOKEY
 tracking_system: file-system
@@ -134,8 +134,8 @@ development_status:
   epic-12-retrospective: optional
 
   # Avenant 2026-12-01 (sprint-change-proposal-2026-12-01) — à développer avant 11.5 à 11.7
-  epic-13: backlog
-  13-1-socle-de-langues-et-routage: backlog
+  epic-13: in-progress
+  13-1-socle-de-langues-et-routage: review
   13-2-écriture-de-droite-à-gauche-et-typographie-arabe: backlog
   13-3-vitrine-en-arabe: backlog
   13-4-parcours-coureur-en-arabe: backlog

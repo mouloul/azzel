@@ -29,7 +29,7 @@ import { describe, expect, it } from 'vitest';
 
 const CHEMIN_SW = fileURLToPath(new URL('../../../public/sw-volontaires.js', import.meta.url));
 const RACINE_SRC = fileURLToPath(new URL('../../', import.meta.url));
-const CHEMIN_LAYOUT_RACINE = fileURLToPath(new URL('../layout.tsx', import.meta.url));
+const CHEMIN_LAYOUT_RACINE = fileURLToPath(new URL('../../components/coquille-site.tsx', import.meta.url));
 
 const sw = readFileSync(CHEMIN_SW, 'utf8');
 
@@ -135,9 +135,9 @@ describe('écrans volontaires — aucun actif manuel hors périmètre du SW', ()
 describe('socle et feuilles de route — branchement épinglé', () => {
   it("le layout RACINE importe socle.css : le socle vit dans le chunk global précaché à l'install", () => {
     const layout = readFileSync(CHEMIN_LAYOUT_RACINE, 'utf8');
-    expect(layout).toContain("import './socle.css'");
-    expect(layout).toContain("import './globals.css'");
-    expect(layout).toContain("import './tokens-synchronises.css'");
+    expect(layout).toContain("import '@/app/socle.css'");
+    expect(layout).toContain("import '@/app/globals.css'");
+    expect(layout).toContain("import '@/app/tokens-synchronises.css'");
   });
 
   it('les feuilles propres aux écrans restent importées par leurs pages (émises sous /_next/static)', () => {

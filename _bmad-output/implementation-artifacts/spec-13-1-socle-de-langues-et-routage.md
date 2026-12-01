@@ -2,7 +2,8 @@
 title: 'Story 13.1 — Socle de langues et routage /ar, /en'
 type: 'feature'
 created: '2026-12-01'
-status: 'ready-for-dev'
+status: 'done'
+baseline_commit: '0011f1f4ffe4b3fb2eead13a4d1af2731f136796'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
@@ -67,17 +68,17 @@ context:
 ## Tasks & Acceptance
 
 **Execution :**
-- [ ] `packages/shared/src/langues.ts` (+ test) -- `LANGUES`, type `Langue`, `directionDe`, `estLangue`, `languesActives(valeur)`, `cheminLocalise(langue, chemin)` (`fr` sans préfixe, `/` → `/ar`), `separerLangue(pathname)` -- primitives communes au proxy, au layout et au sélecteur.
-- [ ] `packages/shared/src/dictionnaires/{fr,ar,en}.ts` + `index.ts` -- `fr` en `as const`, type `Dictionnaire` dérivé (feuilles `string`), `ar` et `en` annotés `Dictionnaire`, `dictionnaire(langue)`. Clés de la coquille et du sélecteur seulement.
-- [ ] `apps/web/src/proxy.ts` (+ test) -- 308 pour `/fr…`, passage tel quel pour `/ar…` et `/en…`, réécriture de toute autre URL vers `/fr…`. Le matcher exclut `api`, `admin`, `volontaires`, `_next` et les fichiers à extension.
-- [ ] `apps/web/src/components/coquille-site.tsx` -- reprend tout le contenu de l'actuel `layout.tsx` (polices, thème, en-tête, `MonTrail`, `main`, pied de page, imports CSS, commentaires utiles) et le paramètre par `langue` et par `languesSelecteur` (vide = pas de sélecteur). Exporte aussi les `metadata` racine communes.
-- [ ] `apps/web/src/components/selecteur-langue.tsx` (+ test) -- composant client à base de liens, `usePathname` + `separerLangue`, page courante conservée, `aria-current` sur la langue active.
-- [ ] `apps/web/src/app/[lang]/layout.tsx` -- `generateStaticParams` sur `LANGUES`, `dynamicParams = false`, `notFound()` si la langue est inactive, coquille avec sélecteur.
-- [ ] `apps/web/src/app/[lang]/…` -- déplacement des pages ; `metadata` → `generateMetadata` avec `alternates` via un helper commun (par exemple `apps/web/src/lib/alternates.ts`).
-- [ ] `apps/web/src/app/layout.tsx` -- supprimé.
-- [ ] `apps/web/src/app/admin/layout.tsx`, `apps/web/src/app/volontaires/layout.tsx` -- coquille `fr` sans sélecteur, comportement inchangé.
-- [ ] `apps/web/src/components/nav-vitrine.tsx` (+ test) -- prop `langue`, libellés issus du dictionnaire, href localisés.
-- [ ] Tests adaptés (`layout.test.tsx`, `routes-supprimees.test.ts`, `home.integration.test.ts`, tests déplacés) ; `AZZEL_LANGUES_ACTIVES` documentée dans `.env.example` (et dans le README s'il liste les variables).
+- [x] `packages/shared/src/langues.ts` (+ test) -- `LANGUES`, type `Langue`, `directionDe`, `estLangue`, `languesActives(valeur)`, `cheminLocalise(langue, chemin)` (`fr` sans préfixe, `/` → `/ar`), `separerLangue(pathname)` -- primitives communes au proxy, au layout et au sélecteur.
+- [x] `packages/shared/src/dictionnaires/{fr,ar,en}.ts` + `index.ts` -- `fr` en `as const`, type `Dictionnaire` dérivé (feuilles `string`), `ar` et `en` annotés `Dictionnaire`, `dictionnaire(langue)`. Clés de la coquille et du sélecteur seulement.
+- [x] `apps/web/src/proxy.ts` (+ test) -- 308 pour `/fr…`, passage tel quel pour `/ar…` et `/en…`, réécriture de toute autre URL vers `/fr…`. Le matcher exclut `api`, `admin`, `volontaires`, `_next` et les fichiers à extension.
+- [x] `apps/web/src/components/coquille-site.tsx` -- reprend tout le contenu de l'actuel `layout.tsx` (polices, thème, en-tête, `MonTrail`, `main`, pied de page, imports CSS, commentaires utiles) et le paramètre par `langue` et par `languesSelecteur` (vide = pas de sélecteur). Exporte aussi les `metadata` racine communes.
+- [x] `apps/web/src/components/selecteur-langue.tsx` (+ test) -- composant client à base de liens, `usePathname` + `separerLangue`, page courante conservée, `aria-current` sur la langue active.
+- [x] `apps/web/src/app/[lang]/layout.tsx` -- `generateStaticParams` sur `LANGUES`, `dynamicParams = false`, `notFound()` si la langue est inactive, coquille avec sélecteur.
+- [x] `apps/web/src/app/[lang]/…` -- déplacement des pages ; `metadata` → `generateMetadata` avec `alternates` via un helper commun (par exemple `apps/web/src/lib/alternates.ts`).
+- [x] `apps/web/src/app/layout.tsx` -- supprimé.
+- [x] `apps/web/src/app/admin/layout.tsx`, `apps/web/src/app/volontaires/layout.tsx` -- coquille `fr` sans sélecteur, comportement inchangé.
+- [x] `apps/web/src/components/nav-vitrine.tsx` (+ test) -- prop `langue`, libellés issus du dictionnaire, href localisés.
+- [x] Tests adaptés (`layout.test.tsx`, `routes-supprimees.test.ts`, `home.integration.test.ts`, tests déplacés) ; `AZZEL_LANGUES_ACTIVES` documentée dans `.env.example` (et dans le README s'il liste les variables).
 
 **Acceptance Criteria :**
 - Given un build de production avec la variable absente, when on parcourt `/`, `/parcours`, `/inscription`, `/connexion`, `/espace-coureur`, `/admin`, `/volontaires`, then chaque page répond comme avant, et le build marque `/` en ISR (pas en dynamique).
@@ -104,6 +105,43 @@ Le mécanisme du sélecteur se branche sur `separerLangue(pathname)` et `cheminL
 
 ## Implementation Notes
 
+- Implémentation déléguée (sous-agent `implementeur`, Sonnet), relue par la session. Pages déplacées par `git mv` sous `app/[lang]/` ; `app/layout.tsx` → `components/coquille-site.tsx` (et son test) ; racines `[lang]`, `admin`, `volontaires`.
+- Corrections de la session à la relecture :
+  - `app/admin/layout.tsx` n'enveloppait pas son contenu dans `CoquilleSite` : racine sans `<html>`/`<body>`, page admin cassée une fois connecté (le `curl` ne le voyait pas, `/admin` redirige avant rendu). Corrigé dans les deux branches de la garde, test `app/racines.test.tsx`.
+  - `NavVitrine` (client) importait `dictionnaire()` : les trois dictionnaires partaient dans le JS du navigateur, et toute la traduction du site y serait partie dès 13.3. Les libellés arrivent désormais en props depuis la coquille (serveur) ; garde `components/dictionnaire-hors-client.test.ts` (vérifiée par mutation).
+  - `scripts/check-budget.sh` comptait `<link rel="canonical">` comme ressource téléchargée (+26 Kio fictifs : le HTML de `/` compté deux fois). Les `rel="canonical|alternate"` sont désormais ignorés : écart au Code Map (« ne pas modifier »), justifié — ce sont des métadonnées que le navigateur ne télécharge pas.
+  - Tests ajoutés pour la matrice : langue inactive → 404, segment inconnu → 404, admin rendu en `<html lang="fr">`, aucune route `admin|volontaires|api` sous `[lang]`.
+- Mesures budget (base locale seedée, mêmes conditions) — `0011f1f` : chemin critique 302 Kio (déjà en échec), poids réel 345 Kio, JS 151 969 o ; branche : 303 Kio, 348 Kio, JS 153 248 o (+1,3 Kio : sélecteur client + `cheminLocalise`/`separerLangue`). L'échec « carte du relief absente de /parcours » existe déjà sur la base.
+- `AZZEL_LANGUES_ACTIVES` est figée au build pour les pages prérendues (accueil) : poser la même valeur au build et à l'exécution (documenté dans `.env.example`).
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+Passe 1 (2026-12-01) — couches blind, edge-case, verification-gap (Sonnet), tri par la session.
+
+| # | Constat | Verdict | Preuve / route |
+|---|---|---|---|
+| 1 | `separerLangue('/ar//evil.com')` → `//evil.com`, rendu tel quel par `cheminLocalise` (lien protocol-relative dans le sélecteur) | medium | lu dans `langues.ts` : `slice(2).join('/')` conserve le segment vide → patch |
+| 1bis | (après patch) | — | `normaliserChemin` appliqué ; en production Next redirige déjà `/ar//evil.com` en 308 vers `/ar/evil.com` (curl) : correctif conservé en défense en profondeur |
+| 2 | `lib/alternates.ts` sans test (hreflang actives seulement, x-default, metadataBase) | medium | gap pré-vérifié, confirmé : aucun test n'importe `alternates`/`metadonneesDePage` → patch |
+| 3 | Commentaire de `volontaires/layout.tsx` faux (« layout racine inchangé ») | low | lu l.9-10, correction directe → patch |
+| 4 | E-dossard hors ligne absent sous `/ar|/en/espace-coureur` (scope SW `/espace-coureur`) | medium | réel, hors intention 13.1 (Code Map le renvoie à 13.4) → defer (`deferred-work.md`) |
+| 5 | Pages en français sous `lang="ar"`/`dir="rtl"` si la langue est activée | false (hors intention) | intention gelée : contenu en 13.3/13.4, langue inactive par défaut jusqu'à 13.9 |
+| 6 | `router.replace`/liens/`redirect` non localisés (connexion, acceptations, inscription, gardes iam) | false (hors intention) | « Never » gelé : liens internes et redirections iam en 13.3/13.4 |
+| 7 | `ThemeToggle`, `MonTrail`, `AdminHeaderLink` non traduits | false (hors intention) | « Never » gelé |
+| 8 | RTL CSS et police arabe absents | false (hors intention) | « Never » gelé : 13.2 |
+| 9 | `AZZEL_LANGUES_ACTIVES` figée au build pour l'ISR, divergence build/runtime | low | réel, documenté dans `.env.example` ; garde = complexité → rejeté |
+| 10 | `APP_URL` absente → canonical/hreflang relatifs | low | `APP_URL` déjà requise en production (liens d'e-mails, `lib/app-url.ts`) → rejeté |
+| 11 | Pas de 404 globale : URL à extension, `/api` inconnue, langue inactive → 404 Next sans charte | low | réel ; `/zzz` et `/ar/zzz` restent dans la charte (curl) ; ajout = fichier + config → rejeté |
+| 12 | `AZZEL_LANGUES_ACTIVES` ni validée ni journalisée (`AR` ignoré en silence) | low | comportement spécifié (sensible à la casse) → rejeté |
+| 13 | Garde `dictionnaire-hors-client` fragile (regex) | low | réel mais rare ; détecte l'import nommé (mutation vérifiée) → rejeté |
+| 14 | Bundle client non mesuré | false | mesuré par la session : +1,3 Kio (Implementation Notes) |
+| 15 | `LIENS_VITRINE.label` lu ailleurs | false | grep : seul consommateur `nav-vitrine.tsx` |
+| 16 | `metadata` importé ailleurs depuis les pages | false | grep : aucun import hors `resultats/page.test.tsx`, adapté |
+| 17 | Dernière tâche non cochée | false | tâche faite (`home.integration` fait un fetch, README sans liste de variables) ; case cochée |
+| 18 | `check-budget.sh` modifié alors que l'AC dit « sans modification du script » | low | écart réel, consigné dans Implementation Notes ; correction = éditer la spec → rejeté, signalé à l'humain |
+| 19 | `precache-assets.test.ts` affaibli (chaîne dans `coquille-site.tsx`) | false | même nature d'assertion qu'avant (chaîne dans `app/layout.tsx`) ; la racine volontaires rend `CoquilleSite` |
+| 20 | hreflang sur pages privées / contenu dupliqué AR=FR | low | ne survient qu'à l'activation, gelée jusqu'à 13.9 → rejeté |
+| 21 | Budget non mesuré sous `/ar` | false (hors intention) | 13.2 (police) |
+| 22 | Sélecteur perd requête et ancre | low | choix documenté dans le composant (lien vers la page, pas son filtrage) → rejeté |

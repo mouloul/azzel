@@ -362,3 +362,7 @@ Revue à 4 couches (Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance
 - source_spec: `_bmad-output/implementation-artifacts/spec-12-1-observabilite-de-production.md`
   summary: Vérifier en recette que les 3 crons (`emails:send`, `inscriptions:echeances`, `emails:j7`) appellent bien `HEARTBEAT_URL_EMAILS`/`_ECHEANCES`/`_J7` (URL pointée vers un serveur local).
   evidence: Revue 12.1 (VG), non vérifié — une faute de nom rendrait un cron muet pour le moniteur (medium) ; le câblage est derrière `invokedDirectly`, non exercé par les tests.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-13-1-socle-de-langues-et-routage.md`
+  summary: E-dossard hors ligne indisponible sous `/ar/espace-coureur` et `/en/espace-coureur` — `public/sw-coureur.js` a pour scope `/espace-coureur` et met en cache `/espace-coureur/e-dossard` en dur.
+  evidence: revue 13.1 (verification-gap, edge-case, blind) ; le scope SW est fixé dans `components/pwa-register-coureur.tsx:22` et les chemins dans `public/sw-coureur.js` (l.32, l.46). À traiter en story 13.4 avant toute activation de `ar`/`en` (NFR-6).

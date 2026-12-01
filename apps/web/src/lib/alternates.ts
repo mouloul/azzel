@@ -1,0 +1,71 @@
+import type { Metadata } from 'next';
+
+import {
+  LANGUE_PAR_DEFAUT,
+  cheminLocalise,
+  estLangue,
+  languesActives,
+  type Langue,
+} from '@azzel/shared';
+
+/**
+ * Langues servies, d'après `AZZEL_LANGUES_ACTIVES` (lue directement dans
+ * `process.env` : `readEnv` utilise `fs`, inutilisable dans le proxy et inutile
+ * ici). Absente : seul `fr`.
+ */
+export function languesServies(): readonly Langue[] {
+  return languesActives(process.env.AZZEL_LANGUES_ACTIVES);
+}
+
+/** `APP_URL` valide (http/https) pour `metadataBase`, sinon rien : Next résout alors seul. */
+function baseAbsolue(): URL | undefined {
+  const brut = process.env.APP_URL;
+  if (!brut) return undefined;
+  try {
+    const url = new URL(brut);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Métadonnées de langue d'une page (story 13.1) : `canonical` de la page dans
+ * sa langue, `languages` des langues ACTIVES seulement, `x-default` vers le
+ * français. Une langue inactive n'apparaît donc jamais dans `hreflang`.
+ *
+ * @param chemin chemin SANS préfixe de langue (`/parcours`, `/` pour l'accueil).
+ */
+export function alternates(
+  langue: Langue,
+  chemin: string,
+): Pick<Metadata, 'alternates' | 'metadataBase'> {
+  const languages: Record<string, string> = {};
+  for (const active of languesServies()) {
+    languages[active] = cheminLocalise(active, chemin);
+  }
+  languages['x-default'] = cheminLocalise(LANGUE_PAR_DEFAUT, chemin);
+  const metadataBase = baseAbsolue();
+  return {
+    ...(metadataBase ? { metadataBase } : {}),
+    alternates: { canonical: cheminLocalise(langue, chemin), languages },
+  };
+}
+
+/** Props de page sous `[lang]` utiles aux métadonnées. */
+export type PropsLangue = { params: Promise<{ lang: string }> };
+
+/**
+ * `generateMetadata` commun des pages sous `[lang]` : métadonnées propres à la
+ * page (`base`) + `alternates`. Un segment inconnu (déjà rejeté en 404 par le
+ * layout) retombe sur le français plutôt que de lever.
+ */
+export async function metadonneesDePage(
+  params: PropsLangue['params'],
+  chemin: string,
+  base: Metadata = {},
+): Promise<Metadata> {
+  const { lang } = await params;
+  const langue: Langue = estLangue(lang) ? lang : LANGUE_PAR_DEFAUT;
+  return { ...base, ...alternates(langue, chemin) };
+}

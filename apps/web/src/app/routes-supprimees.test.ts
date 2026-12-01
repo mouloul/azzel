@@ -20,7 +20,11 @@ describe('routes du flux mot de passe volontaire', () => {
     expect(existsSync(`${APP_DIR}${repertoire}`)).toBe(false);
   });
 
+  it.each(REPERTOIRES_SUPPRIMES)('[lang]/%s/ : répertoire de route absent', (repertoire) => {
+    expect(existsSync(`${APP_DIR}[lang]/${repertoire}`)).toBe(false);
+  });
+
   it('la connexion unique tous rôles existe', () => {
-    expect(existsSync(`${APP_DIR}connexion/page.tsx`)).toBe(true);
+    expect(existsSync(`${APP_DIR}[lang]/connexion/page.tsx`)).toBe(true);
   });
 });
