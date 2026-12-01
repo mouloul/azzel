@@ -350,7 +350,7 @@ describe('VueResultats — recherche, filtres et podium (story 9.5)', () => {
     expect(html).not.toContain(dossardTableau(301));
     expect(html).toContain('id="resultats-epreuve-longue"');
     expect(html).toContain('id="resultats-epreuve-sprint"');
-    expect(html).toContain('<option value="V1" selected="">V1</option>');
+    expect(html).toContain('<option value="V1" selected="">40–49 ans</option>');
     // La catégorie ne s’applique PAS aux derniers arrivés (le contrat 7.1 ne
     // la porte pas) : ils restent rendus.
     expect(html).toContain('Derniers arrivés');

@@ -77,6 +77,7 @@ function toEditionSummary(edition: EditionRecord): EditionSummary {
     dateCoursePhrase: dateAffichee.phrase,
     registrationClosesAt: edition.registrationClosesAt.toISOString(),
     registrationOpen: isRegistrationOpen(edition.registrationClosesAt),
+    messageCloture: edition.messageCloture ?? null,
   };
 }
 

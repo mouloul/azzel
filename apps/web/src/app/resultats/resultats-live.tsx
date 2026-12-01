@@ -2,10 +2,12 @@
 
 import {
   CATEGORIES_AGE_CLASSEMENT,
+  LIBELLES_CATEGORIE_AGE_CLASSEMENT,
   formatLocalHeure,
   formaterDureeCourse,
   libelleEtatVide,
   prochaineHeureDepart,
+  type CategorieAgeClassement,
   type LigneClassement,
   type ResultatsPublic,
 } from '@azzel/shared';
@@ -189,7 +191,7 @@ function TableauClassement({
               <td className="resultats-mono">
                 {ligne.tempsMs !== null ? formaterDureeCourse(ligne.tempsMs) : '—'}
               </td>
-              <td>{ligne.categorieAge}</td>
+              <td>{LIBELLES_CATEGORIE_AGE_CLASSEMENT[ligne.categorieAge]}</td>
               <td className="resultats-statut">{libelleStatut(ligne.statut)}</td>
             </tr>
           ))}
@@ -253,7 +255,7 @@ function BarreRecherche({
   epreuves: readonly { epreuveSlug: string; epreuveNom: string }[];
   categorieEffective: string;
   onCategorie: (valeur: string) => void;
-  categoriesPresentes: readonly string[];
+  categoriesPresentes: readonly CategorieAgeClassement[];
   onReinitialiser: () => void;
   avecReinitialisation: boolean;
 }): ReactNode {
@@ -312,7 +314,7 @@ function BarreRecherche({
               <option value={FILTRE_TOUTES}>Toutes</option>
               {categoriesPresentes.map((categorie) => (
                 <option key={categorie} value={categorie}>
-                  {categorie}
+                  {LIBELLES_CATEGORIE_AGE_CLASSEMENT[categorie]}
                 </option>
               ))}
             </select>
@@ -438,7 +440,7 @@ export function VueResultats({
   // CONFIGURÉE sont proposées — une catégorie portée uniquement par une
   // épreuve sans heure de départ ne peut rien afficher sous filtre (jamais
   // une option sans effet).
-  const categoriesPresentes: readonly string[] = CATEGORIES_AGE_CLASSEMENT.filter(
+  const categoriesPresentes: readonly CategorieAgeClassement[] = CATEGORIES_AGE_CLASSEMENT.filter(
     (categorie) =>
       classements.epreuves.some(
         (epreuve) =>
@@ -447,8 +449,9 @@ export function VueResultats({
       ),
   );
   const categorieEffective =
-    categorieFiltre !== FILTRE_TOUTES && categoriesPresentes.includes(categorieFiltre)
-      ? categorieFiltre
+    categorieFiltre !== FILTRE_TOUTES &&
+    categoriesPresentes.some((categorie) => categorie === categorieFiltre)
+      ? (categorieFiltre as CategorieAgeClassement)
       : FILTRE_TOUTES;
   const filtreActif =
     dossardRecherche !== '' ||

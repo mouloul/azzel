@@ -2,7 +2,7 @@ import { formatLocalDateTime } from '@azzel/shared';
 
 import { AssistanceButton } from '@/components/assistance-button';
 import { FilEtapes, etapesPreuve } from '@/components/fil-etapes';
-import { readAssistancePhone } from '@/lib/assistance-phone';
+import { lireTelephoneAssistance } from '@/lib/assistance-phone';
 import { lectureBornee, lectureBorneeOuIndisponible } from '@/lib/lecture-bornee';
 import { DbUnavailableError, toApiError } from '@/modules/iam/errors';
 import { requireRolePage } from '@/modules/iam/session';
@@ -19,6 +19,7 @@ import { getPreuveState, type PreuveState } from '@/modules/inscriptions/proof-s
 import { getComptesPaiement, getMontantDu } from '@/modules/inscriptions/service';
 
 import { PreuveForm } from './preuve-form';
+import { TutoPaiement } from './tuto-paiement';
 import '../dossier.css';
 
 export const dynamic = 'force-dynamic';
@@ -28,7 +29,6 @@ export const metadata = {
 };
 
 export default async function PreuvePage() {
-  const assistancePhone = readAssistancePhone();
   // Garde de RÔLE, pas seulement de session : un organisateur ou un
   // volontaire est renvoyé vers son espace au lieu de rester ici.
   const result = await requireRolePage('coureur');
@@ -48,6 +48,7 @@ export default async function PreuvePage() {
     );
   }
   const session = result.session;
+  const assistancePhone = await lireTelephoneAssistance(session.organisationId);
 
   // Le montant ne fait jamais tomber la page : getMontantDu rend null plutôt
   // que de lever, et l'encart disparaît.
@@ -123,10 +124,11 @@ export default async function PreuvePage() {
         <article className="card">
           <p className="surtitre">Preuve de paiement</p>
           <FilEtapes etapes={etapesPreuve(state.coureurStatus, state.documentsAcceptes)} />
-          <h1>Preuve déposée</h1>
+          <h1>Preuve bien reçue</h1>
           <p className="encart-attente" role="status">
-            Ton dossier est <strong>en cours de validation</strong> par l’organisation. Tu
-            reçois un email dès sa décision — tu n’as rien d’autre à faire d’ici là.
+            Merci ! Ton dossier est <strong>en cours de validation</strong> : l’équipe vérifie
+            ton versement et t’envoie un email dès que c’est fait. Tu n’as plus rien à faire
+            d’ici là, on s’occupe du reste.
           </p>
           {preuve !== null ? (
             <div className="recap">
@@ -144,8 +146,9 @@ export default async function PreuvePage() {
             </p>
           )}
           <p className="hint">
-            Tu t’es trompé de fichier ? Contacte l’organisation : elle refusera ton dossier,
-            que tu pourras ensuite reprendre avec « Modifier mon inscription ».
+            Un doute sur le fichier envoyé ? Pas d’inquiétude, ça arrive : appelle l’équipe.
+            Elle refusera ce dépôt, et tu pourras reprendre ton dossier avec « Modifier mon
+            inscription » pour envoyer le bon.
           </p>
           <div className="auth-alt">
             <a className="btn-contour" href="/espace-coureur">
@@ -326,6 +329,7 @@ export default async function PreuvePage() {
             </ul>
           </section>
         ) : null}
+        <TutoPaiement comptes={comptes} montantDa={montant?.totalDa ?? null} />
       </PreuveForm>
     </>
   );

@@ -22,13 +22,13 @@ describe('CompteurPlaces', () => {
   it('une seule place : accord au singulier', () => {
     const html = renderToStaticMarkup(<CompteurPlaces places={etat({ restantes: 1 })} />);
     expect(html).toContain('1 place<');
-    expect(html).toContain('encore disponible.');
+    expect(html).toContain('disponible sur 600.');
   });
 
   it('plusieurs places : accord au pluriel', () => {
     const html = renderToStaticMarkup(<CompteurPlaces places={etat({ restantes: 2 })} />);
     expect(html).toContain('2 places<');
-    expect(html).toContain('encore disponibles.');
+    expect(html).toContain('disponibles sur 600.');
   });
 
   it('complet : dit que les inscriptions continuent — sinon le visiteur repart', () => {

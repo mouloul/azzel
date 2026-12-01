@@ -5,7 +5,7 @@ import { requireRolePage } from '@/modules/iam/session';
 
 import { AssistanceButton } from '@/components/assistance-button';
 import { FilEtapes, etapesAcceptations } from '@/components/fil-etapes';
-import { readAssistancePhone } from '@/lib/assistance-phone';
+import { lireTelephoneAssistance, readAssistancePhone } from '@/lib/assistance-phone';
 import { lectureBorneeOuIndisponible } from '@/lib/lecture-bornee';
 
 import {
@@ -29,7 +29,6 @@ export const metadata = {
 };
 
 export default async function AcceptancesPage() {
-  const assistancePhone = readAssistancePhone();
   // Garde de RÔLE, pas seulement de session : un organisateur ou un
   // volontaire est renvoyé vers son espace au lieu de rester ici.
   const result = await requireRolePage('coureur');
@@ -45,13 +44,14 @@ export default async function AcceptancesPage() {
             <p className="error-action">{envelope.error.action}</p>
           </div>
           <div className="auth-alt">
-            <AssistanceButton phone={assistancePhone} />
+            <AssistanceButton phone={readAssistancePhone()} />
           </div>
         </article>
       </section>
     );
   }
   const session = result.session;
+  const assistancePhone = await lireTelephoneAssistance(session.organisationId);
 
   let state: AcceptancesState;
   try {

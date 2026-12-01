@@ -500,9 +500,13 @@ describe('submitInscription — service avec store stubbé', () => {
     expect(store.upsertCoureur).not.toHaveBeenCalled();
   });
 
-  it('labels de catégorie complets pour l’affichage', () => {
-    expect(AGE_CATEGORY_LABELS.Senior).toContain('18');
-    expect(AGE_CATEGORY_LABELS.V3).toContain('60');
+  it('labels de catégorie : la TRANCHE d’âge affichée, jamais le code technique', () => {
+    expect(AGE_CATEGORY_LABELS).toEqual({
+      Senior: '18–39 ans',
+      V1: '40–49 ans',
+      V2: '50–59 ans',
+      V3: '60 ans et plus',
+    });
     expect(Object.keys(AGE_CATEGORY_LABELS)).toEqual(['Senior', 'V1', 'V2', 'V3']);
   });
 });

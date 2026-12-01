@@ -159,8 +159,14 @@ export function AcceptancesForm({
         <p className="surtitre">Documents obligatoires</p>
         <h1>Décharge et règlement</h1>
         <p className="lead">
-          Lis les deux documents puis coche les deux cases : ton acceptation est horodatée
-          serveur et enregistre la version en cours.
+          Deux documents à lire avant d’aller plus loin : la décharge de bonne santé et le
+          règlement intérieur. Ouvre-les l’un après l’autre — la case ne se coche qu’une fois
+          le document déroulé. Coche ensuite les deux cases, puis valide : sans ces deux
+          accords, ton inscription ne peut pas continuer.
+        </p>
+        <p className="hint">
+          Ton acceptation est enregistrée avec la date, l’heure et la version des documents
+          que tu as lus.
         </p>
         {dechargeAccepte !== null && reglementAccepte !== null && (
           <p className="hint">

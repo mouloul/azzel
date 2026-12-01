@@ -1,4 +1,5 @@
 import type { SessionRecord } from '@/modules/iam/store';
+import { MAX_TELEPHONE_LENGTH, TELEPHONE_PATTERN } from '@/modules/missions/domain';
 import { processOutbox, type OutboxProcessSummary } from '@/modules/notifications/worker';
 
 // Story 6.1 — les contrats dossier/e-dossard vivent dans @azzel/shared
@@ -188,6 +189,7 @@ function toEditionSummary(edition: EditionRecord): EditionSummary {
     dateCoursePhrase: dateAffichee.phrase,
     registrationClosesAt: edition.registrationClosesAt.toISOString(),
     registrationOpen: isRegistrationOpen(edition.registrationClosesAt),
+    messageCloture: edition.messageCloture ?? null,
   };
 }
 
@@ -362,6 +364,10 @@ const REGLAGE_MAX = 100_000;
 export interface ReglagesAdminState {
   edition: { id: string; nom: string } | null;
   comptesPaiement: ComptesPaiement;
+  /** Message d'annonce de la clôture ; null = aucune mention affichée. */
+  messageCloture: string | null;
+  /** Numéro d'assistance saisi ; null = numéro par défaut (environnement ou valeur codée). */
+  telephoneAssistance: string | null;
   reglages: Record<ChampReglage, number>;
   /**
    * Délai de preuve forcé en minutes par AZZEL_DELAI_PREUVE_MINUTES
@@ -460,6 +466,115 @@ export async function updateComptesPaiementAdmin(
   return getReglagesAdmin(session, deps);
 }
 
+/** Garde-fou de saisie : une annonce courte, doublée d'un CHECK en base. */
+export const MESSAGE_CLOTURE_MAX = 160;
+
+/**
+ * Message d'annonce de la clôture : texte libre, facultatif. Vide = aucune
+ * mention affichée (pas de repli sur la date exacte). Rendu en texte pur côté
+ * interface, jamais en HTML.
+ */
+export function normaliserMessageCloture(raw: unknown): {
+  message: string | null;
+  erreurs: Record<string, string>;
+} {
+  const record =
+    typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
+  const brut = record.messageCloture;
+  if (brut === undefined || brut === null) {
+    return { message: null, erreurs: {} };
+  }
+  if (typeof brut !== 'string') {
+    return { message: null, erreurs: { messageCloture: 'Indique un texte.' } };
+  }
+  const valeur = brut.trim().replace(/\s+/g, ' ');
+  if (valeur.length > MESSAGE_CLOTURE_MAX) {
+    return {
+      message: null,
+      erreurs: { messageCloture: `${MESSAGE_CLOTURE_MAX} caractères au maximum.` },
+    };
+  }
+  return { message: valeur === '' ? null : valeur, erreurs: {} };
+}
+
+export async function updateMessageClotureAdmin(
+  session: SessionRecord,
+  raw: unknown,
+  deps: InscriptionsServiceDeps = {},
+): Promise<ReglagesAdminState> {
+  const store = deps.store ?? getInscriptionsStore();
+  const { message, erreurs } = normaliserMessageCloture(raw);
+  if (Object.keys(erreurs).length > 0) {
+    throw new ReglagesInvalidesError(erreurs);
+  }
+  const edition = await store.findCurrentEdition(session.organisationId);
+  if (!edition) {
+    throw new Error('Aucune édition configurée : exécute pnpm -F @azzel/web db:migrate');
+  }
+  await store.updateMessageCloture({
+    organisationId: session.organisationId,
+    editionId: edition.id,
+    message,
+  });
+  return getReglagesAdmin(session, deps);
+}
+
+/**
+ * Numéro d'assistance : facultatif. Vide = retour au numéro par défaut. Même
+ * motif que le téléphone des volontaires, pour qu'un numéro accepté ici soit
+ * aussi un lien `tel:` utilisable.
+ */
+export function normaliserTelephoneAssistance(raw: unknown): {
+  telephone: string | null;
+  erreurs: Record<string, string>;
+} {
+  const record =
+    typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
+  const brut = record.telephoneAssistance;
+  if (brut === undefined || brut === null) {
+    return { telephone: null, erreurs: {} };
+  }
+  const invalide = {
+    telephone: null,
+    erreurs: {
+      telephoneAssistance: 'Numéro invalide : chiffres, espaces, points ou tirets, + autorisé en tête.',
+    },
+  };
+  if (typeof brut !== 'string') {
+    return invalide;
+  }
+  const valeur = brut.trim().replace(/\s+/g, ' ');
+  if (valeur === '') {
+    return { telephone: null, erreurs: {} };
+  }
+  if (valeur.length > MAX_TELEPHONE_LENGTH || !TELEPHONE_PATTERN.test(valeur)) {
+    return invalide;
+  }
+  return { telephone: valeur, erreurs: {} };
+}
+
+export async function updateTelephoneAssistanceAdmin(
+  session: SessionRecord,
+  raw: unknown,
+  deps: InscriptionsServiceDeps = {},
+): Promise<ReglagesAdminState> {
+  const store = deps.store ?? getInscriptionsStore();
+  const { telephone, erreurs } = normaliserTelephoneAssistance(raw);
+  if (Object.keys(erreurs).length > 0) {
+    throw new ReglagesInvalidesError(erreurs);
+  }
+  const edition = await store.findCurrentEdition(session.organisationId);
+  if (!edition) {
+    throw new Error('Aucune édition configurée : exécute pnpm -F @azzel/web db:migrate');
+  }
+  await store.updateTelephoneAssistance({
+    organisationId: session.organisationId,
+    editionId: edition.id,
+    telephone,
+  });
+  return getReglagesAdmin(session, deps);
+}
+
 /** Comptes à afficher au coureur ; null si aucun n'est renseigné ou illisible. */
 export async function getComptesPaiement(
   session: SessionRecord,
@@ -489,6 +604,8 @@ export async function getReglagesAdmin(
     return {
       edition: null,
       comptesPaiement: COMPTES_VIDES,
+      messageCloture: null,
+      telephoneAssistance: null,
       reglages: {
         capacite: 0,
         seuilAffichagePlaces: 0,
@@ -514,6 +631,8 @@ export async function getReglagesAdmin(
   return {
     edition: { id: edition.id, nom: edition.nom },
     comptesPaiement: edition.comptesPaiement ?? COMPTES_VIDES,
+    messageCloture: edition.messageCloture ?? null,
+    telephoneAssistance: edition.telephoneAssistance ?? null,
     reglages: {
       capacite: edition.capacite,
       seuilAffichagePlaces: edition.seuilAffichagePlaces,

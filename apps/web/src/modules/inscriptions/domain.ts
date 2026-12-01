@@ -12,10 +12,10 @@ export type TshirtSize = (typeof TSHIRT_SIZES)[number];
 export type AgeCategory = 'Senior' | 'V1' | 'V2' | 'V3';
 
 export const AGE_CATEGORY_LABELS: Record<AgeCategory, string> = {
-  Senior: 'Senior (18–39 ans)',
-  V1: 'Vétéran 1 (40–49 ans)',
-  V2: 'Vétéran 2 (50–59 ans)',
-  V3: 'Vétéran 3 (60 ans et plus)',
+  Senior: '18–39 ans',
+  V1: '40–49 ans',
+  V2: '50–59 ans',
+  V3: '60 ans et plus',
 };
 
 export const GENRES = ['F', 'H'] as const;

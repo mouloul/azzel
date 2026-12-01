@@ -28,6 +28,8 @@ vi.mock(
 
 const assistanceMock = vi.hoisted(() => ({
   readAssistancePhone: vi.fn(() => '+213 555 010 200'),
+  lireTelephoneAssistance: vi.fn(async () => '+213 555 010 200'),
+  lireTelephoneAssistancePublic: vi.fn(async () => '+213 555 010 200'),
 }));
 
 vi.mock(

@@ -1,4 +1,4 @@
-import { readAssistancePhone } from '@/lib/assistance-phone';
+import { lireTelephoneAssistance } from '@/lib/assistance-phone';
 import { sendEmail } from '@/modules/iam/email';
 
 import {
@@ -49,10 +49,13 @@ function errorMessage(error: unknown): string {
   return String(error);
 }
 
-function contentFor(row: OutboxRow): BuiltNotificationEmail {
+// lireTelephoneAssistance ne lève jamais : un numéro illisible retombe sur le
+// repli, il ne doit pas empêcher l'envoi de l'email.
+async function contentFor(row: OutboxRow): Promise<BuiltNotificationEmail> {
+  const assistancePhone = await lireTelephoneAssistance(row.organisationId);
   const payload = normalizeNotificationPayload(row.type as NotificationType, row.payload);
   return buildNotificationEmail(row.type as NotificationType, payload, {
-    assistancePhone: readAssistancePhone(),
+    assistancePhone,
     espaceCoureurUrl: readEspaceCoureurUrl(),
     // Story 3.1 : l'invitation volontaire pointe vers /connexion (sans jeton).
     connexionUrl: readConnexionUrl(),
@@ -132,7 +135,7 @@ export async function processOutbox(
       continue;
     }
     try {
-      const content = contentFor(row);
+      const content = await contentFor(row);
       await send(row.destinataire, content.subject, content.text, content.html);
       await store.markOutboxSent(row.organisationId, row.id);
       summary.sent += 1;

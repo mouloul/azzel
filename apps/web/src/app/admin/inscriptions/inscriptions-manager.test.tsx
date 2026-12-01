@@ -5,10 +5,14 @@ import type { ReglagesAdminState } from '@/modules/inscriptions/service';
 
 import { InscriptionsManager } from './inscriptions-manager';
 
+const PAR_DEFAUT = '+213 555 010 200';
+
 function etat(overrides: Partial<ReglagesAdminState> = {}): ReglagesAdminState {
   return {
     edition: { id: 'edition-2027', nom: 'Édition 2027' },
     comptesPaiement: { ccp: null, titulaireCcp: null, baridimob: null, titulaireBaridimob: null },
+    messageCloture: null,
+    telephoneAssistance: null,
     reglages: {
       capacite: 600,
       seuilAffichagePlaces: 200,
@@ -29,7 +33,7 @@ function etat(overrides: Partial<ReglagesAdminState> = {}): ReglagesAdminState {
 
 describe('InscriptionsManager — délai de dépôt de la preuve', () => {
   it('le réglage se lit en heures, borné de 1 à 720', () => {
-    const html = renderToStaticMarkup(<InscriptionsManager etat={etat()} />);
+    const html = renderToStaticMarkup(<InscriptionsManager etat={etat()} telephoneParDefaut={PAR_DEFAUT} />);
     expect(html).toContain('Délai de dépôt de la preuve (heures)');
     expect(html).not.toContain('(jours)');
     const champ = html.match(/<input[^>]*id="reglage-delaiPreuveHeures"[^>]*>/)?.[0] ?? '';
@@ -39,13 +43,16 @@ describe('InscriptionsManager — délai de dépôt de la preuve', () => {
   });
 
   it('sans surcharge de développement : aucune mention', () => {
-    const html = renderToStaticMarkup(<InscriptionsManager etat={etat()} />);
+    const html = renderToStaticMarkup(<InscriptionsManager etat={etat()} telephoneParDefaut={PAR_DEFAUT} />);
     expect(html).not.toContain('en développement');
   });
 
   it('surcharge active : affichée à côté du réglage', () => {
     const html = renderToStaticMarkup(
-      <InscriptionsManager etat={etat({ surchargeDelaiPreuveMinutes: 4 })} />,
+      <InscriptionsManager
+        etat={etat({ surchargeDelaiPreuveMinutes: 4 })}
+        telephoneParDefaut={PAR_DEFAUT}
+      />,
     );
     expect(html).toContain('forcé à 4 min en développement');
     expect(html).toContain('AZZEL_DELAI_PREUVE_MINUTES');
@@ -61,7 +68,7 @@ describe('InscriptionsManager — délai de dépôt de la preuve', () => {
   it('surcharge absente de la réponse (serveur plus ancien) : ni mention, ni « undefined min »', () => {
     const sansChamp = etat();
     delete (sansChamp as Partial<ReglagesAdminState>).surchargeDelaiPreuveMinutes;
-    const html = renderToStaticMarkup(<InscriptionsManager etat={sansChamp} />);
+    const html = renderToStaticMarkup(<InscriptionsManager etat={sansChamp} telephoneParDefaut={PAR_DEFAUT} />);
     expect(html).not.toContain('undefined');
     expect(html).not.toContain('forcé à');
     const champ = html.match(/<input[^>]*id="reglage-delaiPreuveHeures"[^>]*>/)?.[0] ?? '';
@@ -71,6 +78,7 @@ describe('InscriptionsManager — délai de dépôt de la preuve', () => {
   it('historique : une ligne de l’ancien réglage en jours garde son libellé et ses valeurs', () => {
     const html = renderToStaticMarkup(
       <InscriptionsManager
+        telephoneParDefaut={PAR_DEFAUT}
         etat={etat({
           journal: [
             {
@@ -86,5 +94,31 @@ describe('InscriptionsManager — délai de dépôt de la preuve', () => {
       />,
     );
     expect(html).toContain('Délai de dépôt de la preuve (jours, ancien réglage) : 2 → 3');
+  });
+});
+
+describe('InscriptionsManager — téléphone d’assistance', () => {
+  it('champ téléphone, aide avec le numéro par défaut et bouton dédiés', () => {
+    const html = renderToStaticMarkup(
+      <InscriptionsManager etat={etat()} telephoneParDefaut={PAR_DEFAUT} />,
+    );
+    expect(html).toContain('Téléphone d’assistance');
+    const champ = html.match(/<input[^>]*id="telephone-assistance"[^>]*>/)?.[0] ?? '';
+    expect(champ).toContain('type="tel"');
+    expect(champ).toContain('value=""');
+    expect(html).toContain('Appeler l’équipe');
+    expect(html).toContain('numéro par défaut (+213 555 010 200)');
+    expect(html).toContain('Enregistrer le numéro');
+  });
+
+  it('préremplit le numéro enregistré', () => {
+    const html = renderToStaticMarkup(
+      <InscriptionsManager
+        etat={etat({ telephoneAssistance: '+213 555 111 222' })}
+        telephoneParDefaut={PAR_DEFAUT}
+      />,
+    );
+    const champ = html.match(/<input[^>]*id="telephone-assistance"[^>]*>/)?.[0] ?? '';
+    expect(champ).toContain('value="+213 555 111 222"');
   });
 });

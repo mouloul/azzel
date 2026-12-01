@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CATEGORIES_AGE_CLASSEMENT,
   ETAT_VIDE_SANS_HEURE,
+  LIBELLES_CATEGORIE_AGE_CLASSEMENT,
   LIBELLE_CLASSEMENT,
   MAX_DERNIERS_ARRIVES,
   departagerExAequo,
@@ -56,7 +57,16 @@ describe('constantes du contrat classements', () => {
   });
 
   it('CATEGORIES_AGE_CLASSEMENT : calque du CHECK coureur.age_category', () => {
-    expect(CATEGORIES_AGE_CLASSEMENT).toEqual(['U20', 'Senior', 'V1', 'V2', 'V3']);
+    expect(CATEGORIES_AGE_CLASSEMENT).toEqual(['Senior', 'V1', 'V2', 'V3']);
+  });
+
+  it('LIBELLES_CATEGORIE_AGE_CLASSEMENT : une tranche affichable par catégorie', () => {
+    expect(LIBELLES_CATEGORIE_AGE_CLASSEMENT).toEqual({
+      Senior: '18–39 ans',
+      V1: '40–49 ans',
+      V2: '50–59 ans',
+      V3: '60 ans et plus',
+    });
   });
 });
 

@@ -2,7 +2,7 @@ import { formatLocalDateTime } from '@azzel/shared';
 
 import { AssistanceButton } from '@/components/assistance-button';
 import { LogoutButton } from '@/components/logout-button';
-import { readAssistancePhone } from '@/lib/assistance-phone';
+import { lireTelephoneAssistance } from '@/lib/assistance-phone';
 import { lectureBorneeOuIndisponible } from '@/lib/lecture-bornee';
 import { requireRolePage } from '@/modules/iam/session';
 
@@ -30,7 +30,6 @@ export const metadata = {
 };
 
 export default async function EspaceCoureurPage() {
-  const assistancePhone = readAssistancePhone();
   // Garde de RÔLE, pas seulement de session : un organisateur ou un
   // volontaire est renvoyé vers son espace au lieu de rester ici.
   const result = await requireRolePage('coureur');
@@ -49,6 +48,7 @@ export default async function EspaceCoureurPage() {
     );
   }
   const session = result.session;
+  const assistancePhone = await lireTelephoneAssistance(session.organisationId);
 
   let state: Awaited<ReturnType<typeof getChecklistState>> | null = null;
   let failure: ReturnType<typeof toInscriptionsApiError> | null = null;
@@ -230,9 +230,9 @@ function ChecklistCard({
         </aside>
       )}
       </div>
-      <p className="meta">
-        Clôture des inscriptions : {formatLocalDateTime(edition.registrationClosesAt)}
-      </p>
+      {edition.messageCloture && (
+        <p className="meta">{edition.messageCloture}</p>
+      )}
       {!edition.registrationOpen && (
         <p className="hint">
           Les inscriptions sont fermées : la checklist reste consultable, chaque page

@@ -28,6 +28,8 @@ vi.mock('@/modules/inscriptions/service', async (importOriginal) => ({
 
 const assistanceMock = vi.hoisted(() => ({
   readAssistancePhone: vi.fn(() => '+213 555 010 200'),
+  lireTelephoneAssistance: vi.fn(async () => '+213 555 010 200'),
+  lireTelephoneAssistancePublic: vi.fn(async () => '+213 555 010 200'),
 }));
 
 vi.mock(
@@ -65,7 +67,7 @@ const EDITION = {
 const RECAP = {
   epreuve: 'La Grande Boucle — 35 km',
   distanceKm: 35,
-  categorieAge: 'Senior (18–39 ans)',
+  categorieAge: '18–39 ans',
   tshirt: 'XL',
   contactUrgenceNom: 'Mhaouili',
   contactUrgenceTelephone: '0754127932',
@@ -192,5 +194,31 @@ describe('page /espace-coureur — lien e-dossard (story 4.1)', () => {
     expect(html).toContain('Appeler l’équipe');
     expect(html).toContain('href="tel:+213555010200"');
     expect(html).toContain('2 pièces sur 6');
+  });
+});
+
+describe('page /espace-coureur — message de clôture', () => {
+  it('message renseigné : affiché en texte pur, sans la date exacte', async () => {
+    inscriptionsServiceMock.getChecklistState.mockResolvedValue({
+      ...checklistState(2),
+      edition: { ...EDITION, messageCloture: 'Clôture <b>fin février</b>, à confirmer.' },
+    });
+    const html = await rendu();
+    expect(html).toContain('Clôture &lt;b&gt;fin février&lt;/b&gt;, à confirmer.');
+    expect(html).not.toContain('<b>fin février</b>');
+    expect(html).not.toContain('Clôture des inscriptions :');
+    expect(html).not.toContain('mars 2027');
+  });
+
+  it('message null, vide ou absent : rien n’est affiché, pas de repli sur la date', async () => {
+    for (const messageCloture of [null, '', undefined]) {
+      inscriptionsServiceMock.getChecklistState.mockResolvedValue({
+        ...checklistState(2),
+        edition: { ...EDITION, messageCloture },
+      });
+      const html = await rendu();
+      expect(html).not.toContain('Clôture');
+      expect(html).not.toContain('16/03/2027');
+    }
   });
 });

@@ -2,15 +2,30 @@ import { renderToReadableStream } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // Story 3.1 (connexion code unifiée) — rendu serveur de /connexion, page
-// UNIQUE tous rôles : la page serveur lit ASSISTANCE_PHONE (readAssistancePhone
-// réel) et le transmet au formulaire client → bouton « Appeler l'équipe »
-// (tel:). Aucun lien vers l'ancien flux volontaire (/connexion-volontaire,
-// /invitation). Seule la navigation est mockée.
+// UNIQUE tous rôles : la page serveur lit le numéro d'assistance (repli
+// ASSISTANCE_PHONE réel, aucun numéro saisi en base) et le transmet au
+// formulaire client → bouton « Appeler l'équipe » (tel:). Aucun lien vers
+// l'ancien flux volontaire (/connexion-volontaire, /invitation). Seules la
+// navigation et la lecture du store sont mockées.
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: () => undefined, push: () => undefined }),
   redirect: () => undefined,
 }));
+
+// Aucun numéro saisi en base : la page retombe sur ASSISTANCE_PHONE. Le store
+// est isolé pour que le test ne dépende pas d'une base joignable.
+vi.mock('@/modules/inscriptions/store', async (importOriginal) => {
+  const reel = await importOriginal<typeof import('@/modules/inscriptions/store')>();
+  return {
+    ...reel,
+    getInscriptionsStore: () =>
+      ({
+        findCurrentEdition: async () => null,
+        readDefaultOrgTelephoneAssistance: async () => null,
+      }) as unknown as import('@/modules/inscriptions/store').InscriptionsStore,
+  };
+});
 
 import ConnexionPage from './page';
 

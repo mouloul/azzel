@@ -20,6 +20,12 @@ export interface EditionSummary {
   dateCoursePhrase: string;
   registrationClosesAt: string;
   registrationOpen: boolean;
+  /**
+   * Annonce de clôture saisie par l'organisation ; null = ne rien afficher.
+   * Texte pur, à rendre sans HTML. Optionnel : un cache hors-ligne
+   * ancien ne le porte pas. La date exacte reste `registrationClosesAt`.
+   */
+  messageCloture?: string | null;
 }
 
 export type ChecklistPieceId =

@@ -106,7 +106,7 @@ describe.skipIf(testUrls === null)('inscriptions — intégration Postgres (base
     vi.unstubAllEnvs();
     if (sql) {
       await sql`UPDATE edition SET registration_closes_at = TIMESTAMPTZ '2027-03-16T22:59:59Z'`;
-      await sql`UPDATE document SET version = 'v1' WHERE slug IN ('decharge', 'reglement')`;
+      await sql`UPDATE document SET version = 'v2' WHERE slug IN ('decharge', 'reglement')`;
     }
   });
 
@@ -1048,6 +1048,64 @@ describe.skipIf(testUrls === null)('inscriptions — intégration Postgres (base
       await expect(sql`UPDATE edition SET capacite = -1`).rejects.toThrow();
     });
 
+    it('message de clôture : écrit, relu par findCurrentEdition, vidé en null, et la base refuse 161 caractères', async () => {
+      const organisationIdValue = await organisationId();
+      const edition = await editionId();
+      expect((await store.findCurrentEdition(organisationIdValue))?.messageCloture).toBeNull();
+
+      await store.updateMessageCloture({
+        organisationId: organisationIdValue,
+        editionId: edition,
+        message: 'Clôture prévue en février, date à confirmer.',
+      });
+      expect((await store.findCurrentEdition(organisationIdValue))?.messageCloture).toBe(
+        'Clôture prévue en février, date à confirmer.',
+      );
+
+      await store.updateMessageCloture({
+        organisationId: organisationIdValue,
+        editionId: edition,
+        message: null,
+      });
+      expect((await store.findCurrentEdition(organisationIdValue))?.messageCloture).toBeNull();
+
+      // Défense en profondeur (CHECK 0047), au-delà de la validation du service.
+      await expect(
+        sql`UPDATE edition SET message_cloture = ${'x'.repeat(161)}`,
+      ).rejects.toThrow();
+      await sql`UPDATE edition SET message_cloture = ${'x'.repeat(160)}`;
+    });
+
+    it('téléphone d’assistance : écrit, relu (session et lecture publique), vidé en null, et la base refuse 33 caractères', async () => {
+      const organisationIdValue = await organisationId();
+      const edition = await editionId();
+      expect((await store.findCurrentEdition(organisationIdValue))?.telephoneAssistance).toBeNull();
+      expect(await store.readDefaultOrgTelephoneAssistance()).toBeNull();
+
+      await store.updateTelephoneAssistance({
+        organisationId: organisationIdValue,
+        editionId: edition,
+        telephone: '+213 555 111 222',
+      });
+      expect((await store.findCurrentEdition(organisationIdValue))?.telephoneAssistance).toBe(
+        '+213 555 111 222',
+      );
+      expect(await store.readDefaultOrgTelephoneAssistance()).toBe('+213 555 111 222');
+
+      await store.updateTelephoneAssistance({
+        organisationId: organisationIdValue,
+        editionId: edition,
+        telephone: null,
+      });
+      expect((await store.findCurrentEdition(organisationIdValue))?.telephoneAssistance).toBeNull();
+
+      // Défense en profondeur (CHECK 0050), au-delà de la validation du service.
+      await expect(
+        sql`UPDATE edition SET telephone_assistance = ${'1'.repeat(33)}`,
+      ).rejects.toThrow();
+      await sql`UPDATE edition SET telephone_assistance = ${'1'.repeat(32)}`;
+    });
+
     it('réglage hors bornes envoyé par l’écran : refus nommé, rien ne change', async () => {
       const organisateur = { ...(await createSession()), role: 'organisateur' as const };
       for (const valeur of [0, 721]) {
@@ -1175,10 +1233,12 @@ describe.skipIf(testUrls === null)('inscriptions — intégration Postgres (base
       SELECT slug, version, content FROM document ORDER BY slug
     `;
     expect(documents.map((row) => row.slug)).toEqual(['decharge', 'reglement']);
+    // Migrations 0048 et 0049 : les textes définitifs du comité d'organisation
+    // remplacent les textes provisoires de 0003, version v2.
     for (const document of documents) {
-      expect(document.version).toBe('v1');
-      expect(document.content).toContain('TEXTE PROVISOIRE');
-      expect(document.content).toContain('à remplacer par l’organisateur');
+      expect(document.version).toBe('v2');
+      expect(document.content).not.toContain('TEXTE PROVISOIRE');
+      expect(document.content).toContain('TRAIL AÏT AÏSSI – 2ᵉ ÉDITION 2027');
     }
 
     const colonnes = await sql`
@@ -1411,22 +1471,22 @@ describe.skipIf(testUrls === null)('inscriptions — intégration Postgres (base
   it('acceptations : les deux cases → horodatage serveur et versions résolues côté serveur', async () => {
     const session = await createSession();
     const summary = await submitInscription(session, validInput(), { store });
-    await sql`UPDATE document SET version = 'v2' WHERE slug = 'decharge'`;
+    await sql`UPDATE document SET version = 'v3' WHERE slug = 'decharge'`;
 
     const before = new Date();
     const result = await acceptDocuments(session, { decharge: true, reglement: true }, { store });
     const after = new Date();
 
-    expect(result.decharge.version).toBe('v2');
-    expect(result.reglement.version).toBe('v1');
+    expect(result.decharge.version).toBe('v3');
+    expect(result.reglement.version).toBe('v2');
 
     const rows = await sql`
       SELECT decharge_accepted_at, decharge_version, reglement_accepted_at, reglement_version
       FROM coureur WHERE id = ${summary.id}
     `;
     const row = rows[0];
-    expect(row?.decharge_version).toBe('v2');
-    expect(row?.reglement_version).toBe('v1');
+    expect(row?.decharge_version).toBe('v3');
+    expect(row?.reglement_version).toBe('v2');
     const dechargeAt = row?.decharge_accepted_at as Date;
     const reglementAt = row?.reglement_accepted_at as Date;
     // Marge d'horloge ±1 s : l'horodatage vient de now() côté Postgres (VM Docker),
@@ -1479,7 +1539,7 @@ describe.skipIf(testUrls === null)('inscriptions — intégration Postgres (base
 
     const rows =
       await sql`SELECT decharge_version FROM coureur WHERE id = ${summary.id}`;
-    expect(rows[0]?.decharge_version).toBe('v1');
+    expect(rows[0]?.decharge_version).toBe('v2');
   });
 
   it('acceptations : dossier validé → refus immuable sans modification', async () => {
@@ -1513,7 +1573,7 @@ describe.skipIf(testUrls === null)('inscriptions — intégration Postgres (base
       { store },
     );
 
-    await sql`UPDATE document SET version = 'v3' WHERE slug = 'reglement'`;
+    await sql`UPDATE document SET version = 'v4' WHERE slug = 'reglement'`;
     await sql`UPDATE coureur SET decharge_accepted_at = now() - interval '2 hours' WHERE id = ${summary.id}`;
 
     const seconde = await acceptDocuments(
@@ -1522,8 +1582,8 @@ describe.skipIf(testUrls === null)('inscriptions — intégration Postgres (base
       { store },
     );
 
-    expect(seconde.reglement.version).toBe('v3');
-    expect(seconde.decharge.version).toBe('v1');
+    expect(seconde.reglement.version).toBe('v4');
+    expect(seconde.decharge.version).toBe('v2');
     expect(seconde.decharge.acceptedAt).not.toBe(premiere.decharge.acceptedAt);
   });
 
@@ -1534,15 +1594,15 @@ describe.skipIf(testUrls === null)('inscriptions — intégration Postgres (base
     expect(avant.coureurStatus).toBeNull();
     expect(avant.acceptances.decharge).toBeNull();
     expect(avant.documents.map((document) => document.slug)).toEqual(['decharge', 'reglement']);
-    expect(avant.documents[0]?.version).toBe('v1');
+    expect(avant.documents[0]?.version).toBe('v2');
 
     await submitInscription(session, validInput(), { store });
     await acceptDocuments(session, { decharge: true, reglement: true }, { store });
 
     const apres = await getAcceptancesState(session, { store });
     expect(apres.coureurStatus).toBe('en constitution');
-    expect(apres.acceptances.decharge).toMatchObject({ version: 'v1' });
-    expect(apres.acceptances.reglement).toMatchObject({ version: 'v1' });
+    expect(apres.acceptances.decharge).toMatchObject({ version: 'v2' });
+    expect(apres.acceptances.reglement).toMatchObject({ version: 'v2' });
     expect(apres.acceptances.decharge?.acceptedAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
   });
 });

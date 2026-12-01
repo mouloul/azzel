@@ -19,6 +19,17 @@ vi.mock('nodemailer', () => {
   return { ...mocked, default: mocked };
 });
 
+// Numéro d'assistance saisi en base : isolé par mock, `null` par défaut pour que
+// les tests de contenu retombent sur ASSISTANCE_PHONE sans base joignable.
+const inscriptionsStoreMock = vi.hoisted(() => ({
+  findCurrentEdition: vi.fn(),
+}));
+
+vi.mock('@/modules/inscriptions/store', async (importOriginal) => {
+  const reel = await importOriginal<typeof import('@/modules/inscriptions/store')>();
+  return { ...reel, getInscriptionsStore: () => inscriptionsStoreMock };
+});
+
 import {
   DEFAULT_APP_URL,
   DOSSIER_REFUSE_SUBJECT,
@@ -429,6 +440,52 @@ describe('processOutbox — worker avec transport et store stubbés', () => {
       });
     } finally {
       sendMailMock.mockClear();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('worker : le numéro saisi par l’organisation de la ligne remplace celui de l’environnement', async () => {
+    vi.stubEnv('ASSISTANCE_PHONE', ASSISTANCE_PHONE);
+    try {
+      inscriptionsStoreMock.findCurrentEdition.mockResolvedValue({
+        telephoneAssistance: '+213 555 111 222',
+      });
+      const envoyes: { text: string }[] = [];
+      const store = buildStore([outboxRow({ type: 'dossier_refuse', payload: { prenom: 'Yani', motif: 'Illisible' } })]);
+      const summary = await processOutbox(10, {
+        store,
+        send: async (_to, _subject, text) => {
+          envoyes.push({ text });
+        },
+      });
+      expect(summary.sent).toBe(1);
+      expect(inscriptionsStoreMock.findCurrentEdition).toHaveBeenCalledWith('org-1');
+      expect(envoyes[0]?.text).toContain('+213 555 111 222');
+      expect(envoyes[0]?.text).not.toContain(ASSISTANCE_PHONE);
+    } finally {
+      inscriptionsStoreMock.findCurrentEdition.mockReset();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('worker : lecture du numéro en échec, l’email part avec le repli', async () => {
+    vi.stubEnv('ASSISTANCE_PHONE', ASSISTANCE_PHONE);
+    const avertissement = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      inscriptionsStoreMock.findCurrentEdition.mockRejectedValue(new Error('base muette'));
+      const envoyes: { text: string }[] = [];
+      const store = buildStore([outboxRow({ type: 'dossier_refuse', payload: { prenom: 'Yani', motif: 'Illisible' } })]);
+      const summary = await processOutbox(10, {
+        store,
+        send: async (_to, _subject, text) => {
+          envoyes.push({ text });
+        },
+      });
+      expect(summary).toEqual({ processed: 1, sent: 1, failed: 0, storeError: null });
+      expect(envoyes[0]?.text).toContain(ASSISTANCE_PHONE);
+    } finally {
+      avertissement.mockRestore();
+      inscriptionsStoreMock.findCurrentEdition.mockReset();
       vi.unstubAllEnvs();
     }
   });

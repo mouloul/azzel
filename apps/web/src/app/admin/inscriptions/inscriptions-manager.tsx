@@ -52,7 +52,14 @@ function formaterInstant(iso: string): string {
   }).format(new Date(iso));
 }
 
-export function InscriptionsManager({ etat }: { etat: ReglagesAdminState }) {
+export function InscriptionsManager({
+  etat,
+  telephoneParDefaut,
+}: {
+  etat: ReglagesAdminState;
+  /** Numéro affiché quand rien n'est saisi (environnement ou valeur codée), lu côté serveur. */
+  telephoneParDefaut: string;
+}) {
   const [courant, setCourant] = useState(etat);
   const [valeurs, setValeurs] = useState<Record<ChampReglage, string>>(() =>
     Object.fromEntries(
@@ -70,6 +77,76 @@ export function InscriptionsManager({ etat }: { etat: ReglagesAdminState }) {
   });
   const [erreursComptes, setErreursComptes] = useState<Record<string, string>>({});
   const [messageComptes, setMessageComptes] = useState<string | null>(null);
+  const [messageCloture, setMessageCloture] = useState(etat.messageCloture ?? '');
+  const [erreurCloture, setErreurCloture] = useState<string | null>(null);
+  const [retourCloture, setRetourCloture] = useState<string | null>(null);
+  const [telephone, setTelephone] = useState(etat.telephoneAssistance ?? '');
+  const [erreurTelephone, setErreurTelephone] = useState<string | null>(null);
+  const [retourTelephone, setRetourTelephone] = useState<string | null>(null);
+
+  async function enregistrerTelephone(event: React.FormEvent): Promise<void> {
+    event.preventDefault();
+    setPending(true);
+    setErreurTelephone(null);
+    setRetourTelephone(null);
+    try {
+      const reponse = await fetch('/api/admin/inscriptions/telephone-assistance', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ telephoneAssistance: telephone }),
+      });
+      const charge = (await reponse.json()) as {
+        etat?: ReglagesAdminState;
+        error?: { message?: string };
+        fields?: Record<string, string>;
+      };
+      if (!reponse.ok) {
+        setErreurTelephone(charge.fields?.telephoneAssistance ?? null);
+        setRetourTelephone(charge.error?.message ?? 'Enregistrement impossible.');
+        return;
+      }
+      if (charge.etat) {
+        setTelephone(charge.etat.telephoneAssistance ?? '');
+      }
+      setRetourTelephone('Numéro d’assistance enregistré.');
+    } catch {
+      setRetourTelephone('Connexion au serveur impossible.');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function enregistrerMessageCloture(event: React.FormEvent): Promise<void> {
+    event.preventDefault();
+    setPending(true);
+    setErreurCloture(null);
+    setRetourCloture(null);
+    try {
+      const reponse = await fetch('/api/admin/inscriptions/message-cloture', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ messageCloture }),
+      });
+      const charge = (await reponse.json()) as {
+        etat?: ReglagesAdminState;
+        error?: { message?: string };
+        fields?: Record<string, string>;
+      };
+      if (!reponse.ok) {
+        setErreurCloture(charge.fields?.messageCloture ?? null);
+        setRetourCloture(charge.error?.message ?? 'Enregistrement impossible.');
+        return;
+      }
+      if (charge.etat) {
+        setMessageCloture(charge.etat.messageCloture ?? '');
+      }
+      setRetourCloture('Message de clôture enregistré.');
+    } catch {
+      setRetourCloture('Connexion au serveur impossible.');
+    } finally {
+      setPending(false);
+    }
+  }
 
   async function enregistrerComptes(event: React.FormEvent): Promise<void> {
     event.preventDefault();
@@ -340,6 +417,74 @@ export function InscriptionsManager({ etat }: { etat: ReglagesAdminState }) {
         )}
         <button type="submit" className="btn-action" disabled={pending}>
           {pending ? 'Enregistrement…' : 'Enregistrer les comptes'}
+        </button>
+      </form>
+
+      <form onSubmit={enregistrerMessageCloture} noValidate>
+        <fieldset className="fieldset">
+          <legend>Message de clôture des inscriptions</legend>
+          <p className="socle-champ-aide">
+            Affiché au coureur avant la clôture (formulaire d’inscription, espace coureur,
+            dépôt de la preuve). Laisse le champ vide pour n’afficher aucune mention : la date
+            exacte n’est pas montrée à la place. 160 caractères au maximum.
+          </p>
+          <div className="socle-champ">
+            <label className="socle-etiquette" htmlFor="message-cloture">
+              Message
+            </label>
+            <input
+              id="message-cloture"
+              name="messageCloture"
+              type="text"
+              maxLength={160}
+              value={messageCloture}
+              onChange={(event) => setMessageCloture(event.target.value)}
+              aria-invalid={erreurCloture !== null || undefined}
+            />
+            {erreurCloture !== null && <p className="field-error">{erreurCloture}</p>}
+          </div>
+        </fieldset>
+        {retourCloture !== null && (
+          <p className="admin-message" role="status" aria-live="polite">
+            {retourCloture}
+          </p>
+        )}
+        <button type="submit" className="btn-action" disabled={pending}>
+          {pending ? 'Enregistrement…' : 'Enregistrer le message'}
+        </button>
+      </form>
+
+      <form onSubmit={enregistrerTelephone} noValidate>
+        <fieldset className="fieldset">
+          <legend>Téléphone d’assistance</legend>
+          <p className="socle-champ-aide">
+            Affiché aux coureurs et aux volontaires sur le bouton « Appeler l’équipe » et dans les
+            emails. Laisse vide pour utiliser le numéro par défaut ({telephoneParDefaut}).
+          </p>
+          <div className="socle-champ">
+            <label className="socle-etiquette" htmlFor="telephone-assistance">
+              Numéro
+            </label>
+            <input
+              id="telephone-assistance"
+              name="telephoneAssistance"
+              type="tel"
+              autoComplete="off"
+              maxLength={32}
+              value={telephone}
+              onChange={(event) => setTelephone(event.target.value)}
+              aria-invalid={erreurTelephone !== null || undefined}
+            />
+            {erreurTelephone !== null && <p className="field-error">{erreurTelephone}</p>}
+          </div>
+        </fieldset>
+        {retourTelephone !== null && (
+          <p className="admin-message" role="status" aria-live="polite">
+            {retourTelephone}
+          </p>
+        )}
+        <button type="submit" className="btn-action" disabled={pending}>
+          {pending ? 'Enregistrement…' : 'Enregistrer le numéro'}
         </button>
       </form>
 

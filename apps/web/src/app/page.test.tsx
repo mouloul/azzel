@@ -42,6 +42,20 @@ vi.mock('@/modules/inscriptions/service', async (importOriginal) => {
   return { ...reel, getDateCourseVitrine: vi.fn(async () => dateCourseMock.date) };
 });
 
+// Aucun numéro saisi en base : la page retombe sur ASSISTANCE_PHONE. Le store
+// est isolé pour que le test ne dépende pas d'une base joignable.
+vi.mock('@/modules/inscriptions/store', async (importOriginal) => {
+  const reel = await importOriginal<typeof import('@/modules/inscriptions/store')>();
+  return {
+    ...reel,
+    getInscriptionsStore: () =>
+      ({
+        findCurrentEdition: async () => null,
+        readDefaultOrgTelephoneAssistance: async () => null,
+      }) as unknown as import('@/modules/inscriptions/store').InscriptionsStore,
+  };
+});
+
 import HomePage, { revalidate as ACCUEIL_REVALIDATE } from './page';
 
 const VUE_PARCOURS_ACCUEIL = {

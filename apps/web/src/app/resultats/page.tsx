@@ -3,7 +3,7 @@ import Link from 'next/link';
 
 import { Crete, Frise } from '@/components/frise';
 import { assistancePhoneHref } from '@/components/assistance-button';
-import { DEFAULT_ASSISTANCE_PHONE, readAssistancePhone } from '@/lib/assistance-phone';
+import { DEFAULT_ASSISTANCE_PHONE, lireTelephoneAssistancePublic } from '@/lib/assistance-phone';
 import { lectureBorneeOuIndisponible } from '@/lib/lecture-bornee';
 import { compterVisitePartage, getResultatsPublic } from '@/modules/chrono/service';
 
@@ -55,7 +55,7 @@ export default async function ResultatsPage({
     params.partage === '1'
       ? lectureBorneeOuIndisponible(compterVisitePartage(), 'comptage partage')
       : Promise.resolve(null),
-    readAssistancePhone(),
+    lireTelephoneAssistancePublic(),
   ]);
   const resultats = resultatsIssue.status === 'fulfilled' ? resultatsIssue.value : null;
   const telephone =

@@ -1,4 +1,4 @@
-import { readAssistancePhone } from '@/lib/assistance-phone';
+import { lireTelephoneAssistance, readAssistancePhone } from '@/lib/assistance-phone';
 import { lectureBorneeOuIndisponible } from '@/lib/lecture-bornee';
 import { resoudreMissionRetrait, resoudreMissionScan } from '@/lib/scan/mission-scan';
 import { requireRolePage } from '@/modules/iam/session';
@@ -50,7 +50,6 @@ export default async function ScanPage({
 }: {
   searchParams?: Promise<{ mode?: string | string[] }>;
 }) {
-  const assistancePhone = readAssistancePhone();
   const guard = await requireRolePage('volontaire');
   // Story 4.7 — base muette : le scan est 100 % local (annuaire, outbox et
   // jeton d'appareil en IndexedDB). Au lieu d'une impasse, le client relit
@@ -61,12 +60,14 @@ export default async function ScanPage({
     const valeur = Array.isArray(modeBrut) ? modeBrut[0] : modeBrut;
     return (
       <ScanClient
-        assistancePhone={assistancePhone}
+        assistancePhone={readAssistancePhone()}
         mode={valeur === MODE_RETRAIT ? 'retrait' : 'checkpoint'}
         depuisLaPoche
       />
     );
   }
+
+  const assistancePhone = await lireTelephoneAssistance(guard.session.organisationId);
 
   // Story 4.3 — `mode` peut arriver en tableau (?mode=a&mode=b) : seul le
   // PREMIER élément compte, comme pour tout paramètre répété.
