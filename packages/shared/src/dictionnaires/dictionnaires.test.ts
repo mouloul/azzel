@@ -58,6 +58,20 @@ describe('dictionnaires', () => {
     );
   });
 
+  it('le français reste la source : textes historiques du parcours inchangés (13.3.3)', () => {
+    const { parcours, carte, profil, ravitaillements, unites } = dictionnaire('fr');
+    expect(parcours.metadata.title).toBe('Parcours');
+    expect(parcours.titre).toBe('Les parcours');
+    expect(parcours.section.rubriques.pentes).toBe('Pentes');
+    expect(carte.vue3d).toBe('Vue 3D');
+    expect(carte.recentrer.titre).toBe('Recentrer sur le parcours');
+    expect(profil.paliers.tresRaide).toBe('Très raide');
+    expect(profil.repereKm).toBe('km\u202f{valeur}');
+    expect(ravitaillements.titre).toBe('Où boire, où manger');
+    expect(ravitaillements.postes['ravito-2'].nom).toBe('La montée du milieu');
+    expect(unites).toEqual({ km: 'km', m: 'm' });
+  });
+
   const jetons = (texte: string): string[] => (texte.match(/\{\w+\}/g) ?? []).sort();
 
   function feuillesAvecChemin(objet: unknown, prefixe = ''): [string, string][] {
@@ -77,7 +91,7 @@ describe('dictionnaires', () => {
   it('ar : chiffres occidentaux uniquement, et chaque texte contient de l’arabe', () => {
     for (const [chemin, texte] of feuillesAvecChemin(dictionnaire('ar'))) {
       expect(texte, chemin).not.toMatch(/[\u0660-\u0669]/);
-      if (/^(vitrine|accueil|region|retourEnImages)\./.test(chemin) && /\p{L}/u.test(texte)) {
+      if (/^(vitrine|accueil|region|retourEnImages|unites|parcours|carte|profil|ravitaillements)\./.test(chemin) && /\p{L}/u.test(texte.replace(/\{\w+\}/g, ''))) {
         expect(texte, chemin).toMatch(/[\u0600-\u06FF]/);
       }
     }

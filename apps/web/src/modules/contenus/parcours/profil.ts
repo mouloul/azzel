@@ -60,9 +60,23 @@ export const LIBELLES_PALIERS: Readonly<Record<Palier, string>> = {
  * du milieu » devient « Ravito 2 ». Le nom complet reste dans la liste des
  * points de passage ; sous le profil, les libellés longs se chevauchaient.
  */
-export function libelleCourtMarqueur(nom: string): string {
+export function abregerMarqueur(nom: string, ravitaillement: string, court: string): string {
   const tete = nom.split(' · ')[0] ?? nom;
-  return tete.replace(/^Ravitaillement\b/, 'Ravito');
+  if (!tete.startsWith(ravitaillement)) return tete;
+  const suite = tete.slice(ravitaillement.length);
+  // Le mot doit s'arrêter là (« Ravitaillements » n'est pas un poste) : `\b`
+  // ne sait pas lire l'arabe, d'où ce test sur la lettre suivante.
+  return /^\p{L}/u.test(suite) ? tete : `${court}${suite}`;
+}
+
+/**
+ * Version française de `abregerMarqueur`. Les mots français ne sont pas un
+ * défaut du composant client (ils seraient embarqués dans son JS en plus des
+ * libellés reçus en props) : seule cette fonction, inutilisée côté client et
+ * donc élaguée du bundle, les porte.
+ */
+export function libelleCourtMarqueur(nom: string): string {
+  return abregerMarqueur(nom, 'Ravitaillement', 'Ravito');
 }
 
 /** Écart (km) sous lequel un repère se cale à gauche de son trait pour ne pas

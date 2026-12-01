@@ -260,3 +260,22 @@ describe('CSS des surfaces publiques et coureur — propriétés logiques unique
     expect([...reels.keys()].some((f) => f.startsWith('app/volontaires/'))).toBe(false);
   });
 });
+
+describe('interligne arabe des titres serrés (story 13.3.3)', () => {
+  const lire = (fichier: string) => readFileSync(join(RACINE_SRC, fichier), 'utf8');
+
+  it('.aa-hero__title : au moins 1.25 sous html[lang=\'ar\'], le français garde 0.92', () => {
+    const globals = lire('app/globals.css');
+    const regle = /html\[lang='ar'\] \.aa-hero__title[^{]*\{([^}]*)\}/.exec(globals);
+    expect(regle).not.toBeNull();
+    const interligne = /line-height:\s*([\d.]+)/.exec(regle?.[1] ?? '');
+    expect(Number(interligne?.[1])).toBeGreaterThanOrEqual(1.25);
+    expect(globals).toMatch(/\.aa-hero__title\{[^}]*line-height:\.92/);
+  });
+
+  it('citations : interligne arabe relevé, règle réservée à l’arabe', () => {
+    const vitrine = lire('app/vitrine-textes.css');
+    expect(vitrine).toMatch(/html\[lang='ar'\] \.aa-citation__bloc p[^{]*\{line-height:1\.4\}/);
+    expect(vitrine).toMatch(/\.aa-citation__bloc p\{[^}]*line-height:1\.2/);
+  });
+});

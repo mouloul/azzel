@@ -1,3 +1,4 @@
+import { dictionnaire } from '@azzel/shared';
 import { renderToReadableStream } from 'react-dom/server';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -16,6 +17,7 @@ vi.mock(
 
 import ParcoursPage, { dynamic as PARCOURS_DYNAMIC } from './page';
 import { estSousAr, liensInternes } from '@/test/liens-internes';
+import { fragmentsFrancais, fragmentsFrancaisPresents, texteDuHtml } from '@/test/textes-interface';
 
 const PARAMS_FR = Promise.resolve({ lang: 'fr' });
 const PARAMS_AR = Promise.resolve({ lang: 'ar' });
@@ -150,5 +152,77 @@ describe('page /parcours — liens internes localisés (13.3.1)', () => {
     expect(liens).toContain('/region');
     expect(liens).toContain('/');
     expect(liens.filter((href) => estSousAr(href))).toEqual([]);
+  });
+});
+
+describe('page /ar/parcours — texte d’interface en arabe (13.3.3)', () => {
+  let html = '';
+  const fr = dictionnaire('fr');
+  const ar = dictionnaire('ar');
+
+  beforeAll(async () => {
+    contenusServiceMock.getParcoursPage.mockResolvedValue({ blocs: BLOCS });
+    const flux = await renderToReadableStream(<ParcoursPage params={PARAMS_AR} />);
+    html = await new Response(flux).text();
+  });
+
+  // « OpenTopoMap » est un nom propre (attribution du fond de carte), pas du français.
+  const sansNomsPropres = (page: string) => page.replaceAll('OpenTopoMap', '');
+
+  it('garde : le contrôle n’est pas vide — la même page en fr contient bien des fragments français', async () => {
+    const htmlFr = await rendu();
+    const espaces = [fr.parcours, fr.carte, fr.profil, fr.ravitaillements];
+    expect(fragmentsFrancais(...espaces).length).toBeGreaterThan(50);
+    expect(fragmentsFrancaisPresents(htmlFr, ...espaces).length).toBeGreaterThan(20);
+  });
+
+  it('aucun texte d’interface français (parcours, carte, profil, ravitaillements)', () => {
+    expect(
+      fragmentsFrancaisPresents(
+        sansNomsPropres(html),
+        fr.parcours,
+        fr.carte,
+        fr.profil,
+        fr.ravitaillements,
+        fr.unites,
+      ),
+    ).toEqual([]);
+  });
+
+  it('titres, fiche technique, ravitaillements et liens en arabe, chiffres occidentaux', () => {
+    const texte = texteDuHtml(html);
+    for (const attendu of [
+      ar.parcours.titre,
+      ar.parcours.section.choisirEpreuve,
+      ar.parcours.section.rubriques.relief,
+      ar.ravitaillements.titre,
+      ar.ravitaillements.sante,
+      ar.ravitaillements.postes['ravito-1'].nom,
+      ar.ravitaillements.postes['moyenne-ravito-2'].detail,
+      ar.ravitaillements.services.eau,
+      ar.parcours.lienRegion,
+      ar.vitrine.revenirAccueil,
+    ]) {
+      expect(texte).toContain(attendu);
+    }
+    expect(texte).not.toMatch(/[\u0660-\u0669]/);
+    // Les noms de points de passage viennent du dictionnaire, pas de parcours.json.
+    expect(texte).toContain(`${ar.parcours.points.depart}`);
+    expect(texte).not.toContain('Le premier souffle');
+  });
+
+  it('dir="ltr" seulement sur les graphiques : jamais sur un conteneur de libellés', () => {
+    const balises = html.match(/<[a-z0-9]+[^>]*dir="ltr"[^>]*>/g) ?? [];
+    expect(balises.length).toBeGreaterThan(0);
+    for (const balise of balises) {
+      expect(balise).toMatch(/class="(aa-ravitos__piste|vp__zone|vp__toile)"/);
+    }
+  });
+
+  it('métadonnées : titre et description du dictionnaire arabe', async () => {
+    const { generateMetadata } = await import('./page');
+    const meta = await generateMetadata({ params: PARAMS_AR });
+    expect(meta.title).toBe(ar.parcours.metadata.title);
+    expect(meta.description).toBe(ar.parcours.metadata.description);
   });
 });

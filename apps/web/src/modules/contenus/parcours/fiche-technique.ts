@@ -1,3 +1,5 @@
+import { dictionnaire, formaterNombre, interpoler, type Langue } from '@azzel/shared';
+
 import { arrondi } from './geo';
 import { BORNES_PENTE_PCT, type Palier, type ProfilEpreuve } from './profil';
 
@@ -12,8 +14,8 @@ import { BORNES_PENTE_PCT, type Palier, type ProfilEpreuve } from './profil';
 const SEUIL_TRONCON_M = 30;
 
 const NBSP = ' ';
-const formatNombre = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
-const formatEntier = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+const UN_DECIMALE = { maximumFractionDigits: 1 } as const;
+const ENTIER = { maximumFractionDigits: 0 } as const;
 
 export interface Troncon {
   deKm: number;
@@ -142,44 +144,88 @@ export function analyserProfil(profil: ProfilEpreuve): AnalyseProfil {
   };
 }
 
-function qualifierEffort(dplusParKm: number): string {
-  if (dplusParKm < 20) return 'roulant';
-  if (dplusParKm < 35) return 'vallonné';
-  if (dplusParKm < 50) return 'exigeant';
-  return 'très exigeant';
+function qualifierEffort(dplusParKm: number, langue: Langue): string {
+  const { qualificatifs } = dictionnaire(langue).parcours.fiche;
+  if (dplusParKm < 20) return qualificatifs.roulant;
+  if (dplusParKm < 35) return qualificatifs.vallonne;
+  if (dplusParKm < 50) return qualificatifs.exigeant;
+  return qualificatifs.tresExigeant;
 }
 
-const m = (valeur: number) => `${formatEntier.format(valeur)}${NBSP}m`;
-const km = (valeur: number) => `${formatNombre.format(valeur)}${NBSP}km`;
-const repereKm = (valeur: number) => `km${NBSP}${formatNombre.format(valeur)}`;
-const pct = (valeur: number) => `${formatEntier.format(valeur)}${NBSP}%`;
-
 /** Trois paragraphes : le relief, l'effort, les pentes. */
-export function redigerFicheTechnique(a: AnalyseProfil): string[] {
+export function redigerFicheTechnique(a: AnalyseProfil, langue: Langue = 'fr'): string[] {
+  const d = dictionnaire(langue);
+  const { fiche } = d.parcours;
+  const { unites } = d;
+  const entier = (valeur: number) => formaterNombre(langue, valeur, ENTIER);
+  const decimale = (valeur: number) => formaterNombre(langue, valeur, UN_DECIMALE);
+  const m = (valeur: number) => `${entier(valeur)}${NBSP}${unites.m}`;
+  const km = (valeur: number) => `${decimale(valeur)}${NBSP}${unites.km}`;
+  const repereKm = (valeur: number) =>
+    interpoler(d.profil.repereKm, { valeur: decimale(valeur) });
+  const pct = (valeur: number) => `${entier(valeur)}${NBSP}%`;
+
   const relief: string[] = [
-    `Départ à ${m(a.departAltitudeM)}. Le point bas est à ${m(a.pointBas.altitudeM)} (${repereKm(a.pointBas.km)}), le point haut à ${m(a.pointHaut.altitudeM)} (${repereKm(a.pointHaut.km)}) : ${m(a.pointHaut.altitudeM - a.pointBas.altitudeM)} d’amplitude sur ${km(a.distanceKm)}.`,
+    interpoler(fiche.reliefDepart, {
+      depart: m(a.departAltitudeM),
+      bas: m(a.pointBas.altitudeM),
+      kmBas: repereKm(a.pointBas.km),
+      haut: m(a.pointHaut.altitudeM),
+      kmHaut: repereKm(a.pointHaut.km),
+      amplitude: m(a.pointHaut.altitudeM - a.pointBas.altitudeM),
+      distance: km(a.distanceKm),
+    }),
   ];
   const montee = a.plusLongueMontee;
   if (montee !== null) {
     relief.push(
-      `La plus longue montée s’étire sur ${km(montee.aKm - montee.deKm)}, du ${repereKm(montee.deKm)} au ${repereKm(montee.aKm)} (+${m(montee.deniveleM)}, ${pct(montee.penteMoyennePct)} de pente moyenne).`,
+      interpoler(fiche.reliefMontee, {
+        longueur: km(montee.aKm - montee.deKm),
+        de: repereKm(montee.deKm),
+        a: repereKm(montee.aKm),
+        denivele: m(montee.deniveleM),
+        pente: pct(montee.penteMoyennePct),
+      }),
     );
   }
   const descente = a.plusLongueDescente;
   if (descente !== null) {
     relief.push(
-      `La plus longue descente couvre ${km(descente.aKm - descente.deKm)} (−${m(descente.deniveleM)}).`,
+      interpoler(fiche.reliefDescente, {
+        longueur: km(descente.aKm - descente.deKm),
+        denivele: m(descente.deniveleM),
+      }),
     );
   }
 
-  const effort = `${m(a.dplusM)} de dénivelé positif sur ${km(a.distanceKm)}, soit ${formatEntier.format(a.dplusParKm)}${NBSP}m par kilomètre : environ ${formatNombre.format(a.kmEffort)}${NBSP}km-effort. Un profil ${qualifierEffort(a.dplusParKm)}.`;
+  const effort = interpoler(fiche.effort, {
+    dplus: m(a.dplusM),
+    distance: km(a.distanceKm),
+    parKm: entier(a.dplusParKm),
+    kmEffort: decimale(a.kmEffort),
+    qualificatif: qualifierEffort(a.dplusParKm, langue),
+  });
 
   const { partsPct: p } = a;
   const { soutenu, raide, tresRaide } = BORNES_PENTE_PCT;
   const tresRaideKm = (p['tres-raide'] / 100) * a.distanceKm;
   const pentes = [
-    `${pct(p.roulant)} du tracé est roulant (moins de ${pct(soutenu)}), ${pct(p.soutenu)} soutenu (${soutenu} à ${pct(raide)}), ${pct(p.raide)} raide (${raide} à ${pct(tresRaide)}) et ${pct(p['tres-raide'])} très raide (plus de ${pct(tresRaide)}${tresRaideKm >= 0.1 ? `, soit près de ${km(tresRaideKm)} cumulés` : ''}).`,
-    `Pentes maximales mesurées : ${pct(a.penteMaxMonteePct)} en montée, ${pct(a.penteMaxDescentePct)} en descente.`,
+    interpoler(fiche.pentes, {
+      pctRoulant: pct(p.roulant),
+      pctSoutenu: pct(p.soutenu),
+      pctRaide: pct(p.raide),
+      pctTresRaide: pct(p['tres-raide']),
+      seuilSoutenu: pct(soutenu),
+      seuilRaide: pct(raide),
+      seuilTresRaide: pct(tresRaide),
+      nombreSoutenu: soutenu,
+      nombreRaide: raide,
+      cumul: tresRaideKm >= 0.1 ? interpoler(fiche.pentesCumul, { km: km(tresRaideKm) }) : '',
+    }),
+    interpoler(fiche.pentesMax, {
+      montee: pct(a.penteMaxMonteePct),
+      descente: pct(a.penteMaxDescentePct),
+    }),
   ].join(' ');
 
   return [relief.join(' '), effort, pentes];

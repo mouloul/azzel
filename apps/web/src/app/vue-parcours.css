@@ -425,3 +425,8 @@
     transition: none;
   }
 }
+
+/* Story 13.3.3 — interligne arabe du titre d'épreuve (fr inchangé). */
+html[lang='ar'] .aa-parcours-accueil__titre {
+  line-height: 1.35;
+}

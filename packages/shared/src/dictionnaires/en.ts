@@ -222,6 +222,266 @@ export const en: Dictionnaire = {
     credit: 'Official photos of the 2026 edition — @rabahhouali.',
     lienParcours: 'Discover the 2027 courses',
   },
+  unites: {
+    km: 'km',
+    m: 'm',
+  },
+  parcours: {
+    metadata: {
+      title: 'Courses',
+      description:
+        'Routes, elevation, timings and aid stations for the two trail races of the Aït Aïssi Sports Weekend — 2027 edition.',
+    },
+    surtitre: 'Get ready',
+    titre: 'The courses',
+    chapeau:
+      'Two trail races starting from the Agni Lhoudh stadium, on the paths of the Yakouren forest. The details of the 2027 edition are confirmed by the committee before publication.',
+    sansEpreuves: 'The detailed courses for the 2027 edition will be published once the committee has confirmed them.',
+    lienRegion: 'Plan your stay in the region',
+    points: {
+      depart: 'Start',
+      arrivee: 'Finish',
+      ravitaillement: 'Aid station {n}',
+    },
+    section: {
+      surtitre: 'The courses',
+      titre: 'Compare the two trails',
+      chapeau: 'Choose a race: the card shown follows it entirely, from the distance to the GPX track.',
+      sansFichesDebut: 'The race cards are published on the',
+      sansFichesLien: 'Courses page',
+      sansFichesFin: '.',
+      choisirEpreuve: 'Choose the race',
+      voirDetail: 'See the course details',
+      epreuvePhare: 'Flagship race',
+      rubriques: {
+        relief: 'Terrain',
+        effort: 'Effort',
+        pentes: 'Gradients',
+      },
+      synthese: {
+        distance: 'Distance',
+        denivelePositif: 'Elevation gain',
+        deniveleNegatif: 'Elevation loss',
+        altitude: 'Altitude',
+        heureDepart: 'Start time',
+        barriereHoraire: 'Cut-off time',
+      },
+      annonceViz:
+        'The 3D relief map and the elevation profile will be published with the official route. In the meantime, compare the cards and download the GPX tracks.',
+      telechargerGpx: 'Download the GPX track',
+      pointsDePassage: 'Waypoints',
+      troncon: {
+        deuxMorceaux: '{a} and {b}',
+        depuisDepart: '{morceaux} from the start',
+        depuisPrecedent: '{morceaux} from the previous point',
+      },
+    },
+    fiche: {
+      reliefDepart:
+        'Start at {depart}. The lowest point is at {bas} ({kmBas}), the highest at {haut} ({kmHaut}): a range of {amplitude} over {distance}.',
+      reliefMontee:
+        'The longest climb stretches over {longueur}, from {de} to {a} (+{denivele}, {pente} average gradient).',
+      reliefDescente: 'The longest descent covers {longueur} (−{denivele}).',
+      effort:
+        '{dplus} of elevation gain over {distance}, or {parKm} m per kilometre: roughly {kmEffort} km-effort. A {qualificatif} profile.',
+      qualificatifs: {
+        roulant: 'runnable',
+        vallonne: 'rolling',
+        exigeant: 'demanding',
+        tresExigeant: 'very demanding',
+      },
+      pentes:
+        '{pctRoulant} of the route is runnable (under {seuilSoutenu}), {pctSoutenu} sustained ({nombreSoutenu} to {seuilRaide}), {pctRaide} steep ({nombreRaide} to {seuilTresRaide}) and {pctTresRaide} very steep (over {seuilTresRaide}{cumul}).',
+      pentesCumul: ', or nearly {km} in total',
+      pentesMax: 'Maximum gradients measured: {montee} uphill, {descente} downhill.',
+    },
+  },
+  carte: {
+    ariaVue: 'Course — {nom}',
+    webglVue:
+      'This browser cannot display a relief map (WebGL unavailable). The course profile remains available below.',
+    echecVue:
+      'The map could not be loaded — the base map is unreachable or the connection was interrupted. The course profile remains available below.',
+    webglCarte:
+      'This browser cannot display a relief map (WebGL unavailable). The course details remain available above, as text and as a profile.',
+    echecCarte:
+      'The map could not be loaded — the base map is unreachable or the connection was interrupted. The course details remain available above.',
+    afficher: 'Show the relief map',
+    chargement: 'Loading the map of {nom}…',
+    chargementDiffere: 'The relief map loads when this section comes into view.',
+    vue3d: '3D view',
+    satellite: 'Satellite',
+    topo: 'Topo',
+    relief: 'Relief ×',
+    fois: '{valeur} times',
+    profilAfficher: 'Show the profile',
+    profilMasquer: 'Hide the profile',
+    curseurAide:
+      'Browse the profile: arrow keys to move, Shift to go faster, Esc to remove the cursor',
+    curseurAucun: 'No point selected',
+    curseurValeur: '{km}, {altitude}, gradient {pente}',
+    pente: 'gradient {pente}',
+    stats: {
+      distance: 'Distance',
+      dplus: 'Gain',
+      dmoins: 'Loss',
+      altitude: 'Altitude',
+    },
+    visualisation: 'Visualisation',
+    titre: 'The relief in three dimensions',
+    annonce:
+      'The relief map loads on request: it is heavy, and everything it shows is already written above.',
+    relief3d: '3D relief',
+    accentuer: 'Exaggerate the relief',
+    modeEmploi:
+      'Drag to rotate, use two fingers to tilt, and the + and − buttons to zoom. The relief is exaggerated {valeur} times; at 1 it is true to scale.',
+    maplibre: {
+      zoomIn: 'Zoom in',
+      zoomOut: 'Zoom out',
+      resetBearing: 'Reset bearing to north',
+      aideWindows: 'Use Ctrl + scroll to zoom the map',
+      aideMac: 'Use ⌘ + scroll to zoom the map',
+      aideMobile: 'Use two fingers to move the map',
+      kilometres: 'km',
+      metres: 'm',
+      fermerBulle: 'Close popup',
+      titreCarte: 'Map',
+    },
+    recentrer: {
+      titre: 'Recentre on the course',
+      aria: 'Recentre the map on the course',
+    },
+    reperes: {
+      altitude: '{valeur} m altitude',
+      dplus: '+{valeur} m gain from the previous point',
+      departMesure: 'Start: {valeur}',
+      arriveeMesure: 'Finish: {valeur}',
+      departEtArrivee: 'Start and finish',
+      pastilleDepart: 'S',
+      pastilleArrivee: 'F',
+      pastilleDepartArrivee: 'S/F',
+    },
+  },
+  profil: {
+    paliers: {
+      roulant: 'Runnable',
+      soutenu: 'Sustained',
+      raide: 'Steep',
+      tresRaide: 'Very steep',
+    },
+    bornes: {
+      roulant: 'under {seuil} %',
+      soutenu: '{de} to {a} %',
+      raide: '{de} to {a} %',
+      tresRaide: '{seuil} % and over',
+    },
+    separateur: ', ',
+    repereKm: 'km {valeur}',
+    syntheseVue:
+      '{distance}, altitude {min} to {max}, {dplus} of elevation gain. Technicality: {parts} of the distance. Based on gradient, uphill and downhill alike.',
+    syntheseProfil:
+      '{distance}, altitude {min} to {max}, {dplus} of elevation gain. Technicality: {parts} of the distance.',
+    part: '{palier} {valeur} %',
+    titre: 'Elevation profile of {nom}: {synthese}',
+    axeKm: 'km',
+    marqueurKm: ' · {repere}',
+    marqueurDplus: ' · +{valeur} m gain',
+    legende: '{palier} ({bornes}) — {valeur} % of the distance',
+    note: 'Technicality is based on gradient, uphill and downhill alike — the grade measures how steep the ground is, not its direction.',
+    curseurAria: 'Elevation profile reading cursor',
+    lecture: '{km} · {altitude} · {pente} — {palier}',
+    sens: {
+      plat: 'flat',
+      montee: 'uphill',
+      descente: 'downhill',
+    },
+    ravitoLong: 'Aid station',
+    ravitoCourt: 'Aid',
+  },
+  ravitaillements: {
+    surtitre: 'Aid stations',
+    titre: 'Where to drink, where to eat',
+    intro:
+      'Each race has its own aid stations: four on the Grande Boucle, two on the Boucle Moyenne. They are planned around the terrain: you rarely set off from them on the flat, so it is best to arrive having already drunk and eaten a little, without waiting for thirst.',
+    stats: {
+      points: 'Stations',
+      plusLongTroncon: 'Longest stretch without an aid station',
+      distance: 'Distance',
+    },
+    ariaPiste: 'Position of the aid stations on the course — {nom}',
+    kmBorne: 'Km {valeur}',
+    altitude: 'Altitude',
+    dplus: 'Gain since the previous point',
+    menu: 'On the menu',
+    conseil: 'Tip',
+    sante: 'Drinking and eating during the race',
+    conseils: {
+      boire:
+        'Drink small sips regularly: allow 400 to 600 ml per hour, more if it is hot. Your urine should stay clear.',
+      manger:
+        'Eat from the first hour, before you feel hungry: a little energy every 30 to 45 minutes is better than one big late intake.',
+      nouveaute:
+        'Try nothing new on race day: products, drinks and food must have been tested in training.',
+      gobelet:
+        'Bring a cup or a soft flask: it limits waste and speeds up the stop.',
+      alerte:
+        'Persistent nausea, dizziness, shivering despite the heat, no urge to urinate: stop, tell a volunteer or the first-aid post. This general advice does not replace a doctor’s opinion.',
+    },
+    note: 'Locations, products offered and closing times are indicative, to be confirmed by the committee before the race.',
+    services: {
+      eau: 'Water',
+      boissonIsotonique: 'Isotonic drink',
+      fruitsSecs: 'Dried fruit',
+      sale: 'Savoury',
+      sucre: 'Sweet',
+      boissonSucree: 'Sugary drink',
+      fruits: 'Fruit',
+    },
+    postes: {
+      'ravito-1': {
+        nom: 'The first wind',
+        detail:
+          'The path drops from the stadium (677 m) and keeps plunging towards the lowest point of the course, 222 m at km 9.9. The aid station sits just before this valley floor, in the cool of the undergrowth.',
+        conseil:
+          'Drink here without hurrying, even if you are not thirsty: the climb that follows gains nearly 400 m of elevation up to the next aid station, and the high point of the course is still above. Set off with full flasks.',
+      },
+      'ravito-2': {
+        nom: 'The middle climb',
+        detail:
+          'This is the most demanding stretch of the course: nearly 400 m of climbing since the previous point. The most complete aid station, a little over three kilometres from the summit (836 m, at km 18.2).',
+        conseil:
+          'Something salty (cheese, potato, broth) helps replace the sodium lost in sweat. Avoid drinking large amounts of plain water: it is better to alternate water and isotonic drink. Take enough to last until the summit.',
+      },
+      'ravito-3': {
+        nom: 'The technical descent',
+        detail:
+          'The summit is behind you and the slope reverses: the descent that follows drops 270 m to the low point at km 24.4. The aid station is on a flat spot, before the steepest section.',
+        conseil:
+          'Your thighs have already worked hard: this is when cramps arrive. Eat a little, shorten your stride, keep your knees soft. Use the stop to check your laces and the state of your feet.',
+      },
+      'ravito-4': {
+        nom: 'The final push',
+        detail:
+          'The last point before the finish, after the low point at km 24.4 (299 m). Two kilometres remain, but more than 200 m of climbing to get back to the stadium at 676 m.',
+        conseil:
+          'Do not trust the remaining distance: the last climb is steep. Drink a few mouthfuls, eat light, and keep some energy to climb at your own pace. No need to fill up completely: there is no more water after this.',
+      },
+      'moyenne-ravito-1': {
+        nom: 'The valley floor',
+        detail:
+          'Six kilometres of descent from the stadium (677 m): the path has lost more than 350 m before this aid station. The lowest point of the course, 270 m, comes a little further on, at km 9.4.',
+        conseil:
+          'Long descents tire the legs without making you thirsty: drink and eat here all the same. Everything after this point goes uphill — nearly 490 m of elevation gain to the finish.',
+      },
+      'moyenne-ravito-2': {
+        nom: 'Before the climb back',
+        detail:
+          'The low point is behind you and the slope has already steepened. The last point before the final 2.6 kilometres, which regain nearly 270 m to return to the stadium at 675 m.',
+        conseil:
+          'This is where you fill up: there is no more water before the finish. Eat light, set off in small steps, and keep some margin for the final climb.',
+      },
+    },
+  },
   selecteur: {
     aria: 'Language',
   },

@@ -1,6 +1,7 @@
+import { dictionnaire, formaterNombre, interpoler, type Dictionnaire, type Langue } from '@azzel/shared';
+
 import {
   BORNES_PENTE_PCT,
-  LIBELLES_PALIERS,
   PROFIL_MARGES,
   PROFIL_VIEWBOX,
   fabriquerEchelles,
@@ -11,6 +12,7 @@ import {
   type PointProfil,
   type ProfilEpreuve,
 } from '@/modules/contenus/parcours/profil';
+import { libellesCurseur } from '@/components/libelles-client';
 import { ProfilCurseurMontage } from '@/components/profil-curseur-montage';
 
 /* Story 11.4 — profil altimétrique et graphe de technicité (SERVEUR).
@@ -27,19 +29,23 @@ import { ProfilCurseurMontage } from '@/components/profil-curseur-montage';
 
 const NBSP = '\u202f';
 
-const formatKm = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
-const formatM = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
-const formatPct = new Intl.NumberFormat('fr-FR', {
-  maximumFractionDigits: 0,
-});
+const CLES_PALIERS = {
+  roulant: 'roulant',
+  soutenu: 'soutenu',
+  raide: 'raide',
+  'tres-raide': 'tresRaide',
+} as const;
 
 /** Libellé de bornes de l’échelle verrouillée (UX-DR-36), toutes lettres. */
-const BORNES_LEGENDE: Readonly<Record<Palier, string>> = {
-  roulant: `moins de ${BORNES_PENTE_PCT.soutenu}\u00a0%`,
-  soutenu: `${BORNES_PENTE_PCT.soutenu} à ${BORNES_PENTE_PCT.raide}\u00a0%`,
-  raide: `${BORNES_PENTE_PCT.raide} à ${BORNES_PENTE_PCT.tresRaide}\u00a0%`,
-  'tres-raide': `${BORNES_PENTE_PCT.tresRaide}\u00a0% et plus`,
-};
+function bornesLegende(profil: Dictionnaire['profil']): Readonly<Record<Palier, string>> {
+  const { soutenu, raide, tresRaide } = BORNES_PENTE_PCT;
+  return {
+    roulant: interpoler(profil.bornes.roulant, { seuil: soutenu }),
+    soutenu: interpoler(profil.bornes.soutenu, { de: soutenu, a: raide }),
+    raide: interpoler(profil.bornes.raide, { de: raide, a: tresRaide }),
+    'tres-raide': interpoler(profil.bornes.tresRaide, { seuil: tresRaide }),
+  };
+}
 
 /** Suite de segments consécutifs de même palier (aires fusionnées du SVG) :
  *  la couleur d’un segment est le palier de la MOYENNE des pentes fenêtrées
@@ -82,16 +88,24 @@ function cheminAire(
 }
 
 export function ProfilAltimetrique({
+  langue,
   slugEpreuve,
   nomEpreuve,
   profil,
 }: {
+  /** Langue de la page : libellés, formats des nombres et sens de la lecture. */
+  langue: Langue;
   /** Slug de l’épreuve (identifie le profil, CustomEvent du curseur). */
   slugEpreuve: string;
   /** Nom complet de l’épreuve (titre accessible du profil). */
   nomEpreuve: string;
   profil: ProfilEpreuve;
 }) {
+  const textes = dictionnaire(langue);
+  const { profil: libelles, unites } = textes;
+  const formatKm = (v: number) => formaterNombre(langue, v, { maximumFractionDigits: 1 });
+  const formatM = (v: number) => formaterNombre(langue, v, { maximumFractionDigits: 0 });
+  const bornes = bornesLegende(libelles);
   const { x, y, yBase } = fabriquerEchelles(
     profil.distanceM,
     profil.altitudeMinM,
@@ -104,18 +118,28 @@ export function ProfilAltimetrique({
   const graduationsAlt = graduationsAltitude(profil.altitudeMinM, profil.altitudeMaxM);
   const graduationsKm = graduationsDistance(profil.distanceM);
   const idTitre = `profil-alt-titre-${slugEpreuve}`;
-  const synthese =
-    `${formatKm.format(profil.distanceM / 1000)}${NBSP}km, altitude ${formatM.format(profil.altitudeMinM)} ` +
-    `à ${formatM.format(profil.altitudeMaxM)}${NBSP}m, ${formatM.format(profil.dplusM)}${NBSP}m de D+. ` +
-    `Technicité\u00a0: ${profil.parts
-      .map((p) => `${LIBELLES_PALIERS[p.palier].toLowerCase()} ${formatPct.format(p.part * 100)}${NBSP}%`)
-      .join(', ')} de la distance.`;
+  const synthese = interpoler(libelles.syntheseProfil, {
+    distance: `${formatKm(profil.distanceM / 1000)}${NBSP}${unites.km}`,
+    min: formatM(profil.altitudeMinM),
+    max: `${formatM(profil.altitudeMaxM)}${NBSP}${unites.m}`,
+    dplus: `${formatM(profil.dplusM)}${NBSP}${unites.m}`,
+    parts: profil.parts
+      .map((p) =>
+        interpoler(libelles.part, {
+          palier: libelles.paliers[CLES_PALIERS[p.palier]].toLowerCase(),
+          valeur: formatM(p.part * 100),
+        }),
+      )
+      .join(libelles.separateur),
+  });
   const marqueurs = profil.marqueurs.filter((m) => m.sM >= 0 && m.sM <= profil.distanceM);
 
   return (
     <figure className="aa-profil">
       {/* dir="ltr" : le profil est un axe de distance (gauche → droite), et le
-          text-anchor SVG suit la direction. Il ne se met pas en miroir sous /ar. */}
+          text-anchor SVG suit la direction. Il ne se met pas en miroir sous /ar.
+          Seul le graphique et son curseur sont dedans : la synthèse, la légende
+          et la lecture du curseur suivent la direction de la page. */}
       <div className="aa-profil__corps" dir="ltr">
         <div className="aa-profil__graphique">
           <svg
@@ -125,7 +149,7 @@ export function ProfilAltimetrique({
             focusable="false"
           >
             <title id={idTitre}>
-              {`Profil altimétrique de ${nomEpreuve} : ${synthese}`}
+              {interpoler(libelles.titre, { nom: nomEpreuve, synthese })}
             </title>
             {/* Décor (grille, axes) : aria-hidden, le nom accessible porte tout. */}
             <g className="aa-profil__decor" aria-hidden="true">
@@ -147,7 +171,7 @@ export function ProfilAltimetrique({
                   x={x(0) - 4}
                   y={y(altitude) + 3}
                 >
-                  {formatM.format(altitude)}
+                  {formatM(altitude)}
                 </text>
               ))}
               {graduationsKm.map((sM) => (
@@ -158,7 +182,7 @@ export function ProfilAltimetrique({
                   x={x(sM)}
                   y={PROFIL_VIEWBOX.hauteur - 7}
                 >
-                  {formatKm.format(sM / 1000)}
+                  {formatKm(sM / 1000)}
                 </text>
               ))}
               <text
@@ -167,7 +191,7 @@ export function ProfilAltimetrique({
                 x={x(0) - 4}
                 y={PROFIL_VIEWBOX.hauteur - 7}
               >
-                km
+                {libelles.axeKm}
               </text>
             </g>
             {/* Aires par palier fusionnées : la couleur EST l’information de
@@ -206,10 +230,16 @@ export function ProfilAltimetrique({
                     <text className="aa-profil__marqueur-libelle" textAnchor={ancre} x={ancre === 'start' ? px : px - 3} y={11}>
                       {marqueur.nom}
                       {marqueur.kilometre !== null
-                        ? ` · km${NBSP}${formatKm.format(marqueur.kilometre)}`
+                        ? interpoler(libelles.marqueurKm, {
+                            repere: interpoler(libelles.repereKm, {
+                              valeur: formatKm(marqueur.kilometre),
+                            }),
+                          })
                         : ''}
                       {marqueur.dplusSegmentAmontM !== null && marqueur.dplusSegmentAmontM > 0
-                        ? ` · +${formatM.format(marqueur.dplusSegmentAmontM)}${NBSP}m D+`
+                        ? interpoler(libelles.marqueurDplus, {
+                            valeur: formatM(marqueur.dplusSegmentAmontM),
+                          })
                         : ''}
                     </text>
                   </g>
@@ -224,6 +254,8 @@ export function ProfilAltimetrique({
           epreuve={slugEpreuve}
           points={profil.points}
           distanceM={profil.distanceM}
+          langue={langue}
+          libelles={libellesCurseur(textes)}
         />
       </div>
       <p className="aa-profil__synthese">{synthese}</p>
@@ -232,16 +264,16 @@ export function ProfilAltimetrique({
           <li key={part.palier}>
             <span className={`aa-profil__trait aa-profil__trait--${part.palier}`} />
             <span>
-              {LIBELLES_PALIERS[part.palier]} ({BORNES_LEGENDE[part.palier]}) —{' '}
-              {formatPct.format(part.part * 100)}{NBSP}% de la distance
+              {interpoler(libelles.legende, {
+                palier: libelles.paliers[CLES_PALIERS[part.palier]],
+                bornes: bornes[part.palier],
+                valeur: formatM(part.part * 100),
+              })}
             </span>
           </li>
         ))}
       </ul>
-      <p className="aa-profil__note">
-        Technicité selon la pente, en montée comme en descente — le palier
-        mesure la raideur du terrain, pas son sens.
-      </p>
+      <p className="aa-profil__note">{libelles.note}</p>
     </figure>
   );
 }

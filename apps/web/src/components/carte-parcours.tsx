@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
+import { directionDe, formaterNombre, interpoler, type Dictionnaire, type Langue } from '@azzel/shared';
+
 import { EXAGERATION, webglDisponible } from '@/modules/contenus/parcours/carte';
 import { chargerTrace } from '@/modules/contenus/parcours/trace-client';
 import { ATTRIBUTION_COURTE, attributions } from '@/modules/contenus/parcours/fonds-carte';
@@ -20,13 +22,38 @@ import type { PiloteCarte } from '@/components/carte-maplibre';
  * JavaScript coupé — on le DIT. Jamais de cadre vide.
  */
 
+export type TextesCarte = Pick<
+  Dictionnaire['carte'],
+  | 'webglCarte'
+  | 'echecCarte'
+  | 'afficher'
+  | 'chargement'
+  | 'fois'
+  | 'visualisation'
+  | 'titre'
+  | 'annonce'
+  | 'relief3d'
+  | 'accentuer'
+  | 'modeEmploi'
+  | 'recentrer'
+> & {
+  /** Commandes natives de la carte : absentes en français (anglais d'origine conservé). */
+  maplibre?: Dictionnaire['carte']['maplibre'];
+};
+
 type Etat = 'repos' | 'chargement' | 'ouverte' | 'indisponible';
 
 export function CarteParcours({
+  langue,
+  textes,
   nomEpreuve,
   slug,
   version,
 }: {
+  /** Langue de la page : formats et langue des repères réclamés au serveur. */
+  langue: Langue;
+  /** Libellés de la carte, rédigés côté serveur (seules les clés lues partent au client). */
+  textes: TextesCarte;
   nomEpreuve: string;
   /** Épreuve dont le tracé est réclamé à l'ouverture. */
   slug: string;
@@ -47,9 +74,7 @@ export function CarteParcours({
 
     if (!webglDisponible(() => document.createElement('canvas'))) {
       setEtat('indisponible');
-      setMessage(
-        'Ce navigateur n’affiche pas de carte en relief (WebGL indisponible). Le détail du parcours reste donné ci-dessus, en texte et en profil.',
-      );
+      setMessage(textes.webglCarte);
       return;
     }
 
@@ -59,7 +84,7 @@ export function CarteParcours({
       // visite, carte ouverte ou non (993 points, ~30 Ko). Il est réclamé ici,
       // avec le moteur, au clic.
       const [{ trace, reperes }, { ouvrirCarte }] = await Promise.all([
-        chargerTrace(slug, version),
+        chargerTrace(slug, version, undefined, langue),
         import('@/components/carte-maplibre'),
       ]);
       const mouvementReduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -69,15 +94,16 @@ export function CarteParcours({
         couleurs: couleursDuTheme(),
         reperes,
         mouvementReduit,
+        libelles: textes.recentrer,
+        dir: directionDe(langue) === 'rtl' ? 'rtl' : undefined,
+        locale: textes.maplibre,
       });
       setEtat('ouverte');
     } catch {
       setEtat('indisponible');
-      setMessage(
-        'La carte n’a pas pu se charger — fond de carte injoignable ou connexion interrompue. Le détail du parcours reste donné ci-dessus.',
-      );
+      setMessage(textes.echecCarte);
     }
-  }, [slug, version]);
+  }, [slug, version, langue, textes]);
 
   // Bus de l'épopée 11 : le curseur du profil (story 11.4) déplace le repère
   // de la carte. L'écoute ne s'installe qu'une fois la carte ouverte, et
@@ -112,28 +138,33 @@ export function CarteParcours({
     piloteRef.current?.definirExageration(valeur);
   }, []);
 
+  // Le français garde `toFixed` (point décimal) : sortie historique inchangée.
+  const exagerationTexte =
+    langue === 'fr'
+      ? exageration.toFixed(1)
+      : formaterNombre(langue, exageration, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
   return (
     <section className="aa-carte" aria-labelledby="titre-carte-parcours">
-      <p className="aa-eyebrow">Visualisation</p>
+      <p className="aa-eyebrow">{textes.visualisation}</p>
       <h3 className="aa-h3" id="titre-carte-parcours">
-        Le relief en trois dimensions
+        {textes.titre}
       </h3>
 
       {etat === 'repos' ? (
         <>
           <p className="aa-carte__annonce">
-            La carte du relief se charge à la demande : elle pèse lourd, et tout ce
-            qu’elle montre est déjà écrit ci-dessus.
+            {textes.annonce}
           </p>
           <button className="socle-action" onClick={ouvrir} type="button">
-            Afficher la carte du relief
+            {textes.afficher}
           </button>
         </>
       ) : null}
 
       {etat === 'chargement' ? (
         <p className="aa-carte__annonce" role="status">
-          Chargement de la carte de {nomEpreuve}…
+          {interpoler(textes.chargement, { nom: nomEpreuve })}
         </p>
       ) : null}
 
@@ -163,12 +194,12 @@ export function CarteParcours({
               onClick={basculerRelief}
               type="button"
             >
-              Relief 3D
+              {textes.relief3d}
             </button>
             <label className="aa-carte__reglage" htmlFor={idExageration}>
-              <span>Accentuer le relief</span>
+              <span>{textes.accentuer}</span>
               <input
-                aria-valuetext={`${exageration.toFixed(1)} fois`}
+                aria-valuetext={interpoler(textes.fois, { valeur: exagerationTexte })}
                 id={idExageration}
                 max={EXAGERATION.max}
                 min={EXAGERATION.min}
@@ -177,13 +208,11 @@ export function CarteParcours({
                 type="range"
                 value={exageration}
               />
-              <output htmlFor={idExageration}>{exageration.toFixed(1)}×</output>
+              <output htmlFor={idExageration}>{exagerationTexte}×</output>
             </label>
           </div>
           <p className="aa-carte__mode-emploi">
-            Glisser pour pivoter, deux doigts pour incliner, les boutons + et − pour
-            zoomer. Le relief est accentué {exageration.toFixed(1)} fois ; à 1, il est
-            à l’échelle réelle.
+            {interpoler(textes.modeEmploi, { valeur: exagerationTexte })}
           </p>
           {/* FR-32 : attributions visibles en permanence, hors du canvas pour
               ne jamais recouvrir la carte ni être recouvertes. */}

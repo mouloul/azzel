@@ -17,6 +17,8 @@ type StyleInitial = { layers: CoucheStyle[]; sources: Record<string, { url?: str
 
 class CarteFactice {
   static derniere: CarteFactice | null = null;
+  /** Options reçues par le constructeur (locale, etc.). */
+  options: Record<string, unknown> = {};
   /** Pile des couches, du bas vers le haut. */
   readonly couches: string[] = [];
   readonly visibilite = new Map<string, string>();
@@ -26,6 +28,7 @@ class CarteFactice {
   readonly ecouteurs = new Map<string, Ecouteur[]>();
 
   constructor(options: { style: StyleInitial }) {
+    this.options = options as unknown as Record<string, unknown>;
     for (const couche of options.style.layers) {
       this.couches.push(couche.id);
       this.visibilite.set(couche.id, couche.layout?.visibility ?? 'visible');
@@ -92,7 +95,7 @@ vi.mock('maplibre-gl', () => ({
 }));
 vi.mock('maplibre-gl/dist/maplibre-gl.css', () => ({}));
 
-const { ouvrirCarte } = await import('./carte-maplibre');
+const { ouvrirCarte, contenuBulle, localeMapLibre } = await import('./carte-maplibre');
 const { IDS } = await import('@/modules/contenus/parcours/carte');
 const { fondSatellite, urlPorteUneCle, SURCOUCHE_OSM } = await import(
   '@/modules/contenus/parcours/fonds-carte'
@@ -127,6 +130,7 @@ async function ouvrir(satelliteInitial: boolean, avecSatellite = true) {
       satellite: avecSatellite ? fondSatellite('CLE_DE_TEST_12345') : null,
       satelliteInitial,
       mouvementReduit: true,
+      libelles: { titre: 'Recentrer', aria: 'Recentrer la carte' },
     }),
   );
   const carte = CarteFactice.derniere;
@@ -258,5 +262,107 @@ describe('erreurs de MapLibre', () => {
     pilote.definirFond('topo');
     pilote.definirFond('satellite');
     expect(carte.ecouteurs.has('error')).toBe(false);
+  });
+});
+
+
+describe('carte — langue de la page (13.3.3)', () => {
+  const REPERE = {
+    id: 'ravito-1',
+    nom: 'x',
+    lon: 4,
+    lat: 36,
+    type: 'ravitaillement' as const,
+    pastille: '1',
+    titre: 'نقطة التموين 1',
+    sousTitre: 'النَّفَس الأول',
+    mesures: ['كم 9'],
+    services: ['ماء', 'فواكه'],
+    libelle: 'x',
+  };
+
+  /** DOM minimal : le test tourne sous node, sans jsdom. */
+  function noeud(balise: string) {
+    const n = {
+      balise,
+      className: '',
+      dir: '',
+      textContent: '',
+      enfants: [] as unknown[],
+      append(...e: unknown[]) {
+        n.enfants.push(...e);
+      },
+    };
+    return n;
+  }
+
+  it('contenuBulle : dir="rtl" sur la bulle seulement pour l’arabe, rien sinon', () => {
+    vi.stubGlobal('document', { createElement: noeud });
+    try {
+      expect((contenuBulle(REPERE, 'rtl') as unknown as { dir: string }).dir).toBe('rtl');
+      expect((contenuBulle(REPERE) as unknown as { dir: string }).dir).toBe('');
+      const bulle = contenuBulle(REPERE, 'rtl') as unknown as { enfants: { textContent: string }[] };
+      expect(bulle.enfants[0]?.textContent).toBe('نقطة التموين 1');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('localeMapLibre : chaque identifiant existe dans la version installée de MapLibre', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { createRequire } = await import('node:module');
+    const source = readFileSync(
+      createRequire(import.meta.url).resolve('maplibre-gl/dist/maplibre-gl.js'),
+      'utf8',
+    );
+    const table = localeMapLibre({
+      zoomIn: 'a',
+      zoomOut: 'b',
+      resetBearing: 'c',
+      aideWindows: 'd',
+      aideMac: 'e',
+      aideMobile: 'f',
+      kilometres: 'g',
+      metres: 'h',
+      fermerBulle: 'i',
+      titreCarte: 'j',
+    });
+    for (const cle of Object.keys(table)) expect(source, cle).toContain(`"${cle}"`);
+  });
+
+  const TEXTES = {
+    zoomIn: 'تكبير',
+    zoomOut: 'تصغير',
+    resetBearing: 'c',
+    aideWindows: 'd',
+    aideMac: 'e',
+    aideMobile: 'f',
+    kilometres: 'كم',
+    metres: 'م',
+    fermerBulle: 'i',
+    titreCarte: 'j',
+  };
+
+  it('la carte reçoit la locale en arabe, aucune en français (anglais d’origine conservé)', async () => {
+    const base = {
+      conteneur: {} as HTMLElement,
+      trace: TRACE as never,
+      couleurs: COULEURS,
+      reperes: [],
+      mouvementReduit: true,
+      libelles: { titre: 't', aria: 'a' },
+    };
+    const ar = ouvrirCarte({ ...base, dir: 'rtl', locale: TEXTES });
+    const carteAr = CarteFactice.derniere;
+    await resolueSousPeu(ar);
+    expect(carteAr?.options.locale).toMatchObject({
+      'NavigationControl.ZoomIn': 'تكبير',
+      'ScaleControl.Kilometers': 'كم',
+    });
+    const fr = ouvrirCarte(base);
+    const carteFr = CarteFactice.derniere;
+    await resolueSousPeu(fr);
+    expect(carteFr).not.toBe(carteAr);
+    expect('locale' in (carteFr?.options ?? {})).toBe(false);
   });
 });

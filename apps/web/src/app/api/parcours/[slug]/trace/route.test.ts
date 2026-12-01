@@ -63,3 +63,37 @@ describe('GET /api/parcours/[slug]/trace — tracé servi à la carte, à la dem
     },
   );
 });
+
+describe('GET /api/parcours/[slug]/trace — langue des repères (13.3.3)', () => {
+  type Corps = { reperes: { id: string; titre: string; mesures: string[]; pastille: string }[] };
+  const version = () => String(getParcoursDoc()?.version);
+
+  it('lang=ar : repères en arabe, mêmes identifiants que le français', async () => {
+    const ar = (await (await appeler('longue', `?v=${version()}&lang=ar`)).json()) as Corps;
+    const fr = (await (await appeler('longue', `?v=${version()}`)).json()) as Corps;
+    expect(ar.reperes.map((r) => r.id)).toEqual(fr.reperes.map((r) => r.id));
+    expect(ar.reperes.length).toBeGreaterThan(0);
+    for (const repere of ar.reperes) {
+      expect(repere.titre).toMatch(/[؀-ۿ]/);
+      expect(repere.titre).not.toBe(fr.reperes.find((r) => r.id === repere.id)?.titre);
+    }
+    expect(fr.reperes.some((r) => /Ravitaillement|Départ/.test(r.titre))).toBe(true);
+  });
+
+  it('lang inconnue : repères français, comme sans paramètre', async () => {
+    const xx = (await (await appeler('longue', `?v=${version()}&lang=xx`)).json()) as Corps;
+    const fr = (await (await appeler('longue', `?v=${version()}`)).json()) as Corps;
+    expect(xx.reperes).toEqual(fr.reperes);
+  });
+
+  it('cache : immuable pour une langue valide à la version courante, court si lang est invalide', async () => {
+    for (const lang of ['fr', 'ar', 'en']) {
+      const reponse = await appeler('longue', `?v=${version()}&lang=${lang}`);
+      expect(reponse.headers.get('cache-control'), lang).toBe('public, max-age=31536000, immutable');
+    }
+    for (const lang of ['xx', 'AR', '']) {
+      const reponse = await appeler('longue', `?v=${version()}&lang=${lang}`);
+      expect(reponse.headers.get('cache-control'), lang).toBe('public, max-age=300');
+    }
+  });
+});

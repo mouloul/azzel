@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
+import { estLangue, LANGUE_PAR_DEFAUT } from '@azzel/shared';
+
 import { traceCarte } from '@/modules/contenus/parcours/carte';
 import { getParcoursDoc } from '@/modules/contenus/parcours/lecture';
 import { reperesEpreuve } from '@/modules/contenus/parcours/reperes';
@@ -42,12 +44,19 @@ export async function GET(
   }
   const versionDemandee = request.nextUrl.searchParams.get('v');
   const versionCourante = doc === null ? null : String(doc.version);
+  // Les repères (noms, mesures, services) sont rédigés dans la langue de la
+  // page ; `lang` est dans l'URL, donc dans le cache. Valeur inconnue : français.
+  const langueDemandee = request.nextUrl.searchParams.get('lang');
+  const langue = estLangue(langueDemandee) ? langueDemandee : LANGUE_PAR_DEFAUT;
+  // `lang` présent mais inconnu : réponse française, jamais cachée « à vie »
+  // (l'adresse n'est pas une adresse que la carte produit).
+  const langueValide = langueDemandee === null || estLangue(langueDemandee);
   return NextResponse.json(
-    { trace, reperes: reperesEpreuve(doc, slug), version: doc?.version ?? null },
+    { trace, reperes: reperesEpreuve(doc, slug, langue), version: doc?.version ?? null },
     {
       headers: {
         'Cache-Control':
-          versionCourante !== null && versionDemandee === versionCourante
+          langueValide && versionCourante !== null && versionDemandee === versionCourante
             ? CACHE_IMMUABLE
             : CACHE_COURT,
       },

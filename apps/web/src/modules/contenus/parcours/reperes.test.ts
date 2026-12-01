@@ -195,3 +195,20 @@ describe('reperesEpreuve — départ et arrivée au même endroit (retour comit�
     expect(reperes.map((r) => r.pastille)).toEqual(['D', '1', 'A']);
   });
 });
+
+describe('reperesEpreuve — langue (13.3.3)', () => {
+  it('fr par défaut : identique à la langue passée explicitement', () => {
+    expect(reperesEpreuve(doc(), 'longue', 'fr')).toEqual(reperesEpreuve(doc(), 'longue'));
+  });
+
+  it('ar : titres, mesures et services en arabe, chiffres occidentaux, id et coordonnées inchangés', () => {
+    const [depart, ravito] = reperesEpreuve(doc(), 'longue', 'ar');
+    expect(depart).toMatchObject({ id: 'depart', titre: 'الانطلاق', pastille: 'ا', lon: 4.1, lat: 36.7 });
+    expect(ravito?.mesures).toEqual([
+      'كم\u202f9',
+      '812\u202fم ارتفاعًا',
+      '+411\u202fم صعودًا منذ النقطة السابقة',
+    ]);
+    expect(ravito?.libelle).not.toMatch(/[٠-٩]|altitude|point précédent/);
+  });
+});

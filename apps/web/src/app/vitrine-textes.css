@@ -81,3 +81,7 @@
 .aa-temoignage__citation p{margin:0;font-size:15px;line-height:1.6;color:var(--ink)}
 @media (min-width:640px){.aa-temoignages{grid-template-columns:repeat(2,1fr)}}
 @media (min-width:960px){.aa-temoignages{grid-template-columns:repeat(3,1fr)}}
+/* Story 13.3.3 — interligne arabe des titres serrés et des citations (fr inchangé). */
+html[lang='ar'] .aa-citation__bloc p,
+html[lang='ar'] .aa-ravitos__epreuve-titre,
+html[lang='ar'] .aa-ravito__titre{line-height:1.4}

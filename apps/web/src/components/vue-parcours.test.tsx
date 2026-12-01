@@ -1,6 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { dictionnaire } from '@azzel/shared';
+
+import { fragmentsFrancaisPresents, texteDuHtml } from '@/test/textes-interface';
+import { nomPointDePassage } from '@/modules/contenus/parcours/libelles-points';
 import { SectionParcours } from '@/components/section-parcours';
 import { VueParcours } from '@/components/vue-parcours';
 import { getParcoursDoc } from '@/modules/contenus/parcours/lecture';
@@ -22,10 +26,24 @@ const STATS = {
   altitudeMaxM: 836,
 };
 
+const LIBELLES_FR = {
+  carte: dictionnaire('fr').carte,
+  profil: dictionnaire('fr').profil,
+  unites: dictionnaire('fr').unites,
+};
+
 function rendre() {
   if (PROFIL === null) throw new Error('parcours.json absent');
   return renderToStaticMarkup(
-    <VueParcours nom="La Grande Boucle" profil={PROFIL} slug="longue" stats={STATS} version={2} />,
+    <VueParcours
+      langue="fr"
+      libelles={LIBELLES_FR}
+      nom="La Grande Boucle"
+      profil={PROFIL}
+      slug="longue"
+      stats={STATS}
+      version={2}
+    />,
   );
 }
 
@@ -202,5 +220,45 @@ describe('SectionParcours — l’accueil fusionné, avec la vraie vue', () => {
     const html = section();
     expect(html).not.toContain('aa-profil');
     expect(html).not.toContain('titre-viz-parcours');
+  });
+});
+
+describe('VueParcours — arabe (13.3.3)', () => {
+  const ar = dictionnaire('ar');
+  // Le parent serveur (SectionParcours) traduit les noms des repères avant de les passer.
+  const brut = PROFIL as NonNullable<typeof PROFIL>;
+  const profilAr = {
+    ...brut,
+    marqueurs: brut.marqueurs.map((m) => ({ ...m, nom: nomPointDePassage('ar', m.id, m.nom) })),
+  };
+  const htmlAr = renderToStaticMarkup(
+    <VueParcours
+      langue="ar"
+      libelles={{ carte: ar.carte, profil: ar.profil, unites: ar.unites }}
+      nom="La Grande Boucle"
+      profil={profilAr}
+      slug="longue"
+      stats={STATS}
+      version={2}
+    />,
+  );
+
+  it('libellés, légende et synthèse en arabe, sans français', () => {
+    const texte = texteDuHtml(htmlAr).replaceAll('OpenTopoMap', '');
+    expect(texte).toContain(ar.carte.vue3d);
+    expect(texte).toContain(ar.carte.stats.dplus);
+    expect(texte).toContain(ar.profil.paliers.tresRaide);
+    expect(fragmentsFrancaisPresents(texte, dictionnaire('fr').carte, dictionnaire('fr').profil)).toEqual([]);
+    expect(texte).not.toMatch(/[\u0660-\u0669]/);
+    expect(texte).toContain('1.186');
+  });
+
+  it('dir="ltr" sur la toile et la zone du graphique seulement', () => {
+    const balises = htmlAr.match(/<[a-z0-9]+[^>]*dir="ltr"[^>]*>/g) ?? [];
+    expect(balises).toHaveLength(2);
+    expect(balises.join(' ')).toMatch(/vp__toile/);
+    expect(balises.join(' ')).toMatch(/vp__zone/);
+    // La légende et la synthèse ne sont pas dans un conteneur forcé en ltr.
+    expect(htmlAr.slice(htmlAr.indexOf('vp__legende') - 40, htmlAr.indexOf('vp__legende'))).not.toContain('dir="ltr"');
   });
 });

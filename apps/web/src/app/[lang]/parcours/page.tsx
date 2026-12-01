@@ -1,9 +1,9 @@
 import Link from 'next/link';
 
-import { cheminLocalise, type Langue } from '@azzel/shared';
+import { cheminLocalise, dictionnaire, type Langue } from '@azzel/shared';
 
 import { Crete, Frise } from '@/components/frise';
-import { PRESENTATIONS_EPREUVES } from '@/components/presentations-epreuves';
+import { presentationsEpreuves } from '@/components/presentations-epreuves';
 import { RavitaillementsListe } from '@/components/ravitaillements-liste';
 import { SectionParcours } from '@/components/section-parcours';
 import { lectureBornee } from '@/lib/lecture-bornee';
@@ -12,25 +12,17 @@ import { getSectionParcours, SECTION_PARCOURS_VIDE } from '@/modules/contenus/se
 
 import '../../vitrine-textes.css';
 import '../../vue-parcours.css';
-import { langueDePage, metadonneesDePage, type PropsLangue } from '@/lib/alternates';
-
-const CHAPEAU =
-  'Deux trails au départ du stade Agni Lhoudh, sur les sentiers de la forêt de Yakouren. Les détails de l’édition 2027 sont confirmés par le comité avant publication.';
+import { langueDePage, metadonneesDictionnaire, type PropsLangue } from '@/lib/alternates';
 
 export const dynamic = 'force-dynamic';
 
-const metadata = {
-  title: 'Parcours',
-  description:
-    'Parcours, dénivelés, horaires et ravitaillements des deux trails du Week-end Sportif Aït Aïssi — édition 2027.',
-};
-
 export function generateMetadata({ params }: PropsLangue) {
-  return metadonneesDePage(params, '/parcours', metadata);
+  return metadonneesDictionnaire(params, '/parcours', (d) => d.parcours.metadata);
 }
 
 export default async function ParcoursPage({ params }: PropsLangue) {
   const langue = await langueDePage(params);
+  const { parcours: libelles } = dictionnaire(langue);
   // Lecture bornée (lib/lecture-bornee) : une base muette rendait la page
   // jusqu'au timeout de 300 s de la fonction Vercel (504) au lieu du repli
   // déjà appliqué sur l'accueil pour cette même lecture.
@@ -42,16 +34,13 @@ export default async function ParcoursPage({ params }: PropsLangue) {
         <Frise />
         <section className="vitrine-bande" aria-labelledby="titre-parcours">
           <div className="aa-section">
-            <p className="aa-eyebrow">Se préparer</p>
+            <p className="aa-eyebrow">{libelles.surtitre}</p>
             <h1 className="aa-h2" id="titre-parcours">
-              Les parcours
+              {libelles.titre}
             </h1>
             <Crete />
-            <p className="aa-lead">{CHAPEAU}</p>
-            <p className="aa-note">
-              Les parcours détaillés de l’édition 2027 seront publiés après
-              confirmation par le comité.
-            </p>
+            <p className="aa-lead">{libelles.chapeau}</p>
+            <p className="aa-note">{libelles.sansEpreuves}</p>
             <LiensVitrine langue={langue} />
           </div>
         </section>
@@ -69,18 +58,18 @@ export default async function ParcoursPage({ params }: PropsLangue) {
         langue={langue}
         entete={{
           id: 'titre-parcours',
-          surtitre: 'Se préparer',
-          titre: 'Les parcours',
-          chapeau: CHAPEAU,
+          surtitre: libelles.surtitre,
+          titre: libelles.titre,
+          chapeau: libelles.chapeau,
           h1: true,
         }}
         pied={
           <>
-            <RavitaillementsListe />
+            <RavitaillementsListe langue={langue} />
             <LiensVitrine langue={langue} />
           </>
         }
-        presentations={PRESENTATIONS_EPREUVES}
+        presentations={presentationsEpreuves(langue)}
         sansLienDetail
         version={getParcoursDoc()?.version ?? 0}
         view={parcours}
@@ -91,13 +80,14 @@ export default async function ParcoursPage({ params }: PropsLangue) {
 }
 
 function LiensVitrine({ langue }: { langue: Langue }) {
+  const { parcours, vitrine } = dictionnaire(langue);
   return (
     <p className="aa-liens-vitrine">
       <Link className="aa-lien-texte" href={cheminLocalise(langue, '/region')}>
-        Préparez votre séjour dans la région
+        {parcours.lienRegion}
       </Link>
       <Link className="aa-lien-texte" href={cheminLocalise(langue, '/')}>
-        Revenir à l’accueil
+        {vitrine.revenirAccueil}
       </Link>
     </p>
   );

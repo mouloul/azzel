@@ -22,6 +22,6 @@ export function presentationsEpreuves(langue: Langue): Readonly<Record<string, P
   };
 }
 
-/** Version française, pour /parcours tant que la 13.3.3 ne l'a pas traduite. */
+/** Version française, gardée comme référence de sortie historique (tests). */
 export const PRESENTATIONS_EPREUVES: Readonly<Record<string, PresentationEpreuve>> =
   presentationsEpreuves('fr');

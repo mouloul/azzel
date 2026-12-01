@@ -2155,3 +2155,16 @@ body:has(.aa-hero--plein) .site-header .theme-switch__option:has(input:focus-vis
     transition: none !important;
   }
 }
+
+/* Story 13.3.3 — titres serrés : l'arabe a des hampes et des signes voyelles
+   que l'interligne français (0,9 à 1,1) coupe. Relevé sous /ar seulement ;
+   le français garde ses valeurs. */
+html[lang='ar'] .aa-hero__title,
+html[lang='ar'] .aa-hero--plein .aa-hero__title {
+  line-height: 1.3;
+}
+html[lang='ar'] .aa-h2,
+html[lang='ar'] .aa-h3,
+html[lang='ar'] .aa-card__title {
+  line-height: 1.35;
+}
