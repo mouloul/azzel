@@ -18,6 +18,14 @@ export interface EditionSummary {
   dateCourseLibelle: string;
   /** Même chose, prête pour une phrase : « au printemps 2027 », « le 26 mars 2027 ». */
   dateCoursePhrase: string;
+  /**
+   * Forme structurée de la date affichée (saison ou date publique), pour la
+   * rédiger dans une autre langue que le français (13.4.2). Absente si la date
+   * est inconnue ; la date exacte n'y figure que si elle est publique.
+   */
+  dateCourseDetail?:
+    | { genre: 'date'; iso: string }
+    | { genre: 'saison'; saison: 'printemps' | 'été' | 'automne' | 'hiver'; annee: number };
   registrationClosesAt: string;
   registrationOpen: boolean;
   /**

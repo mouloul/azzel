@@ -2,8 +2,8 @@
 title: 'Story 13.4.2 — Erreurs par code, connexion et inscription en arabe'
 type: 'feature'
 created: '2026-12-01'
-status: 'in-progress'
-baseline_commit: ''
+status: 'done'
+baseline_commit: '756de60'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
@@ -76,6 +76,33 @@ Voir `cadrage-13-4.md` §1, §2 :
 
 ## Implementation Notes
 
+- Implémentation confiée à l'implémenteur (Sonnet), relue par la session.
+- Erreurs :
+  - section `erreurs` (`iam`, `inscriptions`, `champs`) et helpers `libelleErreur` / `libelleRegle` (`packages/shared/src/dictionnaires/erreurs.ts`) ;
+  - affichage par `apps/web/src/lib/erreur-affichee.ts` : en fr, le message serveur reste le repli historique ; ailleurs, seul le dictionnaire est affiché.
+- Champs :
+  - `checkInscriptionInput` produit des codes de règle et leurs paramètres ; `validateInscriptionInput` en dérive les messages fr inchangés ;
+  - `fields.regles` est ajouté sur le fil seulement. `apps/runners` ne lit jamais `fields` (vérifié par le relecteur).
+- Écarts acceptés :
+  - les codes à plusieurs variantes de texte côté serveur (`dossier_valide`, `dossier_a_reprendre`) ont un texte unique hors fr ;
+  - pays localisés côté serveur par `Intl.DisplayNames` ;
+  - fil d'étapes encore en français sur `/ar/inscription` (13.4.3) ;
+  - noms de wilayas en latin (noms propres).
+- Vérifications de la session : `pnpm typecheck` OK ; suite complète verte (3932 tests, 279 fichiers) ; après corrections de revue, 3935 tests verts (rejoués par la session). Compromis « المدة: {n} دقيقة » et « . لا يزال بإمكانك تصحيحه » à revoir à la relecture 13.9.
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+Passe 1 (2026-12-02) : relecteur unique (Sonnet). Tri par la session.
+
+| # | Constat | Verdict | Preuve / route |
+|---|---|---|---|
+| 1 | Formulaires client non testés sur leurs chemins d'erreur (429, réseau, `closed`, 401) | medium | aucun environnement DOM dans le projet → reporté en recette manuelle 13.9 |
+| 2 | Parité codes ↔ clés tenue par une liste écrite à la main | low | patch : extraction automatique |
+| 3 | Pluriel arabe agrammatical (places, durée) | low | patch : formulations indépendantes du nombre |
+| 4 | Placeholder email et distance du récapitulatif en dur hors fr | low | patch |
+| 5 | `epreuve.inconnue` affiche les slugs hors fr | low | patch |
+| 6 | « Cinq » tentatives non relié à `MAX_CODE_ATTEMPTS` | low | patch : test de cohérence |
+| 7 | Typographie arabe (`echeance.apres`, `attente.apres`) | low | patch |
+| 8 | `libelleErreur` peut renvoyer un message vide | low | patch |

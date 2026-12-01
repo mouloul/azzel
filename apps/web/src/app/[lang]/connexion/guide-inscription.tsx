@@ -1,4 +1,4 @@
-import { CODE_TTL_MINUTES } from '@/modules/iam/constants';
+import { interpoler, type Dictionnaire } from '@azzel/shared';
 
 /**
  * Recette du 04/11/2026 — « Participer » tombait sur un champ email nu : rien
@@ -19,28 +19,30 @@ import { CODE_TTL_MINUTES } from '@/modules/iam/constants';
 
 export type EtapeGuide = 'email' | 'code';
 
-const TTL_LABEL = `${CODE_TTL_MINUTES} minute${CODE_TTL_MINUTES > 1 ? 's' : ''}`;
+export type TextesGuide = Dictionnaire['connexion']['guide'];
 
-const ETAPES: readonly { titre: string; texte: string }[] = [
-  {
-    titre: 'Votre adresse email',
-    texte: `Vous recevez aussitôt un code à 6 chiffres, valable ${TTL_LABEL}. Aucun mot de passe à retenir.`,
-  },
-  {
-    titre: 'Le code reçu par email',
-    texte:
-      'Ouvrez votre boîte et recopiez le code. S’il n’arrive pas, regardez les indésirables ou demandez-en un autre.',
-  },
-];
-
-export function GuideInscription({ etape }: { etape: EtapeGuide }) {
+export function GuideInscription({
+  etape,
+  textes,
+  duree,
+}: {
+  etape: EtapeGuide;
+  /** Textes du guide dans la langue de la page (`connexion.guide`). */
+  textes: TextesGuide;
+  /** Durée de validité du code, déjà rédigée (« 10 minutes »). */
+  duree: string;
+}) {
   const indexCourante = etape === 'email' ? 0 : 1;
+  const etapes = [
+    { titre: textes.email.titre, texte: interpoler(textes.email.texte, { duree }) },
+    { titre: textes.code.titre, texte: textes.code.texte },
+  ];
 
   return (
     <aside className="guide-inscription" aria-labelledby="titre-guide-inscription">
-      <h2 id="titre-guide-inscription">Comment ça se passe</h2>
+      <h2 id="titre-guide-inscription">{textes.titre}</h2>
       <ol className="guide-inscription__etapes">
-        {ETAPES.map((item, index) => {
+        {etapes.map((item, index) => {
           const faite = index < indexCourante;
           const courante = index === indexCourante;
           // Libellé d'état en UNE chaîne : interpolé morceau par morceau, React
@@ -48,9 +50,9 @@ export function GuideInscription({ etape }: { etape: EtapeGuide }) {
           // dans le HTML servi (elle resterait lisible, mais introuvable à la
           // recherche et au test).
           const etat = courante
-            ? ` — étape ${index + 1} sur ${ETAPES.length}, en cours`
+            ? ` ${interpoler(textes.etatCourante, { n: index + 1, total: etapes.length })}`
             : faite
-              ? ' — fait'
+              ? ` ${textes.etatFait}`
               : null;
           return (
             <li
@@ -79,11 +81,7 @@ export function GuideInscription({ etape }: { etape: EtapeGuide }) {
           );
         })}
       </ol>
-      <p className="guide-inscription__suite">
-        Vous compléterez ensuite votre inscription sur l’écran suivant — identité et
-        épreuve, décharge et règlement, puis preuve de paiement. Un fil d’étapes vous
-        y accompagne jusqu’à la validation de votre dossard.
-      </p>
+      <p className="guide-inscription__suite">{textes.suite}</p>
     </aside>
   );
 }

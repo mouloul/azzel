@@ -1,3 +1,4 @@
+import { dictionnaire } from '@azzel/shared';
 import { renderToReadableStream } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -12,7 +13,7 @@ import { GuideInscription } from './guide-inscription';
 import ConnexionPage from './page';
 
 async function rendreGuide(etape: 'email' | 'code'): Promise<string> {
-  const flux = await renderToReadableStream(<GuideInscription etape={etape} />);
+  const flux = await renderToReadableStream(<GuideInscription etape={etape} textes={dictionnaire('fr').connexion.guide} duree="10 minutes" />);
   return new Response(flux).text();
 }
 

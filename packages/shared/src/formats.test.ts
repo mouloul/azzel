@@ -118,3 +118,14 @@ describe('formaterDate et formaterHeure', () => {
     }
   });
 });
+
+describe('formaterDateUtc (story 13.4.2)', () => {
+  it('fr : même sortie que le format historique ; ar et en : chiffres occidentaux', async () => {
+    const { formaterDateUtc } = await import('./formats');
+    const iso = '2027-03-16T22:59:59.000Z';
+    expect(formaterDateUtc('fr', iso)).toBe('16 mars 2027');
+    expect(formaterDateUtc('en', iso)).toBe('16 March 2027');
+    expect(formaterDateUtc('ar', iso)).toContain('2027');
+    expect(formaterDateUtc('ar', iso)).not.toMatch(/[٠-٩]/);
+  });
+});

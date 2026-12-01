@@ -1,10 +1,24 @@
+import {
+  cheminLocalise,
+  dictionnaire,
+  interpoler,
+  libelleErreur,
+  formaterDate,
+  formaterDateUtc,
+  type Langue,
+} from '@azzel/shared';
+
 import { DbUnavailableError, toApiError } from '@/modules/iam/errors';
 import { requireRolePage } from '@/modules/iam/session';
 
 import { AssistanceButton } from '@/components/assistance-button';
 import { FilEtapes, etapesInscription } from '@/components/fil-etapes';
 import { lireTelephoneAssistance, readAssistancePhone } from '@/lib/assistance-phone';
+import { textesAssistance } from '@/lib/assistance-textes';
+import { ContenuBase } from '@/components/contenu-base';
+import { dateCourseDansLaLangue } from '@/lib/date-course';
 import { lectureBornee, lectureBorneeOuIndisponible } from '@/lib/lecture-bornee';
+import { paysDansLaLangue } from '@/modules/inscriptions/provenance';
 
 import {
   COUREUR_STATUS_EN_CONSTITUTION,
@@ -33,16 +47,19 @@ import { metadonneesDePage, type PropsLangue, langueDePage } from '@/lib/alterna
 
 export const dynamic = 'force-dynamic';
 
-const metadata = {
-  title: 'Inscription à l’édition',
-};
-
-export function generateMetadata({ params }: PropsLangue) {
-  return metadonneesDePage(params, '/inscription', metadata);
+export async function generateMetadata({ params }: PropsLangue) {
+  const langue = await langueDePage(params);
+  return metadonneesDePage(params, '/inscription', {
+    title: dictionnaire(langue).inscription.metadata.title,
+  });
 }
 
 export default async function InscriptionPage({ params }: Partial<PropsLangue> = {}) {
   const langue = await langueDePage(params);
+  const d = dictionnaire(langue);
+  const t = d.inscription.page;
+  const assistance = textesAssistance(langue);
+  const espace = cheminLocalise(langue, '/espace-coureur');
   // Garde de RÔLE, pas seulement de session : un organisateur ou un
   // volontaire est renvoyé vers son espace au lieu de rester ici.
   const result = await requireRolePage('coureur', langue);
@@ -51,14 +68,18 @@ export default async function InscriptionPage({ params }: Partial<PropsLangue> =
     return (
       <section className="auth">
         <article className="card">
-          <p className="surtitre">Inscription</p>
-          <h1>Connexion indisponible</h1>
+          <p className="surtitre">{t.surtitre}</p>
+          <h1>{t.connexionIndisponible}</h1>
           <div role="alert" aria-live="assertive" className="error-box">
-            <p className="error-message">{envelope.error.message}</p>
-            <p className="error-action">{envelope.error.action}</p>
+            <p className="error-message">{messageErreur(envelope.error, d, langue).message}</p>
+            <p className="error-action">{messageErreur(envelope.error, d, langue).action}</p>
           </div>
           <div className="auth-alt">
-            <AssistanceButton phone={readAssistancePhone()} />
+            <AssistanceButton
+              phone={readAssistancePhone()}
+              libelle={assistance.libelle}
+              mention={assistance.mention}
+            />
           </div>
         </article>
       </section>
@@ -75,16 +96,20 @@ export default async function InscriptionPage({ params }: Partial<PropsLangue> =
     return (
       <section className="auth">
         <article className="card">
-          <p className="surtitre">Inscription</p>
-          <h1>Inscription indisponible</h1>
+          <p className="surtitre">{t.surtitre}</p>
+          <h1>{t.inscriptionIndisponible}</h1>
           <div role="alert" aria-live="assertive" className="error-box">
-            <p className="error-message">{envelope.error.message}</p>
-            <p className="error-action">{envelope.error.action}</p>
+            <p className="error-message">{messageErreur(envelope.error, d, langue).message}</p>
+            <p className="error-action">{messageErreur(envelope.error, d, langue).action}</p>
           </div>
           <div className="auth-alt">
-            <AssistanceButton phone={assistancePhone} />
-            <a className="btn-contour" href="/espace-coureur">
-              Retour à mon espace
+            <AssistanceButton
+              phone={assistancePhone}
+              libelle={assistance.libelle}
+              mention={assistance.mention}
+            />
+            <a className="btn-contour" href={espace}>
+              {t.retourEspace}
             </a>
           </div>
         </article>
@@ -96,32 +121,30 @@ export default async function InscriptionPage({ params }: Partial<PropsLangue> =
     return (
       <section className="auth">
         <article className="card">
-          <p className="surtitre">Inscription</p>
-          <h1>Aucune édition disponible</h1>
-          <p className="hint">
-            Aucune édition n’est configurée pour le moment. Réessaie plus tard.
-          </p>
+          <p className="surtitre">{t.surtitre}</p>
+          <h1>{t.aucuneEdition.titre}</h1>
+          <p className="hint">{t.aucuneEdition.texte}</p>
         </article>
       </section>
     );
   }
 
+  const dateCloture =
+    langue === 'fr'
+      ? formatDateFrUtc(state.edition.registrationClosesAt)
+      : formaterDateUtc(langue, state.edition.registrationClosesAt);
+
   if (!state.edition.registrationOpen) {
     return (
       <section className="auth">
         <article className="card">
-          <p className="surtitre">Inscription</p>
-          <h1>Les inscriptions sont fermées</h1>
-          <p className="lead">
-            Les inscriptions se sont clôturées le{' '}
-            {formatDateFrUtc(state.edition.registrationClosesAt)}.
-          </p>
-          <p className="hint">
-            Contacte l’organisation pour savoir si une inscription tardive reste possible.
-          </p>
+          <p className="surtitre">{t.surtitre}</p>
+          <h1>{t.fermees.titre}</h1>
+          <p className="lead">{interpoler(t.fermees.lead, { date: dateCloture })}</p>
+          <p className="hint">{t.fermees.indice}</p>
           <div className="auth-alt">
-            <a className="btn-contour" href="/espace-coureur">
-              Retour à mon espace
+            <a className="btn-contour" href={espace}>
+              {t.retourEspace}
             </a>
           </div>
         </article>
@@ -136,26 +159,25 @@ export default async function InscriptionPage({ params }: Partial<PropsLangue> =
     return (
       <section className="auth">
         <article className="card">
-          <p className="surtitre">Inscription</p>
-          <h1>{enValidation ? 'Dossier en cours de validation' : 'Dossier déjà validé'}</h1>
-          <p className="lead">
-            {enValidation
-              ? 'Ta preuve de paiement est déposée : l’organisation examine ton dossier. Il ne peut plus être modifié en attendant sa décision.'
-              : 'Ton dossier a été validé par l’organisation : il ne peut plus être modifié en ligne.'}
-          </p>
+          <p className="surtitre">{t.surtitre}</p>
+          <h1>{enValidation ? t.enValidation.titre : t.valide.titre}</h1>
+          <p className="lead">{enValidation ? t.enValidation.lead : t.valide.lead}</p>
           {enValidation ? (
             // Aucun dépôt en validation (PO, 11/11/2026) : une erreur se
             // corrige par l'organisation, qui refuse le dossier.
-            <p className="hint">
-              Tu t’es trompé de fichier ou d’information ? Contacte l’organisation : elle
-              refusera ton dossier, que tu pourras ensuite reprendre.
-            </p>
+            <p className="hint">{t.enValidation.indice}</p>
           ) : null}
           <div className="auth-alt">
-            <a className="btn-contour" href="/espace-coureur">
-              Voir mon inscription
+            <a className="btn-contour" href={espace}>
+              {t.voirInscription}
             </a>
-            {enValidation ? <AssistanceButton phone={assistancePhone} /> : null}
+            {enValidation ? (
+              <AssistanceButton
+                phone={assistancePhone}
+                libelle={assistance.libelle}
+                mention={assistance.mention}
+              />
+            ) : null}
           </div>
         </article>
       </section>
@@ -179,12 +201,20 @@ export default async function InscriptionPage({ params }: Partial<PropsLangue> =
   // dossier refusé ou expiré est passée, la lui annoncer serait faux.
   const echeance =
     state.coureur?.status === COUREUR_STATUS_EN_CONSTITUTION && state.coureur.preuveDueAt != null
-      ? new Intl.DateTimeFormat('fr-FR', {
-          dateStyle: 'full',
-          timeStyle: 'short',
-          timeZone: FUSEAU_COURSE,
-        }).format(new Date(state.coureur.preuveDueAt))
+      ? langue === 'fr'
+        ? new Intl.DateTimeFormat('fr-FR', {
+            dateStyle: 'full',
+            timeStyle: 'short',
+            timeZone: FUSEAU_COURSE,
+          }).format(new Date(state.coureur.preuveDueAt))
+        : formaterDate(langue, state.coureur.preuveDueAt, { dateStyle: 'full', timeStyle: 'short' })
       : null;
+
+  const dateCourse = dateCourseDansLaLangue(langue, {
+    libelle: state.edition.dateCourseLibelle,
+    phrase: state.edition.dateCoursePhrase,
+    detail: state.edition.dateCourseDetail,
+  });
 
   return (
     <InscriptionForm
@@ -192,46 +222,67 @@ export default async function InscriptionPage({ params }: Partial<PropsLangue> =
       assistancePhone={assistancePhone}
       hebergement={hebergement}
       langue={langue}
+      textes={{
+        form: d.inscription.form,
+        erreurs: {
+          iam: d.erreurs.iam,
+          inscriptions: d.erreurs.inscriptions,
+          champs: d.erreurs.champs,
+        },
+        assistance,
+      }}
+      phraseDateCourse={dateCourse.phrase}
+      dateCloture={dateCloture}
+      paysLocalises={langue === 'fr' ? undefined : paysDansLaLangue(langue)}
     >
       <FilEtapes etapes={etapesInscription(state.coureur)} />
-      <CompteurPlaces places={places} />
+      <CompteurPlaces places={places} langue={langue} />
       {refuse ? (
         <div role="alert" aria-live="assertive" className="error-box">
-          <p className="error-message">Ton dossier a été refusé.</p>
+          <p className="error-message">{t.refuse.titre}</p>
           {state.coureur?.refusalReason != null ? (
-            <p className="error-action">Motif : {state.coureur.refusalReason}</p>
+            <p className="error-action">
+              {`${t.refuse.motif} `}
+              <ContenuBase langue={langue}>{state.coureur.refusalReason}</ContenuBase>
+            </p>
           ) : null}
           <p className="error-action">
-            Corrige ton inscription puis enregistre-la : elle repart du début. S’il reste une
-            place, elle t’est réservée avec un nouveau délai pour déposer une{' '}
-            <strong>nouvelle</strong> preuve de paiement (la preuve refusée ne compte plus) ;
-            sinon, tu passes en liste d’attente.
+            {`${t.refuse.avant} `}
+            <strong>{t.refuse.nouvelle}</strong>
+            {` ${t.refuse.apres}`}
           </p>
         </div>
       ) : null}
       {expiree ? (
         <p className="encart-attente" role="status">
-          Ton inscription a <strong>expiré</strong> faute de preuve de paiement dans le délai,
-          et ta place a été rendue. Enregistre de nouveau ton inscription pour la reprendre :
-          s’il reste une place, elle t’est réservée avec un nouveau délai ; sinon, tu passes
-          en liste d’attente.
+          {`${t.expiree.avant} `}
+          <strong>{t.expiree.expire}</strong>
+          {` ${t.expiree.apres}`}
         </p>
       ) : null}
       {echeance !== null ? (
         <p className="encart-echeance" role="status">
-          Ta place est réservée. Dépose ta preuve de paiement avant le
-          <strong> {echeance}</strong> : passé ce délai, l’inscription expire et
-          la place repart aux autres coureurs.
+          {t.echeance.avant}
+          <strong>{` ${echeance}`}</strong>
+          {`${t.echeance.separateur} ${t.echeance.apres}`}
         </p>
       ) : null}
       {enAttente ? (
         <p className="encart-attente" role="status">
-          Les dossards sont tous pris : ton inscription est enregistrée en
-          <strong> liste d’attente</strong>. Tu peux encore la corriger. Aucun
-          versement n’est à faire tant qu’une place ne t’a pas été attribuée —
-          l’organisation te préviendra par email.
+          {t.attente.avant}
+          <strong>{` ${t.attente.liste}`}</strong>
+          {t.attente.apres}
         </p>
       ) : null}
     </InscriptionForm>
   );
+}
+
+/** Libellé d'une erreur de domaine dans la langue de la page : le serveur en `fr`, le dictionnaire ailleurs. */
+function messageErreur(
+  error: { code: string; message: string; action: string },
+  d: ReturnType<typeof dictionnaire>,
+  langue: Langue,
+): { message: string; action: string } {
+  return langue === 'fr' ? error : libelleErreur(d.erreurs, error.code);
 }

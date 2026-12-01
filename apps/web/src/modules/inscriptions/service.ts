@@ -35,11 +35,12 @@ import {
   placesRestantes,
   deriveAgeAndCategory,
   documentTitle,
-  hasFieldErrors,
+  checkInscriptionInput,
+  fieldErrorsFromRules,
+  hasFieldRules,
   isRegistrationOpen,
   normalizeInscriptionInput,
   normalizeRefusalReason,
-  validateInscriptionInput,
   MAX_REFUSAL_REASON_LENGTH,
   type AgeCategory,
 } from './domain';
@@ -187,6 +188,7 @@ function toEditionSummary(edition: EditionRecord): EditionSummary {
     dateCourse: edition.dateCourse,
     dateCourseLibelle: dateAffichee.libelle,
     dateCoursePhrase: dateAffichee.phrase,
+    ...(dateAffichee.detail !== undefined ? { dateCourseDetail: dateAffichee.detail } : {}),
     registrationClosesAt: edition.registrationClosesAt.toISOString(),
     registrationOpen: isRegistrationOpen(edition.registrationClosesAt),
     messageCloture: edition.messageCloture ?? null,
@@ -851,21 +853,27 @@ export async function submitInscription(
   }
   const epreuves = await store.listEpreuves(edition.id, session.organisationId);
   const input = normalizeInscriptionInput(rawInput);
-  const errors = validateInscriptionInput(
+  const regles = checkInscriptionInput(
     input,
     epreuves.map((epreuve) => epreuve.slug),
     edition.dateCourse,
   );
-  if (hasFieldErrors(errors)) {
-    throw new InvalidFieldsError(errors);
+  if (hasFieldRules(regles)) {
+    throw new InvalidFieldsError(fieldErrorsFromRules(regles), regles);
   }
   const epreuve = epreuves.find((candidate) => candidate.slug === input.epreuve);
   if (!epreuve) {
-    throw new InvalidFieldsError({ epreuve: 'Choisis ton épreuve.' });
+    throw new InvalidFieldsError(
+      { epreuve: 'Choisis ton épreuve.' },
+      { epreuve: { regle: 'obligatoire' } },
+    );
   }
   const derived = deriveAgeAndCategory(input.dateNaissance, edition.dateCourse);
   if (!derived) {
-    throw new InvalidFieldsError({ dateNaissance: 'Date de naissance invalide.' });
+    throw new InvalidFieldsError(
+      { dateNaissance: 'Date de naissance invalide.' },
+      { dateNaissance: { regle: 'invalide' } },
+    );
   }
   const record = await store.upsertCoureur({
     organisationId: session.organisationId,

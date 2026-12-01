@@ -1,3 +1,5 @@
+import { localeDe, type Langue } from '@azzel/shared';
+
 /**
  * Provenance du coureur : wilaya d'Algérie, ou « Étranger » avec un pays.
  *
@@ -381,6 +383,23 @@ const NOM_PAYS = new Map(PAYS.map((pays) => [pays.code, pays.nom]));
 /** Pays de la liste — l'Algérie et les codes inconnus n'en font pas partie. */
 export function estPaysValide(code: string): boolean {
   return NOM_PAYS.has(code);
+}
+
+/**
+ * Pays proposés dans la langue de la page. En `fr`, la liste écrite en dur
+ * ci-dessus. Ailleurs, les noms viennent d'`Intl.DisplayNames`, triés dans la
+ * langue : à calculer côté SERVEUR et à passer en props — les données CLDR du
+ * navigateur diffèrent parfois de celles de Node (hydratation).
+ */
+export function paysDansLaLangue(langue: Langue): readonly Pays[] {
+  if (langue === 'fr') {
+    return PAYS;
+  }
+  const locale = localeDe(langue);
+  const noms = new Intl.DisplayNames([locale], { type: 'region' });
+  return PAYS.map((pays) => ({ code: pays.code, nom: noms.of(pays.code) ?? pays.nom })).sort(
+    (a, b) => a.nom.localeCompare(b.nom, locale),
+  );
 }
 
 /**

@@ -1,10 +1,19 @@
 'use client';
 
-import { LANGUE_PAR_DEFAUT, cheminLocalise, type Langue } from '@azzel/shared';
+import {
+  LANGUE_PAR_DEFAUT,
+  cheminLocalise,
+  interpoler,
+  type Dictionnaire,
+  type Langue,
+  type LibelleErreur,
+  type SousEnsembleErreurs,
+} from '@azzel/shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { AssistanceButton } from '@/components/assistance-button';
+import { erreurAffichee } from '@/lib/erreur-affichee';
 import {
   CODE_TTL_MINUTES,
   COUREUR_HOME_PATH,
@@ -22,17 +31,14 @@ function destinationApresConnexion(payload: unknown, langue: Langue): string {
     : cheminLocalise(langue, COUREUR_HOME_PATH);
 }
 
-interface ErrorPayload {
-  message: string;
-  action: string;
+type ErrorPayload = LibelleErreur;
+
+/** Textes de la page, passés par la page serveur (sous-ensemble utile du dictionnaire). */
+export interface TextesConnexion {
+  connexion: Dictionnaire['connexion'];
+  erreurs: SousEnsembleErreurs;
+  assistance: { libelle: string; mention?: string };
 }
-
-const NETWORK_ERROR: ErrorPayload = {
-  message: 'Connexion au serveur impossible.',
-  action: 'Vérifiez votre connexion puis réessayez.',
-};
-
-const TTL_LABEL = `${CODE_TTL_MINUTES} minute${CODE_TTL_MINUTES > 1 ? 's' : ''}`;
 
 interface PostResult {
   ok: boolean;
@@ -63,17 +69,11 @@ async function postJson(url: string, body: unknown): Promise<PostResult> {
   };
 }
 
-function toErrorPayload(payload: unknown): ErrorPayload {
-  if (typeof payload === 'object' && payload !== null && 'error' in payload) {
-    const error = (payload as { error?: { message?: unknown; action?: unknown } }).error;
-    if (
-      typeof error?.message === 'string' &&
-      typeof error?.action === 'string'
-    ) {
-      return { message: error.message, action: error.action };
-    }
-  }
-  return NETWORK_ERROR;
+/** « 10 minutes » : durée de validité du code, dans la langue de la page. */
+export function dureeCode(textes: Dictionnaire['connexion']): string {
+  return interpoler(CODE_TTL_MINUTES > 1 ? textes.duree.plusieurs : textes.duree.une, {
+    n: CODE_TTL_MINUTES,
+  });
 }
 
 /**
@@ -81,36 +81,43 @@ function toErrorPayload(payload: unknown): ErrorPayload {
  * partagent le même flux email + code (le compte coureur est créé à la
  * première vérification) — seuls surtitre, titre et chapeau changent.
  */
-export function libellesParcours(parcours: Parcours): {
+export function libellesParcours(
+  parcours: Parcours,
+  textes: Dictionnaire['connexion'],
+): {
   surtitre: string;
   titre: string;
   lead: string;
 } {
-  if (parcours === 'inscription') {
-    return {
-      surtitre: 'Créer mon compte',
-      titre: 'Créer mon compte',
-      lead: `Saisissez votre adresse email : vous recevrez un code à 6 chiffres, valable ${TTL_LABEL}. Vous remplirez ensuite votre inscription.`,
-    };
-  }
+  const libelles = textes.parcours[parcours];
   return {
-    surtitre: 'Connexion',
-    titre: 'Connexion',
-    lead: `Saisissez votre adresse email : vous recevrez un code à 6 chiffres, valable ${TTL_LABEL}.`,
+    surtitre: libelles.surtitre,
+    titre: libelles.titre,
+    lead: interpoler(libelles.lead, { duree: dureeCode(textes) }),
   };
 }
 
 export function ConnexionForm({
   assistancePhone,
+  textes,
   parcours = 'connexion',
   langue = LANGUE_PAR_DEFAUT,
 }: {
   assistancePhone: string;
+  textes: TextesConnexion;
   parcours?: Parcours;
   /** Langue de la page, transmise aux API (textes traduits en 13.4.2). */
   langue?: Langue;
 }) {
-  const libelles = libellesParcours(parcours);
+  const t = textes.connexion;
+  const libelles = libellesParcours(parcours, t);
+  const duree = dureeCode(t);
+  // Adresse et code sont toujours lus de gauche à droite, même sous /ar.
+  const dirLatin = langue === 'fr' ? undefined : 'ltr';
+  const toErrorPayload = (payload: unknown): ErrorPayload =>
+    erreurAffichee(payload, { textes: textes.erreurs, langue, reseau: 'iam.network_error' });
+  const networkError = (): ErrorPayload =>
+    erreurAffichee(null, { textes: textes.erreurs, langue, reseau: 'iam.network_error' });
   const router = useRouter();
   const [step, setStep] = useState<'email' | 'code'>('email');
   const [email, setEmail] = useState('');
@@ -152,7 +159,7 @@ export function ConnexionForm({
       setCode('');
       setResendIn(RESEND_COOLDOWN_SEC);
     } catch {
-      setError(NETWORK_ERROR);
+      setError(networkError());
     } finally {
       setPending(false);
     }
@@ -183,7 +190,7 @@ export function ConnexionForm({
       // coureur, où rien ne le renvoyait vers l'administration.
       router.replace(destinationApresConnexion(result.payload, langue));
     } catch {
-      setError(NETWORK_ERROR);
+      setError(networkError());
     } finally {
       setPending(false);
     }
@@ -203,7 +210,7 @@ export function ConnexionForm({
             <p className="lead">{libelles.lead}</p>
             <form onSubmit={onSubmitEmail} noValidate>
               <div className="field">
-                <label htmlFor="email">Adresse email</label>
+                <label htmlFor="email">{t.email.libelle}</label>
                 <input
                   id="email"
                   name="email"
@@ -211,9 +218,10 @@ export function ConnexionForm({
                   inputMode="email"
                   autoComplete="email"
                   required
+                  dir={dirLatin}
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  placeholder="prenom.nom@exemple.dz"
+                  placeholder={langue === 'fr' ? 'prenom.nom@exemple.dz' : 'name@example.com'}
                 />
               </div>
               <button
@@ -222,24 +230,25 @@ export function ConnexionForm({
                 disabled={pending || resendIn > 0}
               >
                 {pending
-                  ? 'Envoi…'
+                  ? t.email.envoi
                   : resendIn > 0
-                    ? `Réessayer dans ${resendIn} s`
-                    : 'Recevoir mon code'}
+                    ? interpoler(t.email.reessayerDans, { n: resendIn })
+                    : t.email.recevoir}
               </button>
             </form>
           </>
         ) : (
           <>
             <p className="surtitre">{libelles.surtitre}</p>
-            <h1>Saisissez votre code</h1>
+            <h1>{t.code.titre}</h1>
             <p className="lead">
-              Un code à 6 chiffres a été envoyé à <strong>{email}</strong> — valable{' '}
-              {TTL_LABEL}.
+              {`${t.code.leadAvant} `}
+              <strong dir={dirLatin}>{email}</strong>
+              {` ${interpoler(t.code.leadApres, { duree })}`}
             </p>
             <form onSubmit={onSubmitCode} noValidate>
               <div className="field">
-                <label htmlFor="code">Code à 6 chiffres</label>
+                <label htmlFor="code">{t.code.libelle}</label>
                 <input
                   ref={codeInputRef}
                   id="code"
@@ -248,6 +257,7 @@ export function ConnexionForm({
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   pattern="[0-9]*"
+                  dir={dirLatin}
                   value={code}
                   onChange={(event) =>
                     setCode(event.target.value.replace(/\D+/g, '').slice(0, 6))
@@ -257,7 +267,7 @@ export function ConnexionForm({
                 />
               </div>
               <button type="submit" className="btn-action" disabled={pending || code.length !== 6}>
-                {pending ? 'Vérification…' : 'Valider mon code'}
+                {pending ? t.code.verification : t.code.valider}
               </button>
             </form>
             <div className="auth-alt">
@@ -267,7 +277,7 @@ export function ConnexionForm({
                 onClick={() => requestCode(email)}
                 disabled={pending || resendIn > 0}
               >
-                {resendIn > 0 ? `Renvoyer un code (${resendIn} s)` : 'Renvoyer un code'}
+                {resendIn > 0 ? interpoler(t.code.renvoyerDans, { n: resendIn }) : t.code.renvoyer}
               </button>
               <button
                 type="button"
@@ -278,7 +288,7 @@ export function ConnexionForm({
                 }}
                 disabled={pending}
               >
-                Modifier l’adresse email
+                {t.code.modifierEmail}
               </button>
             </div>
           </>
@@ -292,10 +302,14 @@ export function ConnexionForm({
         {/* Story 3.1 — connexion UNIQUE tous rôles (coureur, volontaire,
             organisateur) ; canal humain si le code n'arrive pas. */}
         <div className="auth-alt">
-          <AssistanceButton phone={assistancePhone} />
+          <AssistanceButton
+            phone={assistancePhone}
+            libelle={textes.assistance.libelle}
+            mention={textes.assistance.mention}
+          />
         </div>
       </article>
-      {guide ? <GuideInscription etape={step} /> : null}
+      {guide ? <GuideInscription etape={step} textes={t.guide} duree={duree} /> : null}
     </section>
   );
 }

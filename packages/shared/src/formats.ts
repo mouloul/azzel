@@ -74,6 +74,19 @@ export function formaterDate(
   }).format(versDate(isoUtc));
 }
 
+/**
+ * Date longue lue en UTC (et non à Alger) : celle des dates « calendaires »
+ * stockées à minuit UTC ou annoncées telles quelles (clôture des inscriptions,
+ * story 13.4.2). En `fr`, identique à `formatDateFrUtc` du domaine inscriptions.
+ */
+export function formaterDateUtc(langue: Langue, isoUtc: string): string {
+  return new Intl.DateTimeFormat(localeDe(langue), {
+    ...chiffresOccidentaux(langue),
+    dateStyle: 'long',
+    timeZone: 'UTC',
+  }).format(versDate(isoUtc));
+}
+
 /** Heure HH:MM dans le fuseau produit. */
 export function formaterHeure(langue: Langue, isoUtc: string): string {
   return new Intl.DateTimeFormat(localeDe(langue), {

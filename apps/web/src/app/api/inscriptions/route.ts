@@ -29,9 +29,13 @@ import { prochaineEtapeCoureur } from '@/modules/inscriptions/prochaine-etape';
 const MAX_BODY_BYTES = 32_768;
 
 function errorResponse(apiError: ApiError): NextResponse {
-  const body = apiError.fields
-    ? { ...apiError.envelope, fields: apiError.fields }
-    : apiError.envelope;
+  // `fields.regles` : codes de règle et paramètres à côté des messages (13.4.2).
+  // Ajout rétrocompatible : aucun champ de formulaire ne porte ce nom.
+  const fields =
+    apiError.fields && apiError.regles
+      ? { ...apiError.fields, regles: apiError.regles }
+      : apiError.fields;
+  const body = fields ? { ...apiError.envelope, fields } : apiError.envelope;
   return NextResponse.json(body, { status: apiError.status });
 }
 

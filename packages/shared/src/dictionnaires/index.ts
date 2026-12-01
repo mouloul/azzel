@@ -5,6 +5,14 @@ import { fr, type Dictionnaire } from './fr';
 
 export type { Dictionnaire } from './fr';
 export { interpoler } from './interpoler';
+export { libelleErreur, libelleRegle } from './erreurs';
+export type {
+  LibelleErreur,
+  ReglePayload,
+  SousEnsembleErreurs,
+  TextesErreurs,
+  ValeursErreur,
+} from './erreurs';
 
 const DICTIONNAIRES: Readonly<Record<Langue, Dictionnaire>> = { fr, ar, en };
 

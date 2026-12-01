@@ -594,6 +594,371 @@ export const fr = {
       reouvrir: 'Réouvre l’application dès que le réseau revient.',
     },
   },
+  /**
+   * Erreurs de domaine montrées au coureur, indexées par le code de
+   * l'enveloppe (`<préfixe>.<nom>`) : `erreurs.iam.code_invalid` pour
+   * `iam.code_invalid`. En français, ces textes sont ceux que produit le serveur
+   * (vérifié par test) ; `network_error` est un code côté interface seulement
+   * (réponse absente ou illisible). `champs` porte les règles de validation des
+   * champs, par champ puis par code de règle, avec des jetons `{max}`, `{min}`.
+   * Story 13.4.2.
+   */
+  erreurs: {
+    iam: {
+      rate_limited: {
+        message: 'Trop de codes demandés pour cette adresse.',
+        action: 'Attendez quelques minutes avant de redemander un code.',
+      },
+      email_invalid: {
+        message: 'Cette adresse email ne semble pas valide.',
+        action: 'Vérifiez votre adresse puis réessayez.',
+      },
+      code_invalid: {
+        message: 'Code erroné ou expiré.',
+        action: 'Vérifiez votre saisie ou demandez un nouveau code.',
+      },
+      code_exhausted: {
+        message: 'Cinq tentatives sans succès : ce code n’est plus valable.',
+        action: 'Demandez un nouveau code.',
+      },
+      forbidden: {
+        message: 'Cette action est réservée aux organisateurs.',
+        action: 'Connecte-toi avec un compte organisateur pour continuer.',
+      },
+      unauthenticated: {
+        message: 'Votre session a expiré ou a été fermée.',
+        action: 'Reconnectez-vous pour continuer.',
+      },
+      db_unavailable: {
+        message: 'Connexion indisponible.',
+        action: 'Réessayez dans un instant.',
+      },
+      db_misconfigured: {
+        message: 'Service indisponible : configuration de la base incorrecte.',
+        action: 'Prévenez l’organisation : la connexion applicative est mal configurée.',
+      },
+      ip_salt_misconfigured: {
+        message: 'Service indisponible : configuration du serveur incomplète.',
+        action: 'Prévenez l’organisation : AZZEL_IP_HASH_SALT n’est pas défini.',
+      },
+      email_send_failed: {
+        message: 'L’envoi du code a échoué.',
+        action: 'Réessayez dans un instant.',
+      },
+      internal_error: {
+        message: 'Une erreur inattendue est survenue.',
+        action: 'Réessayez dans un instant.',
+      },
+      network_error: {
+        message: 'Connexion au serveur impossible.',
+        action: 'Vérifiez votre connexion puis réessayez.',
+      },
+    },
+    inscriptions: {
+      invalid_fields: {
+        message: 'Certains champs obligatoires sont manquants ou invalides.',
+        action: 'Corrige les champs signalés puis valide à nouveau.',
+      },
+      closed: {
+        message: 'Les inscriptions sont fermées depuis le {date}.',
+        action: 'Contacte l’organisation pour savoir si une inscription tardive est possible.',
+      },
+      dossier_valide: {
+        message: 'Ton dossier a déjà été validé : il ne peut plus être modifié ici.',
+        action: 'Contacte l’organisation pour toute modification.',
+      },
+      dossier_en_validation: {
+        message:
+          'Ton dossier est en cours de validation par l’organisation : il ne peut plus être modifié en attendant sa décision.',
+        action:
+          'Tu t’es trompé ? Contacte l’organisation : elle refusera ton dossier, que tu pourras ensuite reprendre avec « Modifier mon inscription ».',
+      },
+      dossier_liste_attente: {
+        message:
+          'Ton inscription est en liste d’attente : aucun versement ni document n’est demandé tant qu’une place ne t’a pas été attribuée.',
+        action: 'L’organisation te préviendra par email dès qu’une place t’est attribuée.',
+      },
+      dossier_a_reprendre: {
+        message: 'Ton dossier a été refusé : il doit d’abord être repris.',
+        action:
+          'Clique sur « Modifier mon inscription » depuis ton espace coureur, puis recommence.',
+      },
+      invalid_body: {
+        message: 'La requête est illisible.',
+        action: 'Recharge la page puis réessaie.',
+      },
+      body_too_large: {
+        message: 'La requête est trop volumineuse.',
+        action: 'Recharge la page puis réessaie.',
+      },
+      unauthenticated: {
+        message: 'Ta session a expiré ou a été fermée.',
+        action: 'Reconnecte-toi pour t’inscrire.',
+      },
+      db_unavailable: {
+        message: 'Connexion indisponible.',
+        action: 'Réessaie dans un instant.',
+      },
+      internal_error: {
+        message: 'Une erreur inattendue est survenue.',
+        action: 'Réessaie dans un instant.',
+      },
+      network_error: {
+        message: 'Connexion au serveur impossible.',
+        action: 'Vérifie ta connexion puis réessaie.',
+      },
+    },
+    champs: {
+      epreuve: {
+        obligatoire: 'Choisis ton épreuve.',
+        aucune: 'Aucune épreuve n’est disponible pour cette édition.',
+        inconnue: 'Épreuve inconnue : choisis {liste}.',
+        inconnue_generique: 'Épreuve inconnue : choisis l’une des épreuves proposées.',
+      },
+      prenom: {
+        obligatoire: 'Ton prénom est obligatoire.',
+        trop_long: '{max} caractères maximum pour le prénom.',
+      },
+      nom: {
+        obligatoire: 'Ton nom est obligatoire.',
+        trop_long: '{max} caractères maximum pour le nom.',
+      },
+      telephone: {
+        obligatoire: 'Ton numéro de téléphone est obligatoire.',
+        format: 'Ce numéro de téléphone ne semble pas valide.',
+      },
+      contactUrgenceNom: {
+        obligatoire: 'Le nom de ton contact d’urgence est obligatoire.',
+        trop_long: '{max} caractères maximum pour le nom du contact d’urgence.',
+      },
+      contactUrgenceTelephone: {
+        obligatoire: 'Le numéro de ton contact d’urgence est obligatoire.',
+        format: 'Ce numéro d’urgence ne semble pas valide.',
+      },
+      dateNaissance: {
+        obligatoire: 'Ta date de naissance est obligatoire.',
+        invalide: 'Date de naissance invalide.',
+        futur: 'Ta date de naissance ne peut pas être dans le futur.',
+        mineur:
+          'Les épreuves sont réservées aux majeurs : tu dois avoir {min} ans révolus le jour de la course.',
+        trop_age: 'Tu dois avoir entre {min} et {max} ans à la date de la course.',
+      },
+      tailleTshirt: {
+        obligatoire: 'Choisis ta taille de t-shirt.',
+      },
+      genre: {
+        obligatoire: 'Indique si tu cours en femme ou en homme.',
+      },
+      wilaya: {
+        obligatoire: 'Choisis ta wilaya, ou « Étranger ».',
+      },
+      pays: {
+        obligatoire: 'Indique ton pays de résidence.',
+      },
+      hebergement: {
+        tizi_ouzou:
+          'L’hébergement est réservé aux participants venant d’une autre wilaya que Tizi Ouzou.',
+      },
+      delaiPreuveHeures: {
+        bornes: 'Indique un délai entre {min} et {max} heures (30 jours).',
+      },
+      conjonctionOu: 'ou',
+      repli: 'Cette valeur n’est pas valide.',
+    },
+  },
+  /** Page de connexion et guide du parcours d'inscription (story 13.4.2). */
+  connexion: {
+    parcours: {
+      connexion: {
+        surtitre: 'Connexion',
+        titre: 'Connexion',
+        lead: 'Saisissez votre adresse email : vous recevrez un code à 6 chiffres, valable {duree}.',
+      },
+      inscription: {
+        surtitre: 'Créer mon compte',
+        titre: 'Créer mon compte',
+        lead: 'Saisissez votre adresse email : vous recevrez un code à 6 chiffres, valable {duree}. Vous remplirez ensuite votre inscription.',
+      },
+    },
+    duree: {
+      une: '{n} minute',
+      plusieurs: '{n} minutes',
+    },
+    email: {
+      libelle: 'Adresse email',
+      recevoir: 'Recevoir mon code',
+      envoi: 'Envoi…',
+      reessayerDans: 'Réessayer dans {n} s',
+    },
+    code: {
+      titre: 'Saisissez votre code',
+      leadAvant: 'Un code à 6 chiffres a été envoyé à',
+      leadApres: '— valable {duree}.',
+      libelle: 'Code à 6 chiffres',
+      valider: 'Valider mon code',
+      verification: 'Vérification…',
+      renvoyer: 'Renvoyer un code',
+      renvoyerDans: 'Renvoyer un code ({n} s)',
+      modifierEmail: 'Modifier l’adresse email',
+    },
+    guide: {
+      titre: 'Comment ça se passe',
+      email: {
+        titre: 'Votre adresse email',
+        texte:
+          'Vous recevez aussitôt un code à 6 chiffres, valable {duree}. Aucun mot de passe à retenir.',
+      },
+      code: {
+        titre: 'Le code reçu par email',
+        texte:
+          'Ouvrez votre boîte et recopiez le code. S’il n’arrive pas, regardez les indésirables ou demandez-en un autre.',
+      },
+      etatCourante: '— étape {n} sur {total}, en cours',
+      etatFait: '— fait',
+      suite:
+        'Vous compléterez ensuite votre inscription sur l’écran suivant — identité et épreuve, décharge et règlement, puis preuve de paiement. Un fil d’étapes vous y accompagne jusqu’à la validation de votre dossard.',
+    },
+  },
+  /** Page d'inscription (serveur : `page`) et son formulaire client (`form`), story 13.4.2. */
+  inscription: {
+    metadata: {
+      title: 'Inscription à l’édition',
+    },
+    page: {
+      surtitre: 'Inscription',
+      connexionIndisponible: 'Connexion indisponible',
+      inscriptionIndisponible: 'Inscription indisponible',
+      retourEspace: 'Retour à mon espace',
+      aucuneEdition: {
+        titre: 'Aucune édition disponible',
+        texte: 'Aucune édition n’est configurée pour le moment. Réessaie plus tard.',
+      },
+      fermees: {
+        titre: 'Les inscriptions sont fermées',
+        lead: 'Les inscriptions se sont clôturées le {date}.',
+        indice: 'Contacte l’organisation pour savoir si une inscription tardive reste possible.',
+      },
+      enValidation: {
+        titre: 'Dossier en cours de validation',
+        lead: 'Ta preuve de paiement est déposée : l’organisation examine ton dossier. Il ne peut plus être modifié en attendant sa décision.',
+        indice:
+          'Tu t’es trompé de fichier ou d’information ? Contacte l’organisation : elle refusera ton dossier, que tu pourras ensuite reprendre.',
+      },
+      valide: {
+        titre: 'Dossier déjà validé',
+        lead: 'Ton dossier a été validé par l’organisation : il ne peut plus être modifié en ligne.',
+      },
+      voirInscription: 'Voir mon inscription',
+      refuse: {
+        titre: 'Ton dossier a été refusé.',
+        motif: 'Motif :',
+        avant:
+          'Corrige ton inscription puis enregistre-la : elle repart du début. S’il reste une place, elle t’est réservée avec un nouveau délai pour déposer une',
+        nouvelle: 'nouvelle',
+        apres:
+          'preuve de paiement (la preuve refusée ne compte plus) ; sinon, tu passes en liste d’attente.',
+      },
+      expiree: {
+        avant: 'Ton inscription a',
+        expire: 'expiré',
+        apres:
+          'faute de preuve de paiement dans le délai, et ta place a été rendue. Enregistre de nouveau ton inscription pour la reprendre : s’il reste une place, elle t’est réservée avec un nouveau délai ; sinon, tu passes en liste d’attente.',
+      },
+      echeance: {
+        avant: 'Ta place est réservée. Dépose ta preuve de paiement avant le',
+        separateur: ' :',
+        apres: 'passé ce délai, l’inscription expire et la place repart aux autres coureurs.',
+      },
+      attente: {
+        avant: 'Les dossards sont tous pris : ton inscription est enregistrée en',
+        liste: 'liste d’attente',
+        apres:
+          '. Tu peux encore la corriger. Aucun versement n’est à faire tant qu’une place ne t’a pas été attribuée — l’organisation te préviendra par email.',
+      },
+    },
+    form: {
+      surtitre: 'Inscription',
+      titreNouveau: 'M’inscrire',
+      titreModifier: 'Modifier mon inscription',
+      lead: 'Tout commence ici. {edition} — course {date}. Avant les sentiers d’Aït Aïssi, quelques informations à nous confier. On te guide jusqu’au dossard.',
+      dejaInscrit: 'Une inscription existe déjà à ton nom : un nouvel envoi met à jour ton dossier.',
+      obligatoire: '(obligatoire)',
+      identite: {
+        legende: 'Ton identité',
+        prenom: 'Prénom',
+        nom: 'Nom',
+        dateNaissance: 'Date de naissance',
+        aideDateNaissance:
+          'Les épreuves sont réservées aux majeurs. Ta catégorie d’âge est calculée à la date de la course.',
+        genre: 'Genre',
+        femme: 'Femme',
+        homme: 'Homme',
+        telephone: 'Téléphone',
+        aideTelephone: 'Format local (05…) ou international (+213…).',
+        wilaya: 'Wilaya de provenance',
+        choisirWilaya: 'Choisir ta wilaya',
+        etranger: 'Étranger',
+        aideWilaya: 'Là où tu résides. Tu vis hors d’Algérie : choisis « Étranger ».',
+        pays: 'Pays de résidence',
+        choisirPays: 'Choisir ton pays',
+      },
+      epreuve: {
+        legende: 'Ton épreuve',
+        aria: 'Épreuve',
+        aide: 'Une seule épreuve',
+        distance: '{valeur} km',
+      },
+      urgence: {
+        legende: 'Contact d’urgence',
+        nom: 'Nom du contact d’urgence',
+        aideNom: 'Personne joignée le jour de la course en cas de besoin.',
+        telephone: 'Téléphone du contact d’urgence',
+      },
+      tshirt: {
+        legende: 'T-shirt',
+        taille: 'Taille de t-shirt',
+        choisir: 'Choisir une taille',
+      },
+      hebergement: {
+        legende: 'Hébergement',
+        souhait: 'Je souhaite un hébergement ({prix} DA)',
+        complet: 'Hébergement complet : tous les lits sont pris. Tu peux t’inscrire sans.',
+        intro:
+          'Des habitants du village ouvrent leur maison aux coureurs qui viennent de loin. Tu passes la nuit chez l’un d’eux, la veille du trail.',
+        nuit: 'Une nuit en hébergement collectif, chez l’habitant, au village',
+        diner: 'Le dîner du soir',
+        petitDejeuner: 'Le petit déjeuner avant le départ',
+        reserve: 'Réservé aux participants venant d’une autre wilaya que Tizi Ouzou.',
+        resteUne: 'Il reste {n} place sur {capacite}.',
+        restePlusieurs: 'Il reste {n} places sur {capacite}.',
+        paiement: 'Le montant s’ajoute à ton versement : un seul paiement, une seule preuve.',
+      },
+      envoi: {
+        suiteModification:
+          'Tes modifications sont enregistrées ; tu retrouves ensuite ton dossier là où il en est.',
+        suiteNouveau: 'Étape suivante : la décharge et le règlement à accepter.',
+        enCours: 'Envoi…',
+        enregistrer: 'Enregistrer les modifications',
+        valider: 'Valider et continuer',
+      },
+      recap: {
+        aria: 'Récapitulatif de ton inscription',
+        titre: 'Récapitulatif avant envoi',
+        categorie: 'Catégorie le jour de la course : {categorie} ({age} ans)',
+        urgence: 'Contact d’urgence : {nom} · {telephone}',
+        provenance: 'Provenance : {provenance}',
+        tshirt: 'T-shirt : {taille}',
+        vide: 'Le récapitulatif apparaît quand tous les champs obligatoires sont remplis.',
+      },
+      categories: {
+        Senior: '18–39 ans',
+        V1: '40–49 ans',
+        V2: '50–59 ans',
+        V3: '60 ans et plus',
+      },
+      reconnecter: 'Se reconnecter',
+    },
+  },
   selecteur: {
     aria: 'Langue',
   },

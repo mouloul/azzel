@@ -581,6 +581,357 @@ export const en: Dictionnaire = {
       reouvrir: 'Reopen the app as soon as the network is back.',
     },
   },
+  erreurs: {
+    iam: {
+      rate_limited: {
+        message: 'Too many codes have been requested for this address.',
+        action: 'Wait a few minutes before requesting another code.',
+      },
+      email_invalid: {
+        message: 'This email address doesn’t look valid.',
+        action: 'Check your address and try again.',
+      },
+      code_invalid: {
+        message: 'Incorrect or expired code.',
+        action: 'Check what you entered or request a new code.',
+      },
+      code_exhausted: {
+        message: 'Five unsuccessful attempts: this code is no longer valid.',
+        action: 'Request a new code.',
+      },
+      forbidden: {
+        message: 'This action is reserved for organisers.',
+        action: 'Sign in with an organiser account to continue.',
+      },
+      unauthenticated: {
+        message: 'Your session has expired or been closed.',
+        action: 'Sign in again to continue.',
+      },
+      db_unavailable: {
+        message: 'Connection unavailable.',
+        action: 'Try again in a moment.',
+      },
+      db_misconfigured: {
+        message: 'Service unavailable: the database is misconfigured.',
+        action: 'Let the organisers know: the application’s connection is misconfigured.',
+      },
+      ip_salt_misconfigured: {
+        message: 'Service unavailable: the server configuration is incomplete.',
+        action: 'Let the organisers know: AZZEL_IP_HASH_SALT is not set.',
+      },
+      email_send_failed: {
+        message: 'The code could not be sent.',
+        action: 'Try again in a moment.',
+      },
+      internal_error: {
+        message: 'An unexpected error occurred.',
+        action: 'Try again in a moment.',
+      },
+      network_error: {
+        message: 'Unable to reach the server.',
+        action: 'Check your connection and try again.',
+      },
+    },
+    inscriptions: {
+      invalid_fields: {
+        message: 'Some required fields are missing or invalid.',
+        action: 'Correct the highlighted fields, then submit again.',
+      },
+      closed: {
+        message: 'Registration has been closed since {date}.',
+        action: 'Contact the organisers to find out whether late registration is possible.',
+      },
+      dossier_valide: {
+        message: 'Your file has already been approved: it can no longer be edited here.',
+        action: 'Contact the organisers for any change.',
+      },
+      dossier_en_validation: {
+        message:
+          'Your file is being reviewed by the organisers: it can no longer be edited until they decide.',
+        action:
+          'Made a mistake? Contact the organisers: they will reject your file, and you can then resume it with “Edit my registration”.',
+      },
+      dossier_liste_attente: {
+        message:
+          'Your registration is on the waiting list: no payment or document is requested until a place has been allocated to you.',
+        action: 'The organisers will let you know by email as soon as a place is allocated to you.',
+      },
+      dossier_a_reprendre: {
+        message: 'Your registration must be resumed first: it was refused or has expired.',
+        action: 'Click “Edit my registration” from your area, then start again.',
+      },
+      invalid_body: {
+        message: 'The request could not be read.',
+        action: 'Reload the page and try again.',
+      },
+      body_too_large: {
+        message: 'The request is too large.',
+        action: 'Reload the page and try again.',
+      },
+      unauthenticated: {
+        message: 'Your session has expired or been closed.',
+        action: 'Sign in again to register.',
+      },
+      db_unavailable: {
+        message: 'Connection unavailable.',
+        action: 'Try again in a moment.',
+      },
+      internal_error: {
+        message: 'An unexpected error occurred.',
+        action: 'Try again in a moment.',
+      },
+      network_error: {
+        message: 'Unable to reach the server.',
+        action: 'Check your connection and try again.',
+      },
+    },
+    champs: {
+      epreuve: {
+        obligatoire: 'Choose your race.',
+        aucune: 'No race is available for this edition.',
+        inconnue: 'Unknown race: choose {liste}.',
+        inconnue_generique: 'Unknown race: choose one of the races shown.',
+      },
+      prenom: {
+        obligatoire: 'Your first name is required.',
+        trop_long: '{max} characters maximum for the first name.',
+      },
+      nom: {
+        obligatoire: 'Your last name is required.',
+        trop_long: '{max} characters maximum for the last name.',
+      },
+      telephone: {
+        obligatoire: 'Your phone number is required.',
+        format: 'This phone number doesn’t look valid.',
+      },
+      contactUrgenceNom: {
+        obligatoire: 'The name of your emergency contact is required.',
+        trop_long: '{max} characters maximum for the emergency contact’s name.',
+      },
+      contactUrgenceTelephone: {
+        obligatoire: 'Your emergency contact’s number is required.',
+        format: 'This emergency number doesn’t look valid.',
+      },
+      dateNaissance: {
+        obligatoire: 'Your date of birth is required.',
+        invalide: 'Invalid date of birth.',
+        futur: 'Your date of birth cannot be in the future.',
+        mineur: 'The races are for adults only: you must be {min} or over on race day.',
+        trop_age: 'You must be between {min} and {max} years old on race day.',
+      },
+      tailleTshirt: {
+        obligatoire: 'Choose your T-shirt size.',
+      },
+      genre: {
+        obligatoire: 'Say whether you are running as a woman or as a man.',
+      },
+      wilaya: {
+        obligatoire: 'Choose your wilaya, or “Abroad”.',
+      },
+      pays: {
+        obligatoire: 'Enter your country of residence.',
+      },
+      hebergement: {
+        tizi_ouzou:
+          'Accommodation is reserved for participants coming from a wilaya other than Tizi Ouzou.',
+      },
+      delaiPreuveHeures: {
+        bornes: 'Enter a time limit between {min} and {max} hours (30 days).',
+      },
+      conjonctionOu: 'or',
+      repli: 'This value is not valid.',
+    },
+  },
+  connexion: {
+    parcours: {
+      connexion: {
+        surtitre: 'Log in',
+        titre: 'Log in',
+        lead: 'Enter your email address: you will receive a 6-digit code, valid for {duree}.',
+      },
+      inscription: {
+        surtitre: 'Create my account',
+        titre: 'Create my account',
+        lead: 'Enter your email address: you will receive a 6-digit code, valid for {duree}. You will then fill in your registration.',
+      },
+    },
+    duree: {
+      une: '{n} minute',
+      plusieurs: '{n} minutes',
+    },
+    email: {
+      libelle: 'Email address',
+      recevoir: 'Get my code',
+      envoi: 'Sending…',
+      reessayerDans: 'Try again in {n} s',
+    },
+    code: {
+      titre: 'Enter your code',
+      leadAvant: 'A 6-digit code has been sent to',
+      leadApres: '— valid for {duree}.',
+      libelle: '6-digit code',
+      valider: 'Confirm my code',
+      verification: 'Checking…',
+      renvoyer: 'Send a new code',
+      renvoyerDans: 'Send a new code ({n} s)',
+      modifierEmail: 'Change the email address',
+    },
+    guide: {
+      titre: 'How it works',
+      email: {
+        titre: 'Your email address',
+        texte: 'You receive a 6-digit code straight away, valid for {duree}. No password to remember.',
+      },
+      code: {
+        titre: 'The code sent by email',
+        texte:
+          'Open your inbox and copy the code. If it doesn’t arrive, check your junk folder or ask for another one.',
+      },
+      etatCourante: '— step {n} of {total}, in progress',
+      etatFait: '— done',
+      suite:
+        'You will then complete your registration on the next screen — identity and race, waiver and rules, then proof of payment. A step tracker guides you there until your bib is confirmed.',
+    },
+  },
+  inscription: {
+    metadata: {
+      title: 'Registration for the edition',
+    },
+    page: {
+      surtitre: 'Registration',
+      connexionIndisponible: 'Connection unavailable',
+      inscriptionIndisponible: 'Registration unavailable',
+      retourEspace: 'Back to my area',
+      aucuneEdition: {
+        titre: 'No edition available',
+        texte: 'No edition is set up at the moment. Please try again later.',
+      },
+      fermees: {
+        titre: 'Registration is closed',
+        lead: 'Registration closed on {date}.',
+        indice: 'Contact the organisers to find out whether late registration is still possible.',
+      },
+      enValidation: {
+        titre: 'File under review',
+        lead: 'Your proof of payment has been submitted: the organisers are reviewing your file. It can no longer be edited until they decide.',
+        indice:
+          'Sent the wrong file or the wrong information? Contact the organisers: they will reject your file, and you can then resume it.',
+      },
+      valide: {
+        titre: 'File already approved',
+        lead: 'The organisers have approved your file: it can no longer be edited online.',
+      },
+      voirInscription: 'View my registration',
+      refuse: {
+        titre: 'Your file has been refused.',
+        motif: 'Reason:',
+        avant:
+          'Correct your registration, then save it: it starts again from the beginning. If a place is left, it is reserved for you with a new deadline to submit a',
+        nouvelle: 'new',
+        apres:
+          'proof of payment (the refused proof no longer counts); otherwise, you go on the waiting list.',
+      },
+      expiree: {
+        avant: 'Your registration has',
+        expire: 'expired',
+        apres:
+          'for lack of proof of payment within the deadline, and your place has been released. Save your registration again to resume it: if a place is left, it is reserved for you with a new deadline; otherwise, you go on the waiting list.',
+      },
+      echeance: {
+        avant: 'Your place is reserved. Submit your proof of payment before',
+        separateur: ':',
+        apres: 'after this deadline, the registration expires and the place goes to other runners.',
+      },
+      attente: {
+        avant: 'All bibs have been taken: your registration is saved on the',
+        liste: 'waiting list',
+        apres:
+          '. You can still correct it. No payment is needed until a place has been allocated to you — the organisers will let you know by email.',
+      },
+    },
+    form: {
+      surtitre: 'Registration',
+      titreNouveau: 'Sign up',
+      titreModifier: 'Edit my registration',
+      lead: 'It all starts here. {edition} — race {date}. Before the Aït Aïssi trails, a few details to share with us. We will guide you all the way to your bib.',
+      dejaInscrit: 'A registration already exists in your name: sending again updates your file.',
+      obligatoire: '(required)',
+      identite: {
+        legende: 'Your identity',
+        prenom: 'First name',
+        nom: 'Last name',
+        dateNaissance: 'Date of birth',
+        aideDateNaissance:
+          'The races are for adults only. Your age category is calculated on race day.',
+        genre: 'Gender',
+        femme: 'Woman',
+        homme: 'Man',
+        telephone: 'Phone',
+        aideTelephone: 'Local format (05…) or international (+213…).',
+        wilaya: 'Wilaya you are coming from',
+        choisirWilaya: 'Choose your wilaya',
+        etranger: 'Abroad',
+        aideWilaya: 'Where you live. If you live outside Algeria, choose “Abroad”.',
+        pays: 'Country of residence',
+        choisirPays: 'Choose your country',
+      },
+      epreuve: {
+        legende: 'Your race',
+        aria: 'Race',
+        aide: 'One race only',
+        distance: '{valeur} km',
+      },
+      urgence: {
+        legende: 'Emergency contact',
+        nom: 'Emergency contact’s name',
+        aideNom: 'The person to call on race day if needed.',
+        telephone: 'Emergency contact’s phone',
+      },
+      tshirt: {
+        legende: 'T-shirt',
+        taille: 'T-shirt size',
+        choisir: 'Choose a size',
+      },
+      hebergement: {
+        legende: 'Accommodation',
+        souhait: 'I would like accommodation ({prix} DA)',
+        complet: 'Accommodation is full: all beds are taken. You can register without it.',
+        intro:
+          'Villagers open their homes to runners who come from afar. You spend the night with one of them, the evening before the trail.',
+        nuit: 'One night in shared accommodation, with a local family, in the village',
+        diner: 'Dinner in the evening',
+        petitDejeuner: 'Breakfast before the start',
+        reserve: 'Reserved for participants coming from a wilaya other than Tizi Ouzou.',
+        resteUne: '{n} place left out of {capacite}.',
+        restePlusieurs: '{n} places left out of {capacite}.',
+        paiement: 'The amount is added to your payment: one payment, one proof.',
+      },
+      envoi: {
+        suiteModification:
+          'Your changes are saved; you then pick up your file where it stands.',
+        suiteNouveau: 'Next step: the waiver and the rules to accept.',
+        enCours: 'Sending…',
+        enregistrer: 'Save changes',
+        valider: 'Confirm and continue',
+      },
+      recap: {
+        aria: 'Summary of your registration',
+        titre: 'Summary before sending',
+        categorie: 'Category on race day: {categorie} ({age} years old)',
+        urgence: 'Emergency contact: {nom} · {telephone}',
+        provenance: 'Coming from: {provenance}',
+        tshirt: 'T-shirt: {taille}',
+        vide: 'The summary appears once all required fields are filled in.',
+      },
+      categories: {
+        Senior: '18–39 years',
+        V1: '40–49 years',
+        V2: '50–59 years',
+        V3: '60 years and over',
+      },
+      reconnecter: 'Sign in again',
+    },
+  },
   selecteur: {
     aria: 'Language',
   },

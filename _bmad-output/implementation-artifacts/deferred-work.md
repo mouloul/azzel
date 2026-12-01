@@ -414,3 +414,7 @@ Revue à 4 couches (Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance
 - source_spec: `_bmad-output/implementation-artifacts/spec-13-4-1-socle-coureur-locale-chemins-sw.md`
   summary: Comptes créés avant leur première connexion (volontaires invités, seed) gardent `locale='fr'` ; la connexion ne la change pas. À prendre en compte si la 13.5 envoie des e-mails à ces comptes.
   evidence: revue 13.4.1 ; `modules/missions/store.ts:585`, `modules/seed/seed.ts:258`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-13-4-2-erreurs-connexion-inscription.md`
+  summary: Chemins d'erreur des formulaires client (connexion 429/réseau, inscription closed/401/champs) non testés automatiquement faute d'environnement DOM — à couvrir dans la recette manuelle sous /ar (scenarios-recette-epic-13.md, 13.9).
+  evidence: revue 13.4.2.

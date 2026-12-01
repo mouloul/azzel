@@ -1,4 +1,4 @@
-import { createErrorEnvelope, type ErrorEnvelope } from '@azzel/shared';
+import { createErrorEnvelope, type ErrorEnvelope, type ReglePayload } from '@azzel/shared';
 
 import { signalerErreurInattendue } from '@/lib/observabilite';
 import { DbUnavailableError, UnauthenticatedError } from '@/modules/iam/errors';
@@ -9,7 +9,14 @@ import { ACCEPTED_PROOF_FORMATS_LABEL, MAX_PROOF_BYTES, formatKiloBytes } from '
 export { DbUnavailableError, UnauthenticatedError };
 
 export class InvalidFieldsError extends Error {
-  constructor(readonly fields: FieldErrors) {
+  /**
+   * `regles` : code de règle et paramètres de chaque champ en erreur, pour que
+   * l'interface rédige le message dans la langue du coureur (13.4.2).
+   */
+  constructor(
+    readonly fields: FieldErrors,
+    readonly regles?: Partial<Record<keyof FieldErrors, ReglePayload>>,
+  ) {
     super('champs manquants ou invalides');
     this.name = 'InvalidFieldsError';
   }
@@ -254,6 +261,8 @@ export interface ApiError {
   status: number;
   envelope: ErrorEnvelope;
   fields?: FieldErrors;
+  /** Règles des champs en erreur ; portées sur le fil dans `fields.regles` (13.4.2). */
+  regles?: Partial<Record<keyof FieldErrors, ReglePayload>>;
 }
 
 export function toApiError(error: unknown): ApiError {
@@ -261,6 +270,7 @@ export function toApiError(error: unknown): ApiError {
     return {
       status: 400,
       fields: error.fields,
+      ...(error.regles !== undefined ? { regles: error.regles } : {}),
       envelope: createErrorEnvelope({
         code: 'inscriptions.invalid_fields',
         message: 'Certains champs obligatoires sont manquants ou invalides.',

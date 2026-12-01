@@ -1,30 +1,39 @@
 'use client';
 
-import { LANGUE_PAR_DEFAUT, cheminLocalise, type Langue } from '@azzel/shared';
+import {
+  LANGUE_PAR_DEFAUT,
+  cheminLocalise,
+  interpoler,
+  libelleRegle,
+  type Dictionnaire,
+  type Langue,
+  type SousEnsembleErreurs,
+} from '@azzel/shared';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent, type ReactNode } from 'react';
 
 import { AssistanceButton } from '@/components/assistance-button';
+import { attributsContenuBase } from '@/lib/contenu-base';
+import { erreurAffichee, messagesChampsServeur } from '@/lib/erreur-affichee';
 
 import {
-  AGE_CATEGORY_LABELS,
   FIELD_ORDER,
   TSHIRT_SIZES,
   deriveAgeAndCategory,
   libelleEpreuve,
-  hasFieldErrors,
-  validateInscriptionInput,
+  checkInscriptionInput,
+  hasFieldRules,
   GENRES,
-  GENRE_LABELS,
-  MESSAGE_HEBERGEMENT_TIZI_OUZOU,
   choisirWilaya,
   hebergementOuvertA,
   type FieldErrors,
+  type FieldRules,
   type InscriptionFormInput,
   type TshirtSize,
 } from '@/modules/inscriptions/domain';
 import {
   PAYS,
+  type Pays,
   WILAYAS,
   WILAYA_ETRANGER,
   libelleProvenance,
@@ -47,12 +56,12 @@ const EMPTY_INPUT: InscriptionFormInput = {
   hebergement: '',
 };
 
-const NETWORK_ERROR = {
-  message: 'Connexion au serveur impossible.',
-  action: 'Vérifie ta connexion puis réessaie.',
-};
-
-const OBLIGATOIRE = <span className="champ-obligatoire"> (obligatoire)</span>;
+/** Textes du formulaire, passés par la page serveur (sous-ensemble utile du dictionnaire). */
+export interface TextesInscription {
+  form: Dictionnaire['inscription']['form'];
+  erreurs: SousEnsembleErreurs;
+  assistance: { libelle: string; mention?: string };
+}
 
 function fieldId(key: keyof InscriptionFormInput): string {
   return `inscription-${key}`;
@@ -95,6 +104,10 @@ export function InscriptionForm({
   hebergement,
   children,
   langue = LANGUE_PAR_DEFAUT,
+  textes,
+  phraseDateCourse,
+  dateCloture,
+  paysLocalises,
 }: {
   state: InscriptionState;
   assistancePhone: string;
@@ -102,12 +115,35 @@ export function InscriptionForm({
   children?: ReactNode;
   /** Langue de la page : enregistrée sur le compte à l'envoi (13.4.1). */
   langue?: Langue;
+  textes: TextesInscription;
+  /** Date de course rédigée dans la langue de la page (« au printemps 2027 »). */
+  phraseDateCourse: string;
+  /** Date de clôture rédigée dans la langue de la page (pour `inscriptions.closed`). */
+  dateCloture: string;
+  /** Pays dans la langue de la page, calculés côté serveur (absent en `fr` : liste d'origine). */
+  paysLocalises?: readonly Pays[];
 }) {
+  const t = textes.form;
+  const champs = (textes.erreurs.champs ?? {}) as Readonly<Record<string, unknown>>;
+  const dirLatin = langue === 'fr' ? undefined : 'ltr';
+  const obligatoire = <span className="champ-obligatoire">{` ${t.obligatoire}`}</span>;
+  const messagesDeRegles = (regles: FieldRules): FieldErrors => {
+    const messages: FieldErrors = {};
+    for (const key of Object.keys(regles) as (keyof InscriptionFormInput)[]) {
+      const regle = regles[key];
+      if (regle !== undefined) {
+        messages[key] = libelleRegle(champs, key, regle.regle, regle.params, langue);
+      }
+    }
+    return messages;
+  };
   const router = useRouter();
   const edition = state.edition;
   const [values, setValues] = useState<InscriptionFormInput>(() => prefill(state));
   const [fieldErrors, setFieldErrors] = useState<FieldErrors | null>(null);
   const [serverError, setServerError] = useState<{ message: string; action: string } | null>(null);
+  const networkError = () =>
+    erreurAffichee(null, { textes: textes.erreurs, langue, reseau: 'inscriptions.network_error' });
   const [reconnect, setReconnect] = useState(false);
   const [pending, setPending] = useState(false);
 
@@ -116,8 +152,8 @@ export function InscriptionForm({
   }
 
   const epreuveSlugs = state.epreuves.map((epreuve) => epreuve.slug);
-  const liveErrors = validateInscriptionInput(values, epreuveSlugs, edition.dateCourse);
-  const complete = !hasFieldErrors(liveErrors);
+  const liveRules = checkInscriptionInput(values, epreuveSlugs, edition.dateCourse);
+  const complete = !hasFieldRules(liveRules);
   const derived = complete ? deriveAgeAndCategory(values.dateNaissance, edition.dateCourse) : null;
   const chosenEpreuve = state.epreuves.find((epreuve) => epreuve.slug === values.epreuve);
 
@@ -157,8 +193,9 @@ export function InscriptionForm({
     }
     setServerError(null);
     setReconnect(false);
-    const errors = validateInscriptionInput(values, epreuveSlugs, edition.dateCourse);
-    if (hasFieldErrors(errors)) {
+    const rules = checkInscriptionInput(values, epreuveSlugs, edition.dateCourse);
+    if (hasFieldRules(rules)) {
+      const errors = messagesDeRegles(rules);
       setFieldErrors(errors);
       const first = FIELD_ORDER.find((key) => typeof errors[key] === 'string');
       if (first) {
@@ -185,26 +222,26 @@ export function InscriptionForm({
           payload = null;
         }
         if (typeof payload === 'object' && payload !== null && 'error' in payload) {
-          const error = (payload as { error?: { message?: unknown; action?: unknown } }).error;
-          if (typeof error?.message === 'string' && typeof error?.action === 'string') {
-            setServerError({ message: error.message, action: error.action });
-          } else {
-            setServerError(NETWORK_ERROR);
-          }
-          if (typeof payload === 'object' && payload !== null && 'fields' in payload) {
-            const fields = (payload as { fields?: unknown }).fields;
-            if (typeof fields === 'object' && fields !== null) {
-              setFieldErrors(fields as FieldErrors);
-              const first = FIELD_ORDER.find((key) =>
-                typeof (fields as FieldErrors)[key] === 'string',
-              );
-              if (first) {
-                document.getElementById(fieldId(first))?.focus();
-              }
+          const code = (payload as { error?: { code?: unknown } }).error?.code;
+          setServerError(
+            erreurAffichee(payload, {
+              textes: textes.erreurs,
+              langue,
+              reseau: 'inscriptions.network_error',
+              valeurs: code === 'inscriptions.closed' ? { date: dateCloture } : undefined,
+            }),
+          );
+          const fields = (payload as { fields?: unknown }).fields;
+          if (typeof fields === 'object' && fields !== null) {
+            const messages = messagesChampsServeur(fields, champs, langue, FIELD_ORDER);
+            setFieldErrors(messages as FieldErrors);
+            const first = FIELD_ORDER.find((key) => typeof messages[key] === 'string');
+            if (first) {
+              document.getElementById(fieldId(first))?.focus();
             }
           }
         } else {
-          setServerError(NETWORK_ERROR);
+          setServerError(networkError());
         }
         return;
       }
@@ -226,39 +263,56 @@ export function InscriptionForm({
       }
       router.replace(suite);
     } catch {
-      setServerError(NETWORK_ERROR);
+      setServerError(networkError());
     } finally {
       setPending(false);
     }
   };
 
+  // Provenance du récapitulatif : en `fr`, le libellé d'origine ; ailleurs, « Étranger — pays »
+  // avec le pays dans la langue de la page.
+  // Épreuve du récapitulatif : en `fr`, `libelleEpreuve` d'origine ; ailleurs, la distance
+  // ajoutée (si le nom ne la porte pas déjà) passe par le gabarit du dictionnaire.
+  const libelleRecap = (epreuve: { nom: string; distanceKm: number }): string => {
+    const libelle = libelleEpreuve(epreuve.nom, epreuve.distanceKm);
+    return langue === 'fr' || libelle === epreuve.nom
+      ? libelle
+      : `${epreuve.nom} (${interpoler(t.epreuve.distance, { valeur: epreuve.distanceKm })})`;
+  };
+
+  const provenance = (): string => {
+    if (langue === 'fr' || values.wilaya !== WILAYA_ETRANGER) {
+      return libelleProvenance(values.wilaya, values.pays);
+    }
+    const nomPays = paysLocalises?.find((pays) => pays.code === values.pays)?.nom;
+    return nomPays ? `${t.identite.etranger} — ${nomPays}` : t.identite.etranger;
+  };
+
   return (
     <section className="auth auth-wide dossier-section">
       <article className="card">
-        <p className="surtitre">Inscription</p>
-        <h1>{state.coureur ? 'Modifier mon inscription' : 'M’inscrire'}</h1>
+        <p className="surtitre">{t.surtitre}</p>
+        <h1>{state.coureur ? t.titreModifier : t.titreNouveau}</h1>
         <p className="lead">
-          Tout commence ici. {edition.nom} — course {edition.dateCoursePhrase}.
-          Avant les sentiers d’Aït Aïssi, quelques informations à nous confier.
-          On te guide jusqu’au dossard.
+          {interpoler(t.lead, { edition: edition.nom, date: phraseDateCourse })}
         </p>
         {edition.messageCloture && (
-          <p className="hint">{edition.messageCloture}</p>
+          <p className="hint" {...attributsContenuBase(langue)}>
+            {edition.messageCloture}
+          </p>
         )}
         {state.coureur && (
-          <p className="hint">
-            Une inscription existe déjà à ton nom : un nouvel envoi met à jour ton dossier.
-          </p>
+          <p className="hint">{t.dejaInscrit}</p>
         )}
         {children}
         <div className="dossier-edition">
           <form className="dossier-form" onSubmit={onSubmit} noValidate>
             <fieldset className="fieldset">
-              <legend>Ton identité</legend>
+              <legend>{t.identite.legende}</legend>
               <div className="dossier-duo">
               <div className="socle-champ">
                 <label className="socle-etiquette" htmlFor={fieldId('prenom')}>
-                  Prénom{OBLIGATOIRE}
+                  {t.identite.prenom}{obligatoire}
                 </label>
                 <input
                   id={fieldId('prenom')}
@@ -283,7 +337,7 @@ export function InscriptionForm({
               </div>
               <div className="socle-champ">
                 <label className="socle-etiquette" htmlFor={fieldId('nom')}>
-                  Nom{OBLIGATOIRE}
+                  {t.identite.nom}{obligatoire}
                 </label>
                 <input
                   id={fieldId('nom')}
@@ -305,7 +359,7 @@ export function InscriptionForm({
               </div>
               <div className="socle-champ">
                 <label className="socle-etiquette" htmlFor={fieldId('dateNaissance')}>
-                  Date de naissance{OBLIGATOIRE}
+                  {t.identite.dateNaissance}{obligatoire}
                 </label>
                 <input
                   id={fieldId('dateNaissance')}
@@ -323,8 +377,7 @@ export function InscriptionForm({
                   }
                 />
                 <p id={aideId('dateNaissance')} className="socle-champ-aide">
-                  Les épreuves sont réservées aux majeurs. Ta catégorie d’âge est
-                  calculée à la date de la course.
+                  {t.identite.aideDateNaissance}
                 </p>
                 {errorFor('dateNaissance') !== null && (
                   <p id={errorId('dateNaissance')} className="field-error">
@@ -334,7 +387,7 @@ export function InscriptionForm({
               </div>
               <div className="socle-champ">
                 <span className="socle-etiquette" id={aideId('genre')}>
-                  Genre{OBLIGATOIRE}
+                  {t.identite.genre}{obligatoire}
                 </span>
                 <div
                   className="option-group option-group--duo"
@@ -353,7 +406,7 @@ export function InscriptionForm({
                         onChange={() => update('genre', genre)}
                         aria-invalid={errorFor('genre') !== null || undefined}
                       />
-                      <span className="option-label">{GENRE_LABELS[genre]}</span>
+                      <span className="option-label">{genre === 'F' ? t.identite.femme : t.identite.homme}</span>
                     </label>
                   ))}
                 </div>
@@ -365,7 +418,7 @@ export function InscriptionForm({
               </div>
               <div className="socle-champ">
                 <label className="socle-etiquette" htmlFor={fieldId('telephone')}>
-                  Téléphone{OBLIGATOIRE}
+                  {t.identite.telephone}{obligatoire}
                 </label>
                 <input
                   id={fieldId('telephone')}
@@ -373,6 +426,7 @@ export function InscriptionForm({
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel"
+                  dir={dirLatin}
                   required
                   value={values.telephone}
                   onChange={(event) => update('telephone', event.target.value)}
@@ -384,7 +438,7 @@ export function InscriptionForm({
                   }
                 />
                 <p id={aideId('telephone')} className="socle-champ-aide">
-                  Format local (05…) ou international (+213…).
+                  {t.identite.aideTelephone}
                 </p>
                 {errorFor('telephone') !== null && (
                   <p id={errorId('telephone')} className="field-error">
@@ -394,7 +448,7 @@ export function InscriptionForm({
               </div>
               <div className="socle-champ">
                 <label className="socle-etiquette" htmlFor={fieldId('wilaya')}>
-                  Wilaya de provenance{OBLIGATOIRE}
+                  {t.identite.wilaya}{obligatoire}
                 </label>
                 <select
                   id={fieldId('wilaya')}
@@ -409,16 +463,16 @@ export function InscriptionForm({
                       .join(' ') || undefined
                   }
                 >
-                  <option value="">Choisir ta wilaya</option>
+                  <option value="">{t.identite.choisirWilaya}</option>
                   {WILAYAS.map((wilaya) => (
                     <option key={wilaya.code} value={wilaya.code}>
                       {`${wilaya.code} — ${wilaya.nom}`}
                     </option>
                   ))}
-                  <option value={WILAYA_ETRANGER}>Étranger</option>
+                  <option value={WILAYA_ETRANGER}>{t.identite.etranger}</option>
                 </select>
                 <p id={aideId('wilaya')} className="socle-champ-aide">
-                  Là où tu résides. Tu vis hors d’Algérie : choisis « Étranger ».
+                  {t.identite.aideWilaya}
                 </p>
                 {errorFor('wilaya') !== null && (
                   <p id={errorId('wilaya')} className="field-error">
@@ -429,7 +483,7 @@ export function InscriptionForm({
               {etranger && (
                 <div className="socle-champ">
                   <label className="socle-etiquette" htmlFor={fieldId('pays')}>
-                    Pays de résidence{OBLIGATOIRE}
+                    {t.identite.pays}{obligatoire}
                   </label>
                   <select
                     id={fieldId('pays')}
@@ -440,8 +494,8 @@ export function InscriptionForm({
                     aria-invalid={errorFor('pays') !== null || undefined}
                     aria-describedby={errorFor('pays') !== null ? errorId('pays') : undefined}
                   >
-                    <option value="">Choisir ton pays</option>
-                    {PAYS.map((pays) => (
+                    <option value="">{t.identite.choisirPays}</option>
+                    {(paysLocalises ?? PAYS).map((pays) => (
                       <option key={pays.code} value={pays.code}>
                         {pays.nom}
                       </option>
@@ -457,11 +511,11 @@ export function InscriptionForm({
             </fieldset>
 
             <fieldset className="fieldset">
-              <legend>Ton épreuve</legend>
+              <legend>{t.epreuve.legende}</legend>
               <div
                 className="option-group option-group--duo"
                 role="radiogroup"
-                aria-label="Épreuve"
+                aria-label={t.epreuve.aria}
               >
                 {state.epreuves.map((epreuve, index) => (
                   <label key={epreuve.slug} className="option">
@@ -483,13 +537,16 @@ export function InscriptionForm({
                     {/* Les noms seedés portent déjà la distance : la répéter en
                         dessous donnait « La Longue — 35 km » puis « 35 km ». */}
                     {libelleEpreuve(epreuve.nom, epreuve.distanceKm) !== epreuve.nom && (
-                      <span className="meta">{epreuve.distanceKm} km</span>
+                      <span className="meta">
+                        {interpoler(t.epreuve.distance, { valeur: epreuve.distanceKm })}
+                      </span>
                     )}
                   </label>
                 ))}
               </div>
               <p id={aideId('epreuve')} className="socle-champ-aide">
-                Une seule épreuve{OBLIGATOIRE}.
+                {t.epreuve.aide}
+                {obligatoire}.
               </p>
               {errorFor('epreuve') !== null && (
                 <p id={errorId('epreuve')} className="field-error" role="alert">
@@ -499,10 +556,10 @@ export function InscriptionForm({
             </fieldset>
 
             <fieldset className="fieldset">
-              <legend>Contact d’urgence</legend>
+              <legend>{t.urgence.legende}</legend>
               <div className="socle-champ">
                 <label className="socle-etiquette" htmlFor={fieldId('contactUrgenceNom')}>
-                  Nom du contact d’urgence{OBLIGATOIRE}
+                  {t.urgence.nom}{obligatoire}
                 </label>
                 <input
                   id={fieldId('contactUrgenceNom')}
@@ -519,7 +576,7 @@ export function InscriptionForm({
                   }
                 />
                 <p id={aideId('contactUrgenceNom')} className="socle-champ-aide">
-                  Personne joignée le jour de la course en cas de besoin.
+                  {t.urgence.aideNom}
                 </p>
                 {errorFor('contactUrgenceNom') !== null && (
                   <p id={errorId('contactUrgenceNom')} className="field-error">
@@ -529,13 +586,14 @@ export function InscriptionForm({
               </div>
               <div className="socle-champ">
                 <label className="socle-etiquette" htmlFor={fieldId('contactUrgenceTelephone')}>
-                  Téléphone du contact d’urgence{OBLIGATOIRE}
+                  {t.urgence.telephone}{obligatoire}
                 </label>
                 <input
                   id={fieldId('contactUrgenceTelephone')}
                   name="contactUrgenceTelephone"
                   type="tel"
                   inputMode="tel"
+                  dir={dirLatin}
                   required
                   value={values.contactUrgenceTelephone}
                   onChange={(event) => update('contactUrgenceTelephone', event.target.value)}
@@ -555,10 +613,10 @@ export function InscriptionForm({
             </fieldset>
 
             <fieldset className="fieldset">
-              <legend>T-shirt</legend>
+              <legend>{t.tshirt.legende}</legend>
               <div className="socle-champ">
                 <label className="socle-etiquette" htmlFor={fieldId('tailleTshirt')}>
-                  Taille de t-shirt{OBLIGATOIRE}
+                  {t.tshirt.taille}{obligatoire}
                 </label>
                 <select
                   id={fieldId('tailleTshirt')}
@@ -571,7 +629,7 @@ export function InscriptionForm({
                     errorFor('tailleTshirt') !== null ? errorId('tailleTshirt') : undefined
                   }
                 >
-                  <option value="">Choisir une taille</option>
+                  <option value="">{t.tshirt.choisir}</option>
                   {TSHIRT_SIZES.map((size: TshirtSize) => (
                     <option key={size} value={size}>
                       {size}
@@ -587,7 +645,7 @@ export function InscriptionForm({
             </fieldset>
 
             <fieldset className="fieldset">
-              <legend>Hébergement</legend>
+              <legend>{t.hebergement.legende}</legend>
               {/* Option contingentée : la case est désactivée quand il n'y a
                   plus de lits, jamais masquée — un coureur venu pour
                   l'hébergement doit comprendre pourquoi il ne le trouve pas. */}
@@ -621,35 +679,39 @@ export function InscriptionForm({
                   }
                 />
                 <span className="option-label">
-                  {`Je souhaite un hébergement (${hebergement.prixDa} DA)`}
+                  {interpoler(t.hebergement.souhait, { prix: hebergement.prixDa })}
                 </span>
               </label>
               <div id={aideId('hebergement')} className="socle-champ-aide hebergement-aide">
                 {hebergementFerme ? (
-                  <p className="hebergement-aide__texte">{MESSAGE_HEBERGEMENT_TIZI_OUZOU}</p>
+                  <p className="hebergement-aide__texte">{libelleRegle(champs, 'hebergement', 'tizi_ouzou')}</p>
                 ) : hebergement.complet ? (
                   <p className="hebergement-aide__texte">
-                    Hébergement complet : tous les lits sont pris. Tu peux t’inscrire sans.
+                    {t.hebergement.complet}
                   </p>
                 ) : (
                   <>
                     <p className="hebergement-aide__texte">
-                      Des habitants du village ouvrent leur maison aux coureurs qui viennent
-                      de loin. Tu passes la nuit chez l’un d’eux, la veille du trail.
+                      {t.hebergement.intro}
                     </p>
                     <ul className="hebergement-aide__liste">
-                      <li>Une nuit en hébergement collectif, chez l’habitant, au village</li>
-                      <li>Le dîner du soir</li>
-                      <li>Le petit déjeuner avant le départ</li>
+                      <li>{t.hebergement.nuit}</li>
+                      <li>{t.hebergement.diner}</li>
+                      <li>{t.hebergement.petitDejeuner}</li>
                     </ul>
                     <p className="hebergement-aide__texte">
-                      Réservé aux participants venant d’une autre wilaya que Tizi Ouzou.{' '}
+                      {t.hebergement.reserve}{' '}
                       <strong>
-                        {`Il reste ${hebergement.restantes} place${hebergement.restantes > 1 ? 's' : ''} sur ${hebergement.capacite}.`}
+                        {interpoler(
+                          hebergement.restantes > 1
+                            ? t.hebergement.restePlusieurs
+                            : t.hebergement.resteUne,
+                          { n: hebergement.restantes, capacite: hebergement.capacite },
+                        )}
                       </strong>
                     </p>
                     <p className="hebergement-aide__texte hebergement-aide__paiement">
-                      Le montant s’ajoute à ton versement : un seul paiement, une seule preuve.
+                      {t.hebergement.paiement}
                     </p>
                   </>
                 )}
@@ -665,43 +727,46 @@ export function InscriptionForm({
                 et le bouton ne doit pas obliger à redescendre tout en bas. */}
             <div className="dossier-envoi">
               <p className="dossier-envoi__suite">
-                {state.coureur
-                  ? 'Tes modifications sont enregistrées ; tu retrouves ensuite ton dossier là où il en est.'
-                  : 'Étape suivante : la décharge et le règlement à accepter.'}
+                {state.coureur ? t.envoi.suiteModification : t.envoi.suiteNouveau}
               </p>
               <button type="submit" className="btn-action" disabled={pending}>
                 {pending
-                  ? 'Envoi…'
+                  ? t.envoi.enCours
                   : state.coureur
-                    ? 'Enregistrer les modifications'
-                    : 'Valider et continuer'}
+                    ? t.envoi.enregistrer
+                    : t.envoi.valider}
               </button>
             </div>
           </form>
 
-          <aside className="dossier-recap" aria-label="Récapitulatif de ton inscription">
+          <aside className="dossier-recap" aria-label={t.recap.aria}>
             {complete && derived !== null ? (
               <div className="recap" role="status" aria-live="polite">
-                <p className="recap-titre">Récapitulatif avant envoi</p>
+                <p className="recap-titre">{t.recap.titre}</p>
                 <p>
                   <strong>
                     {values.prenom} {values.nom}
                   </strong>{' '}
-                  — {chosenEpreuve ? libelleEpreuve(chosenEpreuve.nom, chosenEpreuve.distanceKm) : values.epreuve}
+                  — {chosenEpreuve ? libelleRecap(chosenEpreuve) : values.epreuve}
                 </p>
                 <p>
-                  Catégorie le jour de la course : {AGE_CATEGORY_LABELS[derived.category]} ({derived.age}{' '}
-                  ans)
+                  {interpoler(t.recap.categorie, {
+                    categorie: t.categories[derived.category],
+                    age: derived.age,
+                  })}
                 </p>
                 <p>
-                  Contact d’urgence : {values.contactUrgenceNom} · {values.contactUrgenceTelephone}
+                  {interpoler(t.recap.urgence, {
+                    nom: values.contactUrgenceNom,
+                    telephone: values.contactUrgenceTelephone,
+                  })}
                 </p>
-                <p>Provenance : {libelleProvenance(values.wilaya, values.pays)}</p>
-                <p>T-shirt : {values.tailleTshirt}</p>
+                <p>{interpoler(t.recap.provenance, { provenance: provenance() })}</p>
+                <p>{interpoler(t.recap.tshirt, { taille: values.tailleTshirt })}</p>
               </div>
             ) : (
               <p className="dossier-recap-vide hint">
-                Le récapitulatif apparaît quand tous les champs obligatoires sont remplis.
+                {t.recap.vide}
               </p>
             )}
           </aside>
@@ -714,14 +779,18 @@ export function InscriptionForm({
               {reconnect && (
                 <>
                   {' '}
-                  <a className="btn-lien" href="/connexion">
-                    Se reconnecter
+                  <a className="btn-lien" href={cheminLocalise(langue, '/connexion')}>
+                    {t.reconnecter}
                   </a>
                 </>
               )}
             </p>
             <div className="auth-alt">
-              <AssistanceButton phone={assistancePhone} />
+              <AssistanceButton
+                phone={assistancePhone}
+                libelle={textes.assistance.libelle}
+                mention={textes.assistance.mention}
+              />
             </div>
           </div>
         )}
