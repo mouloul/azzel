@@ -1,5 +1,6 @@
 'use client';
 
+import { LANGUE_PAR_DEFAUT, cheminLocalise, type Langue } from '@azzel/shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
@@ -14,11 +15,11 @@ import { GuideInscription } from './guide-inscription';
 import type { Parcours } from './parcours';
 
 /** Destination renvoyée par /api/auth/verify — jamais une URL absolue. */
-function destinationApresConnexion(payload: unknown): string {
+function destinationApresConnexion(payload: unknown, langue: Langue): string {
   const brut = (payload as { redirectTo?: unknown } | null)?.redirectTo;
   return typeof brut === 'string' && brut.startsWith('/') && !brut.startsWith('//')
     ? brut
-    : COUREUR_HOME_PATH;
+    : cheminLocalise(langue, COUREUR_HOME_PATH);
 }
 
 interface ErrorPayload {
@@ -102,9 +103,12 @@ export function libellesParcours(parcours: Parcours): {
 export function ConnexionForm({
   assistancePhone,
   parcours = 'connexion',
+  langue = LANGUE_PAR_DEFAUT,
 }: {
   assistancePhone: string;
   parcours?: Parcours;
+  /** Langue de la page, transmise aux API (textes traduits en 13.4.2). */
+  langue?: Langue;
 }) {
   const libelles = libellesParcours(parcours);
   const router = useRouter();
@@ -136,7 +140,7 @@ export function ConnexionForm({
     setPending(true);
     setError(null);
     try {
-      const result = await postJson('/api/auth/code', { email: targetEmail });
+      const result = await postJson('/api/auth/code', { email: targetEmail, langue });
       if (!result.ok) {
         setError(toErrorPayload(result.payload));
         if (result.status === 429) {
@@ -170,14 +174,14 @@ export function ConnexionForm({
     setPending(true);
     setError(null);
     try {
-      const result = await postJson('/api/auth/verify', { email, code });
+      const result = await postJson('/api/auth/verify', { email, code, langue });
       if (!result.ok) {
         setError(toErrorPayload(result.payload));
         return;
       }
       // Chaque rôle a son espace : l'organisateur allait dans l'espace
       // coureur, où rien ne le renvoyait vers l'administration.
-      router.replace(destinationApresConnexion(result.payload));
+      router.replace(destinationApresConnexion(result.payload, langue));
     } catch {
       setError(NETWORK_ERROR);
     } finally {

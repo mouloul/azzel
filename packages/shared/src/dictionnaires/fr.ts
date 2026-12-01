@@ -583,6 +583,17 @@ export const fr = {
         'Pastilles : dossards des coureurs ayant activé le partage GPS. Pastilles estompées : dernière position connue il y a plus d’une heure.',
     },
   },
+  assistance: {
+    appelerEquipe: 'Appeler l’équipe',
+    mentionLangues: 'L’assistance répond en français, en arabe et en anglais.',
+    horsLigne: {
+      titreDocument: 'Azzel — hors-ligne',
+      titre: 'Ton e-dossard n’est pas encore dans la poche',
+      texte:
+        'Ouvre ta page e-dossard au moins une fois avec du réseau pour qu’elle s’enregistre sur cet appareil.',
+      reouvrir: 'Réouvre l’application dès que le réseau revient.',
+    },
+  },
   selecteur: {
     aria: 'Langue',
   },

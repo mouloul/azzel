@@ -1,5 +1,7 @@
+import { LANGUE_PAR_DEFAUT, cheminLocalise } from '@azzel/shared';
 import { NextResponse, type NextRequest } from 'next/server';
 
+import { langueDuCorps } from '@/lib/langue-requete';
 import { ROLE_COUREUR, SESSION_COOKIE_NAME } from '@/modules/iam/constants';
 import {
   DbUnavailableError,
@@ -8,6 +10,7 @@ import {
   toApiError as toIamApiError,
 } from '@/modules/iam/errors';
 import { requireRole } from '@/modules/iam/session';
+import { setAccountLocale } from '@/modules/iam/service';
 import type { SessionRecord } from '@/modules/iam/store';
 
 import {
@@ -105,10 +108,24 @@ export async function POST(request: NextRequest) {
   // Le dossier est déjà écrit à ce stade : une panne de lecture de la
   // checklist ne doit pas faire croire à un échec d'enregistrement. On replie
   // alors sur l'espace coureur, qui affiche lui-même l'état du dossier.
-  let prochaineEtape = '/espace-coureur';
+  // Une inscription soumise sous /ar écrit `locale='ar'` (la 13.5 y lira la
+  // langue des e-mails). Sans `langue` dans le corps, rien n'est réécrit. Un
+  // échec ici ne doit pas faire échouer une inscription déjà enregistrée.
+  const langue = langueDuCorps(body);
+  if (langue) {
+    try {
+      await setAccountLocale(authenticated.session, langue);
+    } catch (error) {
+      console.warn(
+        '[inscriptions] langue du compte non enregistrée :',
+        error instanceof Error ? error.message : error,
+      );
+    }
+  }
+  let prochaineEtape = cheminLocalise(langue ?? LANGUE_PAR_DEFAUT, '/espace-coureur');
   try {
     const etat = await getChecklistState(authenticated.session);
-    prochaineEtape = prochaineEtapeCoureur(etat?.pieces ?? []);
+    prochaineEtape = prochaineEtapeCoureur(etat?.pieces ?? [], langue ?? LANGUE_PAR_DEFAUT);
   } catch (error) {
     console.warn(
       '[inscriptions] étape suivante indéterminée après inscription :',

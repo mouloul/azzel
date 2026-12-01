@@ -1,5 +1,6 @@
 'use client';
 
+import { LANGUE_PAR_DEFAUT, cheminLocalise, type Langue } from '@azzel/shared';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent, type ReactNode } from 'react';
 
@@ -93,11 +94,14 @@ export function InscriptionForm({
   assistancePhone,
   hebergement,
   children,
+  langue = LANGUE_PAR_DEFAUT,
 }: {
   state: InscriptionState;
   assistancePhone: string;
   hebergement: HebergementState;
   children?: ReactNode;
+  /** Langue de la page : enregistrée sur le compte à l'envoi (13.4.1). */
+  langue?: Langue;
 }) {
   const router = useRouter();
   const edition = state.edition;
@@ -168,7 +172,7 @@ export function InscriptionForm({
       const response = await fetch('/api/inscriptions', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(values),
+        body: JSON.stringify({ ...values, langue }),
       });
       if (!response.ok) {
         if (response.status === 401) {
@@ -207,7 +211,7 @@ export function InscriptionForm({
       // Le serveur dit où aller : la première pièce non faite du dossier.
       // Chemin interne uniquement — une valeur inattendue ne doit pas servir
       // de redirection.
-      let suite = '/espace-coureur';
+      let suite = cheminLocalise(langue, '/espace-coureur');
       try {
         const charge = (await response.json()) as { prochaineEtape?: unknown };
         if (

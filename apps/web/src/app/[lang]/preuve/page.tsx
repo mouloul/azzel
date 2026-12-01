@@ -21,7 +21,7 @@ import { getComptesPaiement, getMontantDu } from '@/modules/inscriptions/service
 import { PreuveForm } from './preuve-form';
 import { TutoPaiement } from './tuto-paiement';
 import '../../dossier.css';
-import { metadonneesDePage, type PropsLangue } from '@/lib/alternates';
+import { metadonneesDePage, type PropsLangue, langueDePage } from '@/lib/alternates';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,10 +33,11 @@ export function generateMetadata({ params }: PropsLangue) {
   return metadonneesDePage(params, '/preuve', metadata);
 }
 
-export default async function PreuvePage() {
+export default async function PreuvePage({ params }: Partial<PropsLangue> = {}) {
+  const langue = await langueDePage(params);
   // Garde de RÔLE, pas seulement de session : un organisateur ou un
   // volontaire est renvoyé vers son espace au lieu de rester ici.
-  const result = await requireRolePage('coureur');
+  const result = await requireRolePage('coureur', langue);
   if (result.status === 'db-unavailable') {
     const { envelope } = toApiError(new DbUnavailableError());
     return (

@@ -29,7 +29,7 @@ import { CompteurPlaces } from '@/components/compteur-places';
 
 import { InscriptionForm } from './inscription-form';
 import '../../dossier.css';
-import { metadonneesDePage, type PropsLangue } from '@/lib/alternates';
+import { metadonneesDePage, type PropsLangue, langueDePage } from '@/lib/alternates';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,10 +41,11 @@ export function generateMetadata({ params }: PropsLangue) {
   return metadonneesDePage(params, '/inscription', metadata);
 }
 
-export default async function InscriptionPage() {
+export default async function InscriptionPage({ params }: Partial<PropsLangue> = {}) {
+  const langue = await langueDePage(params);
   // Garde de RÔLE, pas seulement de session : un organisateur ou un
   // volontaire est renvoyé vers son espace au lieu de rester ici.
-  const result = await requireRolePage('coureur');
+  const result = await requireRolePage('coureur', langue);
   if (result.status === 'db-unavailable') {
     const { envelope } = toApiError(new DbUnavailableError());
     return (
@@ -186,7 +187,12 @@ export default async function InscriptionPage() {
       : null;
 
   return (
-    <InscriptionForm state={state} assistancePhone={assistancePhone} hebergement={hebergement}>
+    <InscriptionForm
+      state={state}
+      assistancePhone={assistancePhone}
+      hebergement={hebergement}
+      langue={langue}
+    >
       <FilEtapes etapes={etapesInscription(state.coureur)} />
       <CompteurPlaces places={places} />
       {refuse ? (

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { dictionnaire } from '@azzel/shared';
 import { describe, expect, it } from 'vitest';
 
 // Story 4.1 — test comportemental du service worker coureur (pattern
@@ -428,5 +429,132 @@ describe('sw-coureur — statiques cache-first', () => {
     const seconde = await declencherFetch(ctx, requete(ORIGINE + '/_next/static/chunks/app.js'));
     expect(await seconde.reponse?.text()).toBe('console.log(1)');
     expect(appels).toBe(1);
+  });
+});
+
+// Story 13.4.1 — un service worker par langue (paramètre `lang` de son URL).
+describe('sw-coureur — langue (story 13.4.1)', () => {
+  const URL_SHELL_AR = '/ar/espace-coureur/e-dossard';
+  const CACHE_SHELL_AR = `az-coureur-ar-shell-${VERSION}`;
+  const CACHE_STATIQUES_AR = `az-coureur-ar-statiques-${VERSION}`;
+
+  const enLigneAr: FetchSw = async (entree) =>
+    reponseFactice(SHELL_HTML, {
+      url: ORIGINE + (typeof entree === 'string' ? entree : new URL(entree.url).pathname),
+    });
+
+  it('ar : précache le shell /ar/espace-coureur/e-dossard dans des caches propres à la langue', async () => {
+    const ctx = chargerServiceWorker(enLigneAr, '?lang=ar');
+    await declencherInstall(ctx);
+    expect(ctx.cachesParNom.get(CACHE_SHELL_AR)?.stock.has(URL_SHELL_AR)).toBe(true);
+    expect(ctx.cachesParNom.has(CACHE_SHELL)).toBe(false);
+    expect(
+      ctx.cachesParNom.get(CACHE_STATIQUES_AR)?.stock.has('/_next/static/chunks/app.js'),
+    ).toBe(true);
+  });
+
+  it('ar : intercepte /ar/espace-coureur*, jamais /espace-coureur ni /en/espace-coureur', async () => {
+    const ctx = chargerServiceWorker(enLigneAr, '?lang=ar');
+    expect(
+      (await declencherFetch(ctx, requete(ORIGINE + '/ar/espace-coureur', 'navigate'))).intercepte,
+    ).toBe(true);
+    expect(
+      (await declencherFetch(ctx, requete(ORIGINE + '/espace-coureur', 'navigate'))).intercepte,
+    ).toBe(false);
+    expect(
+      (await declencherFetch(ctx, requete(ORIGINE + '/en/espace-coureur', 'navigate')))
+        .intercepte,
+    ).toBe(false);
+  });
+
+  it('fr : ne gère pas /ar/espace-coureur', async () => {
+    const ctx = chargerServiceWorker(HORS_LIGNE);
+    expect(
+      (await declencherFetch(ctx, requete(ORIGINE + '/ar/espace-coureur', 'navigate'))).intercepte,
+    ).toBe(false);
+  });
+
+  it('ar hors-ligne : shell arabe servi depuis son cache', async () => {
+    const ctx = chargerServiceWorker(HORS_LIGNE, '?lang=ar');
+    const cache = new CacheFactice(HORS_LIGNE);
+    cache.stock.set(URL_SHELL_AR, reponseFactice(SHELL_HTML));
+    ctx.cachesParNom.set(CACHE_SHELL_AR, cache);
+    const { reponse } = await declencherFetch(
+      ctx,
+      requete(ORIGINE + URL_SHELL_AR, 'navigate'),
+    );
+    expect(await reponse?.text()).toBe(SHELL_HTML);
+  });
+
+  it.each([
+    ['ar', 'rtl', true],
+    ['en', 'ltr', true],
+    ['fr', 'ltr', true],
+    ['ar', 'rtl', false],
+    ['en', 'ltr', false],
+    ['fr', 'ltr', false],
+  ] as const)(
+    '%s hors-ligne sans rien (numéro : %s) : lang, dir et tous les textes du dictionnaire',
+    async (langue, dir, avecNumero) => {
+      const params = [
+        ...(avecNumero ? ['assistance=%2B213%20555%20010%20200'] : []),
+        ...(langue === 'fr' ? [] : [`lang=${langue}`]),
+      ];
+      const ctx = chargerServiceWorker(HORS_LIGNE, params.length ? `?${params.join('&')}` : '');
+      const prefixe = langue === 'fr' ? '' : `/${langue}`;
+      const { reponse } = await declencherFetch(
+        ctx,
+        requete(ORIGINE + `${prefixe}/espace-coureur/e-dossard`, 'navigate'),
+      );
+      const html = (await reponse?.text()) ?? '';
+      const { assistance } = dictionnaire(langue);
+      expect(html).toContain(`<html lang="${langue}" dir="${dir}">`);
+      expect(html).toContain(assistance.horsLigne.titre);
+      expect(html).toContain(assistance.horsLigne.titreDocument);
+      expect(html).toContain(assistance.horsLigne.texte);
+      if (avecNumero) {
+        expect(html).toContain(assistance.appelerEquipe);
+        expect(html).toContain('href="tel:+213555010200"');
+        expect(html).not.toContain(assistance.horsLigne.reouvrir);
+      } else {
+        expect(html).toContain(assistance.horsLigne.reouvrir);
+        expect(html).not.toContain('href="tel:');
+      }
+    },
+  );
+
+  it('langue inconnue : français', async () => {
+    const ctx = chargerServiceWorker(HORS_LIGNE, '?lang=xx');
+    const { reponse } = await declencherFetch(ctx, requete(ORIGINE + URL_SHELL, 'navigate'));
+    expect(await reponse?.text()).toContain('<html lang="fr" dir="ltr">');
+  });
+
+  it('activate ar : purge ses anciennes versions, jamais les caches fr ni en', async () => {
+    const ctx = chargerServiceWorker(HORS_LIGNE, '?lang=ar');
+    for (const nom of [
+      'az-coureur-ar-shell-v0',
+      CACHE_SHELL_AR,
+      CACHE_SHELL,
+      CACHE_STATIQUES,
+      'az-coureur-en-shell-v1',
+      'az-volontaires-shell-v1',
+    ]) {
+      ctx.cachesParNom.set(nom, new CacheFactice(HORS_LIGNE));
+    }
+    await declencherActivate(ctx);
+    expect(ctx.cachesParNom.has('az-coureur-ar-shell-v0')).toBe(false);
+    expect(ctx.cachesParNom.has(CACHE_SHELL_AR)).toBe(true);
+    expect(ctx.cachesParNom.has(CACHE_SHELL)).toBe(true);
+    expect(ctx.cachesParNom.has(CACHE_STATIQUES)).toBe(true);
+    expect(ctx.cachesParNom.has('az-coureur-en-shell-v1')).toBe(true);
+    expect(ctx.cachesParNom.has('az-volontaires-shell-v1')).toBe(true);
+  });
+
+  it('activate fr : ne purge pas les caches ar', async () => {
+    const ctx = chargerServiceWorker(HORS_LIGNE);
+    ctx.cachesParNom.set(CACHE_SHELL, new CacheFactice(HORS_LIGNE));
+    ctx.cachesParNom.set(CACHE_SHELL_AR, new CacheFactice(HORS_LIGNE));
+    await declencherActivate(ctx);
+    expect(ctx.cachesParNom.has(CACHE_SHELL_AR)).toBe(true);
   });
 });

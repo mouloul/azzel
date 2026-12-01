@@ -1,5 +1,6 @@
 'use client';
 
+import { LANGUE_PAR_DEFAUT, cheminLocalise, type Langue } from '@azzel/shared';
 import { useEffect } from 'react';
 
 // Story 4.1 — enregistrement du service worker e-dossard. Scope réduit à
@@ -11,16 +12,29 @@ import { useEffect } from 'react';
 // échec (navigateur sans SW, premier lancement hors-ligne) est silencieux —
 // la page serveur reste le plan A.
 
-export function PwaRegisterCoureur({ assistancePhone }: { assistancePhone: string }) {
+// Story 13.4.1 — un enregistrement PAR LANGUE : scope `/espace-coureur` (fr),
+// `/ar/espace-coureur`, `/en/espace-coureur`. Le SW connaît sa langue par le
+// paramètre `lang` de son URL (absent en français : URL inchangée).
+
+export function PwaRegisterCoureur({
+  assistancePhone,
+  langue = LANGUE_PAR_DEFAUT,
+}: {
+  assistancePhone: string;
+  langue?: Langue;
+}) {
   useEffect(() => {
     if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
       return;
     }
     const enregistrer = () => {
       navigator.serviceWorker
-        .register(`/sw-coureur.js?assistance=${encodeURIComponent(assistancePhone)}`, {
-          scope: '/espace-coureur',
-        })
+        .register(
+          `/sw-coureur.js?assistance=${encodeURIComponent(assistancePhone)}${
+            langue === LANGUE_PAR_DEFAUT ? '' : `&lang=${langue}`
+          }`,
+          { scope: cheminLocalise(langue, '/espace-coureur') },
+        )
         .catch(() => {
           // Réessaiera à la prochaine ouverture de la page.
         });
@@ -31,7 +45,7 @@ export function PwaRegisterCoureur({ assistancePhone }: { assistancePhone: strin
     }
     window.addEventListener('load', enregistrer, { once: true });
     return () => window.removeEventListener('load', enregistrer);
-  }, [assistancePhone]);
+  }, [assistancePhone, langue]);
 
   return null;
 }

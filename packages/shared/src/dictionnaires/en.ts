@@ -570,6 +570,17 @@ export const en: Dictionnaire = {
         'Markers: bibs of runners who turned on GPS sharing. Faded markers: last known position more than an hour ago.',
     },
   },
+  assistance: {
+    appelerEquipe: 'Call the team',
+    mentionLangues: 'Our assistance team answers in French, Arabic and English.',
+    horsLigne: {
+      titreDocument: 'Azzel — offline',
+      titre: 'Your e-bib isn’t on your phone yet',
+      texte:
+        'Open your e-bib page at least once with a connection so it saves to this device.',
+      reouvrir: 'Reopen the app as soon as the network is back.',
+    },
+  },
   selecteur: {
     aria: 'Language',
   },

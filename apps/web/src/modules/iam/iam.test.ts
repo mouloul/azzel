@@ -212,6 +212,7 @@ function createFakeStore(overrides: Partial<IamStore> = {}): IamStore {
     recordCodeRequestIp: async () => {},
     insertLoginCode: async () => {},
     verifyCodeAndStartSession: async () => ({ ok: false, reason: 'code_invalid' }),
+    setAccountLocale: async () => {},
     findSessionByTokenHash: async () => null,
     revokeSessionByTokenHash: async () => {},
     ...overrides,

@@ -22,7 +22,7 @@ import {
   etatPiece,
 } from './checklist-view';
 import '../../dossier.css';
-import { metadonneesDePage, type PropsLangue } from '@/lib/alternates';
+import { metadonneesDePage, type PropsLangue, langueDePage } from '@/lib/alternates';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,10 +34,11 @@ export function generateMetadata({ params }: PropsLangue) {
   return metadonneesDePage(params, '/espace-coureur', metadata);
 }
 
-export default async function EspaceCoureurPage() {
+export default async function EspaceCoureurPage({ params }: Partial<PropsLangue> = {}) {
+  const langue = await langueDePage(params);
   // Garde de RÔLE, pas seulement de session : un organisateur ou un
   // volontaire est renvoyé vers son espace au lieu de rester ici.
-  const result = await requireRolePage('coureur');
+  const result = await requireRolePage('coureur', langue);
   if (result.status === 'db-unavailable') {
     return (
       <section className="auth">

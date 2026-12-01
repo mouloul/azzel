@@ -32,13 +32,24 @@ const nextConfig: NextConfig = {
       },
       {
         // Story 4.1 — même ceinture documentaire pour le SW e-dossard : la
-        // frontière est /espace-coureur, jamais ailleurs.
+        // frontière est /espace-coureur, jamais ailleurs. Story 13.4.1 — un SW
+        // par langue (`?lang=ar|en`) : sa portée maximale suit son préfixe.
+        // Français (sans `lang`) : règle historique, en premier.
         source: '/sw-coureur.js',
+        missing: [{ type: 'query', key: 'lang' }],
         headers: [
           { key: 'Service-Worker-Allowed', value: '/espace-coureur' },
           { key: 'Cache-Control', value: 'no-cache' },
         ],
       },
+      ...(['ar', 'en'] as const).map((langue) => ({
+        source: '/sw-coureur.js',
+        has: [{ type: 'query' as const, key: 'lang', value: langue }],
+        headers: [
+          { key: 'Service-Worker-Allowed', value: `/${langue}/espace-coureur` },
+          { key: 'Cache-Control', value: 'no-cache' },
+        ],
+      })),
     ];
   },
 };

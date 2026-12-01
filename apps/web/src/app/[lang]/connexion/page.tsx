@@ -2,7 +2,7 @@ import { lireTelephoneAssistancePublic } from '@/lib/assistance-phone';
 
 import { ConnexionForm } from './connexion-form';
 import { lireParcours, type SearchParams } from './parcours';
-import { metadonneesDePage, type PropsLangue } from '@/lib/alternates';
+import { langueDePage, metadonneesDePage, type PropsLangue } from '@/lib/alternates';
 
 // Page de connexion UNIQUE, tous rôles (code par email, story 1.2) : le rôle
 // est lu sur le compte et décide de l'espace d'atterrissage. Rendue à la
@@ -15,15 +15,23 @@ export function generateMetadata({ params }: PropsLangue) {
 }
 
 export default async function ConnexionPage({
+  params,
   searchParams,
 }: {
+  params?: PropsLangue['params'];
   searchParams?: Promise<SearchParams>;
 } = {}) {
+  const langue = await langueDePage(params);
   const assistancePhone = await lireTelephoneAssistancePublic();
   const parcours = lireParcours(searchParams ? await searchParams : undefined);
   // `key` : passer d'un parcours à l'autre en navigation client repart de
   // l'étape email (ni étape code ni adresse conservées).
   return (
-    <ConnexionForm key={parcours} assistancePhone={assistancePhone} parcours={parcours} />
+    <ConnexionForm
+      key={parcours}
+      assistancePhone={assistancePhone}
+      parcours={parcours}
+      langue={langue}
+    />
   );
 }

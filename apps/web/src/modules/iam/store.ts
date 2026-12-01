@@ -1,3 +1,4 @@
+import { LANGUE_PAR_DEFAUT, type Langue } from '@azzel/shared';
 import type { Sql } from 'postgres';
 
 import { getDbClient } from '@/db/client';
@@ -60,7 +61,15 @@ export interface IamStore {
     tokenHash: string;
     sessionExpiresAt: Date;
     adminEmails: string[];
+    /** Langue de la page, posée UNIQUEMENT à la création du compte (défaut fr). */
+    langue?: Langue;
   }): Promise<VerifyOutcome>;
+  /** Écrit la langue d'un compte existant (inscription soumise dans une langue). */
+  setAccountLocale(input: {
+    accountId: string;
+    organisationId: string;
+    langue: Langue;
+  }): Promise<void>;
   findSessionByTokenHash(tokenHash: string): Promise<SessionRecord | null>;
   revokeSessionByTokenHash(tokenHash: string): Promise<void>;
 }
@@ -252,6 +261,7 @@ export function createIamStore(sql: Sql, options: CreateIamStoreOptions = {}): I
       tokenHash: string;
       sessionExpiresAt: Date;
       adminEmails: string[];
+      langue?: Langue;
     }): Promise<VerifyOutcome> {
       return withDb(async () => {
         // Multi-org : la PRÉ-SÉLECTION se fait hors GUC (exception documentée
@@ -313,8 +323,8 @@ export function createIamStore(sql: Sql, options: CreateIamStoreOptions = {}): I
           }
           await tx`UPDATE login_code SET consumed_at = now() WHERE id = ${code.id}`;
           const accountRows = await tx<{ id: string; role: AccountRole }[]>`
-            INSERT INTO account (organisation_id, email, last_login_at, activated_at)
-            VALUES (${code.organisation_id}, ${input.email}, now(), now())
+            INSERT INTO account (organisation_id, email, last_login_at, activated_at, locale)
+            VALUES (${code.organisation_id}, ${input.email}, now(), now(), ${input.langue ?? LANGUE_PAR_DEFAUT})
             ON CONFLICT (organisation_id, email)
             DO UPDATE SET last_login_at = now(),
                           activated_at = COALESCE(account.activated_at, now())
@@ -362,6 +372,21 @@ export function createIamStore(sql: Sql, options: CreateIamStoreOptions = {}): I
           };
         });
       });
+    },
+
+    async setAccountLocale(input: {
+      accountId: string;
+      organisationId: string;
+      langue: Langue;
+    }): Promise<void> {
+      await withDb(() =>
+        withOrg(sql, input.organisationId, async (tx) => {
+          await tx`
+            UPDATE account SET locale = ${input.langue}
+            WHERE id = ${input.accountId} AND organisation_id = ${input.organisationId}
+          `;
+        }),
+      );
     },
 
     async findSessionByTokenHash(tokenHash: string): Promise<SessionRecord | null> {
@@ -441,6 +466,7 @@ function createUnavailableStore(): IamStore {
     recordCodeRequestIp: unavailable,
     insertLoginCode: unavailable,
     verifyCodeAndStartSession: unavailable,
+    setAccountLocale: unavailable,
     findSessionByTokenHash: unavailable,
     revokeSessionByTokenHash: unavailable,
   };

@@ -13,7 +13,7 @@ import { obtenirEdossard, type EdossardState } from '@/modules/inscriptions/serv
 
 import '../../../dossier.css';
 import './e-dossard.css';
-import { metadonneesDePage, type PropsLangue } from '@/lib/alternates';
+import { metadonneesDePage, type PropsLangue, langueDePage } from '@/lib/alternates';
 
 // Story 4.1 — e-dossard QR hors-ligne (NFR-6) : la carte à présenter au
 // guichet. Le QR est généré CÔTÉ SERVEUR (lib qrcode, SVG haute définition,
@@ -36,8 +36,9 @@ export function generateMetadata({ params }: PropsLangue) {
 const QR_ENCRE = '#16281C'; // operationsTokens.texte
 const QR_BLANC = '#FFFFFF';
 
-export default async function EdossardPage() {
-  const guard = await requireRolePage('coureur');
+export default async function EdossardPage({ params }: Partial<PropsLangue> = {}) {
+  const langue = await langueDePage(params);
+  const guard = await requireRolePage('coureur', langue);
   if (guard.status === 'db-unavailable') {
     return (
       <section className="auth auth-wide dossier-section">

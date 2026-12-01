@@ -61,7 +61,8 @@ export type PropsLangue = { params: Promise<{ lang: string }> };
  * Langue d'une page sous `[lang]` d'après ses `params` (story 13.3.1). Un
  * segment inconnu (déjà rejeté en 404 par le layout) retombe sur le français.
  */
-export async function langueDePage(params: PropsLangue['params']): Promise<Langue> {
+export async function langueDePage(params?: PropsLangue['params']): Promise<Langue> {
+  if (!params) return LANGUE_PAR_DEFAUT;
   const { lang } = await params;
   return estLangue(lang) ? lang : LANGUE_PAR_DEFAUT;
 }

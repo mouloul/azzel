@@ -327,6 +327,58 @@ describe.skipIf(testUrls === null)('iam — intégration Postgres (base azzel_te
     expect(record?.role).toBe('organisateur');
   });
 
+  it('story 13.4.1 — locale : défaut fr, langue de la page à la création, jamais écrasée à la connexion', async () => {
+    const email = uniqueEmail();
+    const capture = await captureSendCode();
+    await requestLoginCode(email, { store, sendCode: capture.sendCode });
+    await verifyLoginCode(email, capture.getCode(), { store }, { langue: 'ar' });
+    const [cree] = await sql`SELECT locale FROM account WHERE email = ${email}`;
+    expect(cree?.locale).toBe('ar');
+
+    // Connexion ultérieure sous une autre langue : la locale existante reste.
+    await requestLoginCode(email, { store, sendCode: capture.sendCode });
+    await verifyLoginCode(email, capture.getCode(), { store }, { langue: 'en' });
+    const [apres] = await sql`SELECT locale FROM account WHERE email = ${email}`;
+    expect(apres?.locale).toBe('ar');
+
+    // Sans langue (client natif) : français.
+    const natif = uniqueEmail();
+    await requestLoginCode(natif, { store, sendCode: capture.sendCode });
+    await verifyLoginCode(natif, capture.getCode(), { store });
+    const [defaut] = await sql`SELECT locale FROM account WHERE email = ${natif}`;
+    expect(defaut?.locale).toBe('fr');
+  });
+
+  it('story 13.4.1 — compte créé sans langue (fr), connexion ultérieure sous ar : locale reste fr', async () => {
+    const email = uniqueEmail();
+    const capture = await captureSendCode();
+    await requestLoginCode(email, { store, sendCode: capture.sendCode });
+    await verifyLoginCode(email, capture.getCode(), { store });
+    await requestLoginCode(email, { store, sendCode: capture.sendCode });
+    await verifyLoginCode(email, capture.getCode(), { store }, { langue: 'ar' });
+    const [ligne] = await sql`SELECT locale FROM account WHERE email = ${email}`;
+    expect(ligne?.locale).toBe('fr');
+  });
+
+  it('story 13.4.1 — setAccountLocale écrit la langue (inscription sous ar) ; CHECK refuse une langue inconnue', async () => {
+    const email = uniqueEmail();
+    const capture = await captureSendCode();
+    await requestLoginCode(email, { store, sendCode: capture.sendCode });
+    const session = await verifyLoginCode(email, capture.getCode(), { store });
+    const record = await getSession(session.token, { store });
+    expect(record).not.toBeNull();
+    await store.setAccountLocale({
+      accountId: record!.accountId,
+      organisationId: record!.organisationId,
+      langue: 'ar',
+    });
+    const [ligne] = await sql`SELECT locale FROM account WHERE email = ${email}`;
+    expect(ligne?.locale).toBe('ar');
+    await expect(
+      sql`UPDATE account SET locale = 'xx' WHERE email = ${email}`,
+    ).rejects.toThrow();
+  });
+
   it('promotion idempotente : reconnexion sans adminEmails ne rétrograde pas', async () => {
     const email = uniqueEmail();
     const capture = await captureSendCode();

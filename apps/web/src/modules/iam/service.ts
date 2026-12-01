@@ -1,5 +1,7 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 
+import type { Langue } from '@azzel/shared';
+
 import {
   CODE_REQUEST_GLOBAL_WINDOW_MS,
   CODE_REQUEST_IP_WINDOW_MS,
@@ -73,6 +75,11 @@ export function hashClientIp(clientIp: string): string {
 export interface RequestContext {
   /** IP de l'appelant, extraite par la route. Absente → pas de quota par IP. */
   clientIp?: string | null;
+  /**
+   * Langue de la page de connexion (déjà validée). Transmise pour la 13.5 (code
+   * par e-mail dans la langue du coureur) : le message reste en français ici.
+   */
+  langue?: Langue;
 }
 
 export async function requestLoginCode(
@@ -117,10 +124,16 @@ export interface LoginSession {
   role: AccountRole;
 }
 
+export interface VerifyContext {
+  /** Langue de la page : posée sur le compte à sa création, jamais réécrite ensuite. */
+  langue?: Langue;
+}
+
 export async function verifyLoginCode(
   rawEmail: string,
   rawCode: string,
   deps: IamServiceDeps = {},
+  context: VerifyContext = {},
 ): Promise<LoginSession> {
   const store = deps.store ?? getIamStore();
   const email = normalizeEmail(rawEmail);
@@ -138,6 +151,7 @@ export async function verifyLoginCode(
     tokenHash: sha256Hex(token),
     sessionExpiresAt: new Date(Date.now() + SESSION_TTL_SEC * 1000),
     adminEmails: readAdminEmails(),
+    ...(context.langue ? { langue: context.langue } : {}),
   });
   if (!outcome.ok) {
     if (outcome.reason === 'code_exhausted') {
@@ -146,6 +160,20 @@ export async function verifyLoginCode(
     throw new InvalidCodeError();
   }
   return { token, email: outcome.email, role: outcome.role };
+}
+
+/** Enregistre la langue d'un compte (inscription soumise dans cette langue). */
+export async function setAccountLocale(
+  session: { accountId: string; organisationId: string },
+  langue: Langue,
+  deps: IamServiceDeps = {},
+): Promise<void> {
+  const store = deps.store ?? getIamStore();
+  await store.setAccountLocale({
+    accountId: session.accountId,
+    organisationId: session.organisationId,
+    langue,
+  });
 }
 
 export async function getSession(

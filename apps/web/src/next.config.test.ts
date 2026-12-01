@@ -26,4 +26,20 @@ describe('next.config — en-têtes des service workers', () => {
     expect(entetes.get('Service-Worker-Allowed')).toBe('/espace-coureur');
     expect(entetes.get('Cache-Control')).toBe('no-cache');
   });
+
+  it('story 13.4.1 — un SW coureur par langue : portée maximale suivant le préfixe', async () => {
+    const configuration = await nextConfig.headers?.();
+    const regles = (configuration ?? []).filter(({ source }) => source === '/sw-coureur.js');
+    const parLangue = new Map(
+      regles.map((regle) => [
+        regle.has?.find((condition) => condition.key === 'lang')?.value ?? 'fr',
+        regle.headers.find(({ key }) => key === 'Service-Worker-Allowed')?.value,
+      ]),
+    );
+    expect(parLangue.get('fr')).toBe('/espace-coureur');
+    expect(parLangue.get('ar')).toBe('/ar/espace-coureur');
+    expect(parLangue.get('en')).toBe('/en/espace-coureur');
+    // Le français (sans paramètre) ne se cumule jamais avec ar/en.
+    expect(regles.find((r) => r.missing)?.missing).toEqual([{ type: 'query', key: 'lang' }]);
+  });
 });

@@ -1,5 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
+import { LANGUE_PAR_DEFAUT } from '@azzel/shared';
+
+import { langueDuCorps } from '@/lib/langue-requete';
 import {
   ROLE_COUREUR,
   SESSION_COOKIE_NAME,
@@ -20,11 +23,13 @@ export async function POST(request: NextRequest) {
   let email: unknown = null;
   let code: unknown = null;
   let client: unknown = null;
+  let langue: ReturnType<typeof langueDuCorps>;
   try {
     const body: unknown = await request.json();
     email = (body as { email?: unknown } | null)?.email ?? null;
     code = (body as { code?: unknown } | null)?.code ?? null;
     client = (body as { client?: unknown } | null)?.client ?? null;
+    langue = langueDuCorps(body);
   } catch {
     email = null;
     code = null;
@@ -39,17 +44,24 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(apiError.envelope, { status: apiError.status });
   }
   try {
-    const session = await verifyLoginCode(email, code);
+    // Sans langue (clients natifs), l'appel reste celui d'avant la 13.4.
+    const session = langue
+      ? await verifyLoginCode(email, code, {}, { langue })
+      : await verifyLoginCode(email, code);
     const natif = client === 'native';
     // Web : un coureur atterrit sur la première étape non faite de son dossier
     // (/inscription → /acceptations → /preuve), calculée ici à partir de la
     // checklist — jamais côté client. Dossier complet ou illisible →
     // /espace-coureur. Les autres rôles vont dans leur espace. Le contrat natif
     // reste inchangé (espace du rôle).
+    // Un coureur sous /ar ou /en reste dans sa langue ; /admin et /volontaires ne
+    // sont jamais préfixés (surfaces françaises).
     const redirectTo =
       !natif && session.role === ROLE_COUREUR
-        ? await prochaineEtapeCoureurPourJeton(session.token)
-        : homePathForRole(session.role);
+        ? langue
+          ? await prochaineEtapeCoureurPourJeton(session.token, { langue })
+          : await prochaineEtapeCoureurPourJeton(session.token)
+        : homePathForRole(session.role, langue ?? LANGUE_PAR_DEFAUT);
     // no-store : la réponse transporte le token natif (une seule fois) —
     // aucun intermédiaire ne doit la cacher.
     const response = NextResponse.json(

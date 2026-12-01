@@ -406,3 +406,11 @@ Revue à 4 couches (Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance
 - source_spec: `_bmad-output/implementation-artifacts/spec-13-3-4-resultats-et-budget-ar.md`
   summary: Marge du chemin critique de /ar de 826 o seulement (306 374 / 307 200) ; prochain levier si besoin : ne pas charger Inter 600/700 sous /ar. Plage Plex Arabic sans U+0670–0671 ni U+0653–0655 (alif wasla, alif suscrit, madda/hamza combinants) : rendus par la police système si un contenu les utilise (13.7).
   evidence: revue 13.3.4 ; mesure du 2026-12-01.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-13-4-1-socle-coureur-locale-chemins-sw.md`
+  summary: Numéro d'assistance inséré sans échappement dans le `href="tel:…"` de la page hors ligne de `public/sw-coureur.js` (provient de l'URL du SW, même origine) — pré-existant.
+  evidence: revue 13.4.1 ; `public/sw-coureur.js:~287-290`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-13-4-1-socle-coureur-locale-chemins-sw.md`
+  summary: Comptes créés avant leur première connexion (volontaires invités, seed) gardent `locale='fr'` ; la connexion ne la change pas. À prendre en compte si la 13.5 envoie des e-mails à ces comptes.
+  evidence: revue 13.4.1 ; `modules/missions/store.ts:585`, `modules/seed/seed.ts:258`.
