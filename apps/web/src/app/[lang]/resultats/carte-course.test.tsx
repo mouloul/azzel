@@ -1,20 +1,21 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { renderToReadableStream } from 'react-dom/server';
+import { renderToReadableStream, renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import {
   CarteCourse,
-  LIBELLE_SANS_POSITION,
-  LIBELLE_TUILES_ECHEC,
+  LignePosition,
   interpreterPayloadPositions,
   interpreterPayloadTraces,
   libelleLignePosition,
   libellePastille,
 } from './carte-course';
 
-import type { PositionPublique } from '@azzel/shared';
+import { dictionnaire, type PositionPublique } from '@azzel/shared';
+
+import { fragmentsFrancaisPresents } from '@/test/textes-interface';
 
 // Story 7.3 — tests du composant carte : PURES (interprétation des payloads,
 // libellés de pastille — calque resultats-live.test.tsx) + rendu SSR de la
@@ -42,8 +43,11 @@ const POSITION_ESTOMPEE: PositionPublique = {
   estompée: true,
 };
 
+const LIBELLES_FR = dictionnaire('fr').resultats.carte;
+const LIBELLES_AR = dictionnaire('ar').resultats.carte;
+
 async function rendu(): Promise<string> {
-  const flux = await renderToReadableStream(<CarteCourse />);
+  const flux = await renderToReadableStream(<CarteCourse langue="fr" libelles={LIBELLES_FR} />);
   return await new Response(flux).text();
 }
 
@@ -177,9 +181,9 @@ describe('libelleLignePosition — liste texte accessible (revue 7.3, pure)', ()
   });
 });
 
-describe('LIBELLE_TUILES_ECHEC — message de secours tuiles (revue 7.3)', () => {
+describe('libellés de la carte — message de secours tuiles (revue 7.3)', () => {
   it('sobre, oriente vers la liste texte, jamais alarmiste', () => {
-    expect(LIBELLE_TUILES_ECHEC).toBe(
+    expect(LIBELLES_FR.tuilesEchec).toBe(
       'Les fonds de carte ne se chargent pas — les positions restent lisibles ci-dessous.',
     );
   });
@@ -220,8 +224,50 @@ describe('CarteCourse — section fermée par défaut (SSR, pare-chemin-critique
   });
 
   it('état vide doux : le libellé « les résultats racontent la course » existe (verbatim spec)', () => {
-    expect(LIBELLE_SANS_POSITION).toBe(
+    expect(LIBELLES_FR.sansPosition).toBe(
       'Aucune position partagée — les résultats racontent la course',
+    );
+  });
+});
+
+describe('CarteCourse et pastilles — arabe (13.3.4)', () => {
+  it('section fermée sous /ar : aucun texte français, chiffres occidentaux', async () => {
+    const flux = await renderToReadableStream(<CarteCourse langue="ar" libelles={LIBELLES_AR} />);
+    const html = await new Response(flux).text();
+    expect(html).toContain('خريطة السباق');
+    expect(html).toContain('عرض الخريطة');
+    expect(fragmentsFrancaisPresents(html, dictionnaire('fr').resultats.carte)).toEqual([]);
+  });
+
+  it('pastille et ligne de liste : âge et « dernière position connue » en arabe, dossard en chiffres 0-9', () => {
+    expect(libellePastille(POSITION_RECENTE, MAINTENANT, 'ar')).toBe('201 — La Grande Boucle — 35 km');
+    expect(libellePastille(POSITION_ESTOMPEE, MAINTENANT, 'ar')).toBe('آخر موضع معروف منذ 1 سا');
+    expect(libelleLignePosition(POSITION_RECENTE, MAINTENANT, 'ar')).toBe(
+      '201 — La Grande Boucle — 35 km — منذ 19 د',
+    );
+    expect(libelleLignePosition(POSITION_ESTOMPEE, MAINTENANT, 'ar')).toBe(
+      '202 — La Grande Boucle — 35 km — آخر موضع معروف منذ 1 سا',
+    );
+    expect(libelleLignePosition(POSITION_ESTOMPEE, MAINTENANT, 'ar')).not.toMatch(/[\u0660-\u0669]|il y a/);
+  });
+
+  it('ligne de position : dossard et épreuve isolés (bdi) en arabe, chaîne historique en français', () => {
+    const ar = renderToStaticMarkup(
+      <LignePosition position={POSITION_ESTOMPEE} maintenant={MAINTENANT} langue="ar" />,
+    );
+    expect(ar).toBe(
+      '<bdi dir="ltr">202</bdi> — <bdi>La Grande Boucle — 35 km</bdi> — آخر موضع معروف منذ 1 سا',
+    );
+    const fr = renderToStaticMarkup(
+      <LignePosition position={POSITION_RECENTE} maintenant={MAINTENANT} langue="fr" />,
+    );
+    expect(fr).toBe(libelleLignePosition(POSITION_RECENTE, MAINTENANT));
+    expect(fr).not.toContain('<bdi');
+  });
+
+  it('langue omise : sortie française identique', () => {
+    expect(libelleLignePosition(POSITION_RECENTE, MAINTENANT)).toBe(
+      libelleLignePosition(POSITION_RECENTE, MAINTENANT, 'fr'),
     );
   });
 });

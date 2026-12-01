@@ -2,12 +2,17 @@
 
 import {
   CATEGORIES_AGE_CLASSEMENT,
-  LIBELLES_CATEGORIE_AGE_CLASSEMENT,
-  formatLocalHeure,
   formaterDureeCourse,
+  heureLocaleCourse,
+  interpoler,
+  libelleCategorieAge,
   libelleEtatVide,
+  libelleEtatVideAttente,
+  libellesCourse,
   prochaineHeureDepart,
   type CategorieAgeClassement,
+  type Dictionnaire,
+  type Langue,
   type LigneClassement,
   type ResultatsPublic,
 } from '@azzel/shared';
@@ -40,18 +45,31 @@ const HORLOGE_MS = 10_000;
 const TIMEOUT_FETCH_MS = 8_000;
 /** Heure locale avant le montage client (calque boards course-live). */
 const HEURE_ATTENTE = '--:--';
-/** État vide pré-montage : l'heure locale n'est calculée qu'après montage. */
-const ETAT_VIDE_ATTENTE = `Pas encore de partants — départ à ${HEURE_ATTENTE}`;
+
+/** Libellés du direct, reçus en props (extrait du dictionnaire de la page). */
+export type LibellesResultats = Dictionnaire['resultats']['live'];
 
 /** Valeur « sans filtre » des deux selects (épreuve, catégorie). */
 const FILTRE_TOUTES = 'toutes';
 
 /** Statuts du contrat 7.1 en toutes lettres (registre vitrine, vouvoiement). */
-function libelleStatut(statut: 'arrivé' | 'en-course' | 'abandonné'): string {
+function libelleStatut(
+  statut: 'arrivé' | 'en-course' | 'abandonné',
+  statuts: LibellesResultats['statuts'],
+): string {
   if (statut === 'arrivé') {
-    return 'Arrivé';
+    return statuts.arrive;
   }
-  return statut === 'en-course' ? 'En course' : 'Abandonné';
+  return statut === 'en-course' ? statuts.enCourse : statuts.abandonne;
+}
+
+/**
+ * `dir="ltr"` sur un nombre (rang, dossard, temps) hors français : en arabe, un
+ * nombre entouré de lettres RTL se réordonne. Le français n'en pose pas (sortie
+ * HTML historique inchangée).
+ */
+function dirNombre(langue: Langue): 'ltr' | undefined {
+  return langue === 'fr' ? undefined : 'ltr';
 }
 
 /** Nom court d'une épreuve (avant le tiret cadratin) : options compactes. */
@@ -67,8 +85,14 @@ export function chiffresDossard(saisie: string): string {
 }
 
 /** Rang de podium servi, en toutes lettres (ex æquo servi : deux « 1ᵉʳ »). */
-function libellerRangPodium(rang: number): string {
-  return rang === 1 ? '1ᵉʳ' : `${rang}ᵉ`;
+function libellerRangPodium(rang: number, podium: LibellesResultats['podium']): string {
+  if (rang === 1) {
+    return podium.premier;
+  }
+  if (rang === 2) {
+    return podium.deuxieme;
+  }
+  return rang === 3 ? podium.troisieme : interpoler(podium.autre, { n: rang });
 }
 
 /** État UI du rafraîchisseur : dernier état reçu + drapeau d'échec réseau. */
@@ -155,44 +179,54 @@ function TableauClassement({
   lignes,
   idTitre,
   epreuveNom,
+  langue,
+  libelles,
 }: {
   lignes: readonly LigneClassement[];
   idTitre: string;
   epreuveNom: string;
+  langue: Langue;
+  libelles: LibellesResultats;
 }): ReactNode {
+  const dir = dirNombre(langue);
+  const { tableau } = libelles;
   return (
     <div
       className="resultats-defile"
       role="region"
       tabIndex={0}
-      aria-label={`Classement de ${nomCourtEpreuve(epreuveNom)}`}
+      aria-label={interpoler(tableau.aria, { epreuve: nomCourtEpreuve(epreuveNom) })}
     >
       <table className="socle-table resultats-table" aria-labelledby={idTitre}>
         <thead>
           <tr>
             <th className="resultats-mono" scope="col">
-              Rang
+              {tableau.rang}
             </th>
-            <th scope="col">Dossard</th>
+            <th scope="col">{tableau.dossard}</th>
             <th className="resultats-mono" scope="col">
-              Temps
+              {tableau.temps}
             </th>
-            <th scope="col">Catégorie</th>
-            <th scope="col">Statut</th>
+            <th scope="col">{tableau.categorie}</th>
+            <th scope="col">{tableau.statut}</th>
           </tr>
         </thead>
         <tbody>
           {lignes.map((ligne) => (
             <tr key={ligne.dossard}>
-              <td className="resultats-mono">{ligne.rang ?? '—'}</td>
+              <td className="resultats-mono" dir={dir}>
+                {ligne.rang ?? '—'}
+              </td>
               <td>
-                <span className="resultats-dossard">{ligne.dossard}</span>
+                <span className="resultats-dossard" dir={dir}>
+                  {ligne.dossard}
+                </span>
               </td>
-              <td className="resultats-mono">
-                {ligne.tempsMs !== null ? formaterDureeCourse(ligne.tempsMs) : '—'}
+              <td className="resultats-mono" dir={dir}>
+                {ligne.tempsMs !== null ? formaterDureeCourse(ligne.tempsMs, langue) : '—'}
               </td>
-              <td>{LIBELLES_CATEGORIE_AGE_CLASSEMENT[ligne.categorieAge]}</td>
-              <td className="resultats-statut">{libelleStatut(ligne.statut)}</td>
+              <td>{libelleCategorieAge(ligne.categorieAge, langue)}</td>
+              <td className="resultats-statut">{libelleStatut(ligne.statut, libelles.statuts)}</td>
             </tr>
           ))}
         </tbody>
@@ -206,7 +240,16 @@ function TableauClassement({
  * triées par rang, ex æquo inclus). Pure lecture du contrat — AUCUN rang,
  * temps ni ordre n'est recalculé côté vue.
  */
-function Podium({ lignes }: { lignes: readonly LigneClassement[] }): ReactNode {
+function Podium({
+  lignes,
+  langue,
+  libelles,
+}: {
+  lignes: readonly LigneClassement[];
+  langue: Langue;
+  libelles: LibellesResultats;
+}): ReactNode {
+  const dir = dirNombre(langue);
   const premiers = lignes
     .filter((ligne) => ligne.rang !== null && ligne.statut === 'arrivé')
     .slice(0, 3);
@@ -214,14 +257,18 @@ function Podium({ lignes }: { lignes: readonly LigneClassement[] }): ReactNode {
     return null;
   }
   return (
-    <ol className="resultats-podium" aria-label="Premiers arrivés">
+    <ol className="resultats-podium" aria-label={libelles.podium.aria}>
       {premiers.map((ligne) => (
         <li className="resultats-podium-carte" key={ligne.dossard}>
-          <p className="resultats-podium-rang">{libellerRangPodium(ligne.rang ?? 0)}</p>
+          <p className="resultats-podium-rang">
+            {libellerRangPodium(ligne.rang ?? 0, libelles.podium)}
+          </p>
           <p className="resultats-podium-infos">
-            <span className="resultats-dossard">{ligne.dossard}</span>
-            <span className="resultats-mono resultats-podium-temps">
-              {ligne.tempsMs !== null ? formaterDureeCourse(ligne.tempsMs) : '—'}
+            <span className="resultats-dossard" dir={dir}>
+              {ligne.dossard}
+            </span>
+            <span className="resultats-mono resultats-podium-temps" dir={dir}>
+              {ligne.tempsMs !== null ? formaterDureeCourse(ligne.tempsMs, langue) : '—'}
             </span>
           </p>
         </li>
@@ -247,6 +294,8 @@ function BarreRecherche({
   categoriesPresentes,
   onReinitialiser,
   avecReinitialisation,
+  langue,
+  libelles,
 }: {
   saisieDossard: string;
   onSaisieDossard: (valeur: string) => void;
@@ -258,7 +307,10 @@ function BarreRecherche({
   categoriesPresentes: readonly CategorieAgeClassement[];
   onReinitialiser: () => void;
   avecReinitialisation: boolean;
+  langue: Langue;
+  libelles: LibellesResultats;
 }): ReactNode {
+  const { recherche } = libelles;
   return (
     <form
       className="resultats-recherche"
@@ -266,11 +318,11 @@ function BarreRecherche({
       onSubmit={(evenement) => evenement.preventDefault()}
     >
       <fieldset className="resultats-recherche-cadre">
-        <legend className="resultats-recherche-legende">Retrouver un coureur</legend>
+        <legend className="resultats-recherche-legende">{recherche.legende}</legend>
         <div className="resultats-recherche-champs">
           <div className="socle-champ resultats-recherche-dossard">
             <label className="socle-etiquette" htmlFor="resultats-recherche-dossard">
-              Dossard
+              {recherche.dossard}
             </label>
             <input
               id="resultats-recherche-dossard"
@@ -278,14 +330,14 @@ function BarreRecherche({
               type="search"
               inputMode="numeric"
               autoComplete="off"
-              placeholder="ex. 204"
+              placeholder={recherche.exemple}
               value={saisieDossard}
               onChange={(evenement) => onSaisieDossard(chiffresDossard(evenement.target.value))}
             />
           </div>
           <div className="socle-champ">
             <label className="socle-etiquette" htmlFor="resultats-filtre-epreuve">
-              Épreuve
+              {recherche.epreuve}
             </label>
             <select
               id="resultats-filtre-epreuve"
@@ -293,7 +345,7 @@ function BarreRecherche({
               value={slugEffectif}
               onChange={(evenement) => onEpreuve(evenement.target.value)}
             >
-              <option value={FILTRE_TOUTES}>Toutes</option>
+              <option value={FILTRE_TOUTES}>{recherche.toutes}</option>
               {epreuves.map((epreuve) => (
                 <option key={epreuve.epreuveSlug} value={epreuve.epreuveSlug}>
                   {nomCourtEpreuve(epreuve.epreuveNom)}
@@ -303,7 +355,7 @@ function BarreRecherche({
           </div>
           <div className="socle-champ">
             <label className="socle-etiquette" htmlFor="resultats-filtre-categorie">
-              Catégorie
+              {recherche.categorie}
             </label>
             <select
               id="resultats-filtre-categorie"
@@ -311,10 +363,10 @@ function BarreRecherche({
               value={categorieEffective}
               onChange={(evenement) => onCategorie(evenement.target.value)}
             >
-              <option value={FILTRE_TOUTES}>Toutes</option>
+              <option value={FILTRE_TOUTES}>{recherche.toutes}</option>
               {categoriesPresentes.map((categorie) => (
                 <option key={categorie} value={categorie}>
-                  {LIBELLES_CATEGORIE_AGE_CLASSEMENT[categorie]}
+                  {libelleCategorieAge(categorie, langue)}
                 </option>
               ))}
             </select>
@@ -325,7 +377,7 @@ function BarreRecherche({
               className="socle-action socle-action--contour resultats-recherche-effacer"
               onClick={onReinitialiser}
             >
-              Effacer les filtres
+              {recherche.effacer}
             </button>
           ) : null}
         </div>
@@ -352,6 +404,8 @@ export function VueResultats({
   enEchec,
   maintenant,
   filtresInitial,
+  langue,
+  libelles,
 }: {
   resultats: ResultatsPublic | null;
   enEchec: boolean;
@@ -359,7 +413,10 @@ export function VueResultats({
   maintenant: Date | null;
   /** Semer l'état initial des filtres (tests) — sans effet après le montage. */
   filtresInitial?: FiltresInitial;
+  langue: Langue;
+  libelles: LibellesResultats;
 }) {
+  const dir = dirNombre(langue);
   // Recherche + filtres (story 9.5) : l'état vit côté client, indépendant du
   // polling — un rafraîchissement ne vide jamais la recherche en cours.
   // Revue 9 (M4) : champ contrôlé — l'état ne retient que les chiffres, une
@@ -383,15 +440,15 @@ export function VueResultats({
         <div className="resultats-entete">
           <p className="resultats-temoin">
             <span className="resultats-temoin-point" aria-hidden="true" />
-            Résultats en direct
+            {libelles.temoin}
           </p>
           <p className="resultats-fraicheur">
             <span aria-hidden="true" suppressHydrationWarning>
-              synchronisation…
+              {libelles.synchronisation}
             </span>
             {enEchec ? (
               <span className="resultats-reconnexion" role="status">
-                {' · reconnexion…'}
+                {` · ${libelles.reconnexion}`}
               </span>
             ) : null}
           </p>
@@ -422,10 +479,10 @@ export function VueResultats({
   const prochaineDepart = prochaineHeureDepart(classements.epreuves, maintenant ?? undefined);
   const libelleVide =
     prochaineDepart === null
-      ? libelleEtatVide(null)
+      ? libelleEtatVide(null, undefined, langue)
       : maintenant === null
-        ? ETAT_VIDE_ATTENTE
-        : libelleEtatVide(prochaineDepart);
+        ? libelleEtatVideAttente(langue)
+        : libelleEtatVide(prochaineDepart, undefined, langue);
 
   // Filtres effectifs : une valeur devenue étrangère aux données (épreuve
   // disparue au polling suivant) retombe sur « toutes » — jamais un select
@@ -490,18 +547,18 @@ export function VueResultats({
       <div className="resultats-entete">
         <p className="resultats-temoin">
           <span className="resultats-temoin-point" aria-hidden="true" />
-          Résultats en direct
+          {libelles.temoin}
         </p>
         <p className="resultats-fraicheur">
           {/* a11y + NFR : l'âge chiffré est aria-hidden et se met à jour en
               silence ; la zone role="status" n'existe que pour la TRANSITION
               réseau (calque course-live). */}
           <span className="resultats-fraicheur-age" aria-hidden="true" suppressHydrationWarning>
-            {libellerFraicheurCourse(classements.fraicheur, horloge)}
+            {libellerFraicheurCourse(classements.fraicheur, horloge, langue)}
           </span>
           {enEchec ? (
             <span className="resultats-reconnexion" role="status">
-              {' · reconnexion…'}
+              {` · ${libelles.reconnexion}`}
             </span>
           ) : null}
         </p>
@@ -530,6 +587,8 @@ export function VueResultats({
             setCategorieFiltre(FILTRE_TOUTES);
           }}
           avecReinitialisation={filtreActif}
+          langue={langue}
+          libelles={libelles}
         />
       ) : null}
 
@@ -541,19 +600,21 @@ export function VueResultats({
         <section className="socle-carte resultats-derniers" aria-labelledby="titre-derniers-arrives">
           <header className="socle-entete">
             <h2 className="socle-entete-titre" id="titre-derniers-arrives">
-              Derniers arrivés
+              {libelles.derniers.titre}
             </h2>
           </header>
           {derniersFiltres.length === 0 ? (
-            <p className="resultats-derniers-vide">Aucune arrivée pour le moment.</p>
+            <p className="resultats-derniers-vide">{libelles.derniers.aucun}</p>
           ) : (
             <ul className="resultats-derniers-liste">
               {derniersFiltres.map((arrive) => (
                 <li className="resultats-arrive" key={`${arrive.epreuveSlug}-${arrive.dossard}`}>
-                  <span className="resultats-dossard">{arrive.dossard}</span>
+                  <span className="resultats-dossard" dir={dir}>
+                    {arrive.dossard}
+                  </span>
                   <span className="resultats-arrive-epreuve">{arrive.epreuveNom}</span>
-                  <span className="resultats-arrive-temps">
-                    {arrive.tempsMs !== null ? formaterDureeCourse(arrive.tempsMs) : '—'}
+                  <span className="resultats-arrive-temps" dir={dir}>
+                    {arrive.tempsMs !== null ? formaterDureeCourse(arrive.tempsMs, langue) : '—'}
                   </span>
                 </li>
               ))}
@@ -565,9 +626,9 @@ export function VueResultats({
       <div className="resultats-epreuves">
         {/* Le libellé réglementaire en toutes lettres fait partie du contrat
             servi (jamais « officiel », jamais « temps réel »). */}
-        <h2 className="resultats-libelle">{classements.libelle}</h2>
+        <h2 className="resultats-libelle">{libelles.classementProvisoire}</h2>
         {filtreActif && epreuvesARendre.length === 0 ? (
-          <p className="resultats-aucun">Aucun dossard ne correspond à cette recherche.</p>
+          <p className="resultats-aucun">{libelles.aucunDossard}</p>
         ) : (
           epreuvesARendre.map(({ epreuve, lignes }) => (
             <section
@@ -583,33 +644,40 @@ export function VueResultats({
                   {epreuve.epreuveNom}
                 </h3>
                 <p className="resultats-epreuve-meta">
-                  {epreuve.distanceKm} km
+                  {epreuve.distanceKm} {libelles.epreuve.km}
                   {epreuve.heureDepart !== null
-                    ? ` — départ à ${
-                        maintenant === null ? HEURE_ATTENTE : formatLocalHeure(epreuve.heureDepart)
-                      }`
+                    ? ` — ${interpoler(libelles.epreuve.depart, {
+                        heure:
+                          maintenant === null
+                            ? HEURE_ATTENTE
+                            : heureLocaleCourse(epreuve.heureDepart, langue),
+                      })}`
                     : ''}
                 </p>
               </header>
               {/* Podium : lecture pure des premiers SERVIS. Masqué dès qu'un
                   filtre est actif — un « podium » dérivé du filtre serait un
                   classement recalculé côté vue (interdit, AD-7). */}
-              {!filtreActif ? <Podium lignes={lignes} /> : null}
+              {!filtreActif ? <Podium lignes={lignes} langue={langue} libelles={libelles} /> : null}
               {!filtreActif && !epreuve.configure ? (
-                <p className="resultats-epreuve-vide">
-                  Heure de départ non configurée — pas de classement pour cette épreuve.
-                </p>
+                <p className="resultats-epreuve-vide">{libelles.epreuve.nonConfiguree}</p>
               ) : !filtreActif && epreuve.lignes.length === 0 ? (
-                <p className="resultats-epreuve-vide">Pas encore de partants.</p>
+                <p className="resultats-epreuve-vide">{libelles.epreuve.aucunPartant}</p>
               ) : (
                 <TableauClassement
                   lignes={lignes}
                   idTitre={`resultats-epreuve-${epreuve.epreuveSlug}`}
                   epreuveNom={epreuve.epreuveNom}
+                  langue={langue}
+                  libelles={libelles}
                 />
               )}
               {epreuve.abandons.length > 0 ? (
-                <p className="resultats-abandons">Abandons : {epreuve.abandons.join(', ')}</p>
+                <p className="resultats-abandons">
+                  {interpoler(libelles.epreuve.abandons, {
+                    liste: epreuve.abandons.join(libellesCourse(langue).separateurListe),
+                  })}
+                </p>
               ) : null}
             </section>
           ))
@@ -619,7 +687,15 @@ export function VueResultats({
   );
 }
 
-export function ResultatsLive({ initial }: { initial: ResultatsPublic | null }) {
+export function ResultatsLive({
+  initial,
+  langue,
+  libelles,
+}: {
+  initial: ResultatsPublic | null;
+  langue: Langue;
+  libelles: LibellesResultats;
+}) {
   const [etat, setEtat] = useState<EtatPolling>({ resultats: initial, enEchec: false });
   // Horloge de rendu : null côté serveur, posée au montage — aucun libellé
   // calculé avec l'heure du serveur ne peut mentir à l'hydratation.
@@ -691,6 +767,12 @@ export function ResultatsLive({ initial }: { initial: ResultatsPublic | null }) 
   }, [rafraichir, initial]);
 
   return (
-    <VueResultats resultats={etat.resultats} enEchec={etat.enEchec} maintenant={maintenant} />
+    <VueResultats
+      resultats={etat.resultats}
+      enEchec={etat.enEchec}
+      maintenant={maintenant}
+      langue={langue}
+      libelles={libelles}
+    />
   );
 }

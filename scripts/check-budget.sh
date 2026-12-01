@@ -219,11 +219,21 @@ if grep -q 'ibm-plex-sans-arabic' "${WORK}/home.html" "${WORK}/reel.txt" "${WORK
   POLICE_ARABE_OK=0
 fi
 
-# `/ar` : mesurée avec les mêmes seuils que `/`. Si AZZEL_LANGUES_ACTIVES liste
-# « ar », la page DOIT répondre 200 (sinon la régression serait invisible en
-# CI) ; la mesure n'est sautée que lorsque « ar » n'est pas listée.
+# `/ar` : mesurée avec les mêmes seuils que `/`, de façon BLOQUANTE (story
+# 13.3.4, qui clôt le mode non bloquant de la 13.2). Si AZZEL_LANGUES_ACTIVES
+# liste « ar », la page DOIT répondre 200 (sinon la régression serait invisible
+# en CI) ; la mesure n'est sautée que lorsque « ar » n'est pas listée.
+#
+# Mesures de la 13.3.4 (contenu arabe en place), chemin critique / poids réel :
+#   avant élagage de Plex Arabic : 331 972 / 397 879 octets (seuils dépassés) ;
+#   après élagage (lettres arabes de base, voyelles brèves, ponctuation arabe ;
+#   voir scripts/sous-ensemble-polices.sh), mesure du 2026-12-01 :
+#   306 374 / 347 612 octets, donc sous 300 Kio (307 200) et 350 Kio (358 400) :
+#   aucun seuil propre à /ar n'est nécessaire. Marge du chemin critique : 826
+#   octets (307 200 − 306 374) ; ne pas élargir la plage de la police arabe.
+#   Barlow Condensed n'est jamais chargée sous /ar (vérifié plus bas) et seule
+#   Inter 400 est préchargée.
 AR_OK=1
-AR_SEUILS_OK=1
 AR_ATTENDUE=0
 case ",${AZZEL_LANGUES_ACTIVES:-}," in
   *,ar,*) AR_ATTENDUE=1 ;;
@@ -275,14 +285,9 @@ PY
   echo "---------------------------------------------"
   printf 'Chemin critique /ar : %s octets (%s Kio) — seuil %s Kio\n' \
     "$AR_TOTAL" "$((AR_TOTAL / 1024))" "300"
-  # Seuils de /ar NON BLOQUANTS jusqu'à la story 13.3 (décision PO du
-  # 2026-12-01) : tant que le contenu de /ar reste en français, la page charge
-  # la police arabe ET les graisses latines, la mesure n'est pas représentative.
-  # Les seuils de /ar seront refixés sur le contenu traduit. Les contrôles de
-  # présence (/ar servie) et de polices restent bloquants.
   if [ "$AR_TOTAL" -gt "$LIMIT_BYTES" ]; then
-    echo "AVERTISSEMENT (non bloquant jusqu'à 13.3) : chemin critique /ar dépassé de $((AR_TOTAL - LIMIT_BYTES)) octets."
-    AR_SEUILS_OK=0
+    echo "ÉCHEC : chemin critique /ar dépassé de $((AR_TOTAL - LIMIT_BYTES)) octets." >&2
+    AR_OK=0
   fi
 
   if ! node "${ROOT}/scripts/mesure-chargement.mjs" "${BASE_URL}/ar" > "${WORK}/reel-ar.txt"; then
@@ -297,9 +302,11 @@ PY
   printf 'Poids réel /ar : %s octets (%s Kio) — seuil %s Kio\n' \
     "$AR_REEL" "$((AR_REEL / 1024))" "350"
   if [ "$AR_REEL" -gt "$LIMIT_REEL_BYTES" ]; then
-    echo "AVERTISSEMENT (non bloquant jusqu'à 13.3) : poids réel /ar dépassé de $((AR_REEL - LIMIT_REEL_BYTES)) octets."
-    AR_SEUILS_OK=0
+    echo "ÉCHEC : poids réel /ar dépassé de $((AR_REEL - LIMIT_REEL_BYTES)) octets." >&2
+    AR_OK=0
   fi
+  # Polices réellement téléchargées sous /ar (graisses latines comprises).
+  grep -v '^TOTAL' "${WORK}/reel-ar.txt" | awk -F'\t' '$2 == "Font" { printf "%9d  %s\n", $1, $3 }' | sed "s#${BASE_URL}##"
   # Sous /ar : Plex Arabic est téléchargée, Barlow Condensed jamais.
   if ! grep -q 'ibm-plex-sans-arabic-arabic-400' "${WORK}/reel-ar.txt"; then
     echo "ÉCHEC police : /ar ne télécharge pas IBM Plex Sans Arabic 400." >&2
@@ -378,11 +385,7 @@ fi
 echo "OK : poids réel et chemin critique sous leurs seuils respectifs."
 echo "OK : / sans aucun fichier IBM Plex Sans Arabic."
 if [ "$AR_OK" = "1" ] && [ "$AR_STATUT" = "200" ]; then
-  if [ "$AR_SEUILS_OK" = "1" ]; then
-    echo "OK : /ar sous les mêmes seuils, Plex Arabic servie, Barlow absente."
-  else
-    echo "OK : /ar servie, Plex Arabic servie, Barlow absente (seuils dépassés : avertissement non bloquant jusqu'à 13.3)."
-  fi
+  echo "OK : /ar sous les mêmes seuils, Plex Arabic servie, Barlow absente."
 fi
 echo "OK : contenu attendu présent (CTA /connexion, chiffres officiels 2026)."
 echo "OK : /resultats sans chunk carto dans le HTML initial (carte différée au clic)."

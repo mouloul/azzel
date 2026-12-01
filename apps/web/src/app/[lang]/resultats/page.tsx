@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
-import { cheminLocalise } from '@azzel/shared';
+import { cheminLocalise, dictionnaire } from '@azzel/shared';
 
 import { Crete, Frise } from '@/components/frise';
 import { assistancePhoneHref } from '@/components/assistance-button';
@@ -26,22 +26,17 @@ import { langueDePage, metadonneesDePage, type PropsLangue } from '@/lib/alterna
 
 export const dynamic = 'force-dynamic';
 
-const metadata: Metadata = {
-  title: 'Résultats',
-  description:
-    'Classement provisoire par épreuve et derniers arrivés du Week-end Sportif Aït Aïssi, mis à jour au fil de la course.',
-  // SEO sobre : la page n'expose que des numéros de dossard — jamais indexée.
-  robots: { index: false },
-  // Aperçus de partage (URL ?partage=1 collée partout le jour J).
-  openGraph: {
-    title: 'Résultats — Week-end Sportif Aït Aïssi',
-    description:
-      'Classement provisoire par épreuve et derniers arrivés, mis à jour au fil de la course.',
-  },
-};
-
-export function generateMetadata({ params }: PropsLangue) {
-  return metadonneesDePage(params, '/resultats', metadata);
+export async function generateMetadata({ params }: PropsLangue): Promise<Metadata> {
+  const langue = await langueDePage(params);
+  const { metadata, partage } = dictionnaire(langue).resultats;
+  return metadonneesDePage(params, '/resultats', {
+    title: metadata.title,
+    description: metadata.description,
+    // SEO sobre : la page n'expose que des numéros de dossard — jamais indexée.
+    robots: { index: false },
+    // Aperçus de partage (URL ?partage=1 collée partout le jour J).
+    openGraph: { title: partage.titre, description: partage.description },
+  });
 }
 
 export default async function ResultatsPage({
@@ -51,6 +46,8 @@ export default async function ResultatsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const langue = await langueDePage(paramsLangue);
+  const d = dictionnaire(langue);
+  const libelles = d.resultats;
   const params = await searchParams;
 
   // Lecture publique, comptage (URL documentée ?partage=1 UNIQUEMENT) et
@@ -75,25 +72,21 @@ export default async function ResultatsPage({
       <Frise />
       <section className="vitrine-bande" aria-labelledby="titre-resultats">
         <div className="aa-section">
-          <p className="aa-eyebrow">Jour de course</p>
+          <p className="aa-eyebrow">{libelles.surtitre}</p>
           <h1 className="aa-h2" id="titre-resultats">
-            Résultats en direct
+            {libelles.titre}
           </h1>
           <Crete />
-          <p className="aa-lead">
-            Classement provisoire par épreuve et derniers arrivés, synchronisés au
-            fil de la course. Seuls les numéros de dossard sont affichés.
-          </p>
+          <p className="aa-lead">{libelles.chapeau}</p>
 
           {resultats === null ? (
             <div role="status" className="socle-carte resultats-indisponible">
               <p className="resultats-indisponible-message">
-                Les résultats ne sont pas disponibles pour le moment.
+                {libelles.indisponible.message}
               </p>
               <p className="resultats-indisponible-action">
-                Réessayez dans un instant — cette page se rafraîchira d’elle-même.
-                Besoin d’aide&nbsp;?{' '}
-                <a href={assistancePhoneHref(telephone)}>Appelez l’équipe</a>.
+                {libelles.indisponible.action}{' '}
+                <a href={assistancePhoneHref(telephone)}>{libelles.indisponible.appeler}</a>.
               </p>
             </div>
           ) : null}
@@ -101,19 +94,19 @@ export default async function ResultatsPage({
           {/* Le rafraîchisseur vit AUSSI sur la page dégradée : sans état
               initial, il affiche les squelettes puis remplit au premier
               polling réussi — jamais un écran d'échec figé. */}
-          <ResultatsLive initial={resultats} />
+          <ResultatsLive initial={resultats} langue={langue} libelles={libelles.live} />
 
           {/* Story 7.3 — carte publique anonyme, APRÈS les classements :
               FERMÉE par défaut, hors du chemin critique (aucun script/tuile
               avant le clic — le bouton seul vit dans le HTML initial). */}
-          <CarteCourse />
+          <CarteCourse langue={langue} libelles={libelles.carte} />
 
           <p className="aa-liens-vitrine">
             <Link className="aa-lien-texte" href={cheminLocalise(langue, '/parcours')}>
-              Voir les parcours en détail
+              {libelles.voirParcours}
             </Link>
             <Link className="aa-lien-texte" href={cheminLocalise(langue, '/')}>
-              Revenir à l’accueil
+              {d.vitrine.revenirAccueil}
             </Link>
           </p>
         </div>

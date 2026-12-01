@@ -1,3 +1,5 @@
+import { libellesCourse, remplirModele, type Langue } from '@azzel/shared';
+
 import type { EtatCourse } from '@/modules/chrono/service';
 
 // Story 5.1 (NFR-5) — fraîcheur du PC course : « synchronisé il y a X » est
@@ -9,29 +11,35 @@ import type { EtatCourse } from '@/modules/chrono/service';
 const SECONDES_PAR_MINUTE = 60;
 const MINUTES_PAR_HEURE = 60;
 
-/** « synchronisé il y a X s / X min / X h », ou « aucune donnée reçue ». */
+/**
+ * « synchronisé il y a X s / X min / X h », ou « aucune donnée reçue ». La
+ * langue vaut `'fr'` par défaut : l'admin et le PC course ne changent pas.
+ */
 export function libellerFraicheurCourse(
   fraicheurIso: string | null,
   maintenant: Date,
+  langue: Langue = 'fr',
 ): string {
+  const libelles = libellesCourse(langue);
   if (fraicheurIso === null) {
-    return 'aucune donnée reçue';
+    return libelles.aucuneDonnee;
   }
   const fraicheur = new Date(fraicheurIso);
   if (Number.isNaN(fraicheur.getTime())) {
-    return 'aucune donnée reçue';
+    return libelles.aucuneDonnee;
   }
   // Horloge client en avance sur le serveur : âge borné à 0, jamais négatif.
   const ageMs = Math.max(0, maintenant.getTime() - fraicheur.getTime());
   const secondes = Math.floor(ageMs / 1000);
+  const age = (n: number, u: string): string => remplirModele(libelles.synchronise, { n, u });
   if (secondes < SECONDES_PAR_MINUTE) {
-    return `synchronisé il y a ${secondes} s`;
+    return age(secondes, libelles.unites.s);
   }
   const minutes = Math.floor(secondes / SECONDES_PAR_MINUTE);
   if (minutes < MINUTES_PAR_HEURE) {
-    return `synchronisé il y a ${minutes} min`;
+    return age(minutes, libelles.unites.min);
   }
-  return `synchronisé il y a ${Math.floor(minutes / MINUTES_PAR_HEURE)} h`;
+  return age(Math.floor(minutes / MINUTES_PAR_HEURE), libelles.unites.h);
 }
 
 /**

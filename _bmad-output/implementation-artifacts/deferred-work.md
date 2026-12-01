@@ -398,3 +398,11 @@ Revue à 4 couches (Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance
 - source_spec: `_bmad-output/implementation-artifacts/spec-13-3-2-accueil-region-retour-en-images.md`
   summary: `aria-label` du lien partenaire (« Visiter le site de {nom} ») lu avec la voix arabe pour un nom saisi en français — à revoir avec les contenus par langue.
   evidence: revue 13.3.2 ; `components/section-partenaires.tsx`. Story 13.7.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-13-3-4-resultats-et-budget-ar.md`
+  summary: Boutons de zoom Leaflet de la carte des résultats à 30 px (taille par défaut), sous la cible tactile du projet — pré-existant.
+  evidence: revue 13.3.4 ; `app/[lang]/resultats/carte-course.tsx:~299`, aucune règle CSS sur `.leaflet-control-zoom`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-13-3-4-resultats-et-budget-ar.md`
+  summary: Marge du chemin critique de /ar de 826 o seulement (306 374 / 307 200) ; prochain levier si besoin : ne pas charger Inter 600/700 sous /ar. Plage Plex Arabic sans U+0670–0671 ni U+0653–0655 (alif wasla, alif suscrit, madda/hamza combinants) : rendus par la police système si un contenu les utilise (13.7).
+  evidence: revue 13.3.4 ; mesure du 2026-12-01.

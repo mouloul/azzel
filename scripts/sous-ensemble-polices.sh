@@ -17,11 +17,23 @@
 # Retirer tnum casserait l'alignement des colonnes de chiffres : ne pas le
 # sortir de cette liste sans vérifier les écrans de résultats et de chrono.
 #
-# Polices arabes (ibm-plex-sans-arabic-*) : en plus, init, medi, fina, isol et
-# curs. Ce sont les formes de lettre en début, milieu et fin de mot : sans
-# elles l'arabe s'affiche en lettres isolées, illisible. Le script ne les ajoute
-# qu'aux fichiers dont le nom contient « arabic », pour que l'élagage des
-# polices latines reste identique octet pour octet.
+# Polices arabes (ibm-plex-sans-arabic-*) : deux différences.
+#
+#   1. Fonctionnalités en plus : init, medi, fina, isol et curs. Ce sont les
+#      formes de lettre en début, milieu et fin de mot ; sans elles l'arabe
+#      s'affiche en lettres isolées, illisible. Le script ne les ajoute qu'aux
+#      fichiers dont le nom contient « arabic », pour que l'élagage des polices
+#      latines reste identique octet pour octet.
+#
+#   2. Sous-ensemble de CARACTÈRES resserré (story 13.3.4, voir ARABE_UNICODES) :
+#      lettres arabes de base, voyelles brèves et ponctuation arabe, sans
+#      chiffres arabo-indiens ni lettres persanes, ourdoues ou étendues (le site
+#      écrit les nombres en chiffres occidentaux, servis par Inter). Les formes
+#      contextuelles et les ligatures lam-alef restent atteintes par les
+#      fonctionnalités GSUB conservées : le navigateur envoie les lettres de
+#      base, la police choisit la forme. La même liste borne l'`unicode-range`
+#      du @font-face (ARABIC_UNICODE_RANGE dans apps/web/src/lib/tokens-css.ts) ;
+#      un test vérifie que les deux restent égales.
 #
 # Les champs de nom 0 (droit d'auteur), 13 et 14 (licence OFL et son URL) sont
 # conservés dans chaque fichier, en plus des OFL-*.txt servis dans le même
@@ -44,6 +56,9 @@ SOURCE="${ROOT}/docs/polices-source"
 CIBLE="${ROOT}/apps/web/public/charte/fonts"
 FONCTIONNALITES='kern,liga,calt,ccmp,mark,mkmk,locl,rlig,tnum'
 FONCTIONNALITES_ARABE="${FONCTIONNALITES},init,medi,fina,isol,curs"
+# U+0621–064A lettres, U+064B–0652 voyelles brèves, U+0640 tatweel, U+060C U+061B
+# U+061F ponctuation arabe, U+200C–200F liants et marques de direction.
+ARABE_UNICODES='U+0621-064A,U+064B-0652,U+0640,U+060C,U+061B,U+061F,U+200C-200F'
 VERIFIER=0
 
 if [ "${1:-}" = "--verifier" ]; then
@@ -75,14 +90,26 @@ for origine in "${SOURCE}"/*.woff2; do
   esac
   liste="${TRAVAIL}/${nom}.unicodes"
 
-  # Liste exhaustive des caractères présents dans la police d'origine : on ne
-  # retire aucun caractère, seulement des glyphes devenus inatteignables.
+  # Liste des caractères conservés : tous ceux de la police d'origine (on ne
+  # retire aucun caractère, seulement des glyphes devenus inatteignables) ; pour
+  # les polices arabes, ceux de ARABE_UNICODES présents dans la police.
+  restreint=''
+  case "$nom" in
+    *arabic*) restreint="$ARABE_UNICODES" ;;
+  esac
   uv run --quiet --with 'fonttools[woff]' --with brotli python3 -I -c "
 import sys
 from fontTools.ttLib import TTFont
 police = TTFont(sys.argv[1])
-print(','.join('U+%04X' % point for point in sorted(police.getBestCmap())))
-" "$origine" > "$liste"
+points = set(police.getBestCmap())
+if sys.argv[2]:
+    voulus = set()
+    for plage in sys.argv[2].replace('U+', '').split(','):
+        debut, _, fin = plage.partition('-')
+        voulus.update(range(int(debut, 16), int(fin or debut, 16) + 1))
+    points &= voulus
+print(','.join('U+%04X' % point for point in sorted(points)))
+" "$origine" "$restreint" > "$liste"
 
   uv run --quiet --with 'fonttools[woff]' --with brotli pyftsubset "$origine" \
     --output-file="${TRAVAIL}/${nom}" \
@@ -97,18 +124,19 @@ print(','.join('U+%04X' % point for point in sorted(police.getBestCmap())))
   total_avant=$((total_avant + avant))
   total_apres=$((total_apres + apres))
 
-  # Garde-fou : aucun caractère ne doit avoir disparu de la police élaguée.
+  # Garde-fou : aucun caractère conservé ne doit avoir disparu de la police
+  # élaguée (la liste attendue est celle écrite plus haut).
   uv run --quiet --with 'fonttools[woff]' --with brotli python3 -I -c "
 import sys
 from fontTools.ttLib import TTFont
-avant = set(TTFont(sys.argv[1]).getBestCmap())
+avant = {int(p[2:], 16) for p in open(sys.argv[3]).read().strip().split(',')}
 apres = set(TTFont(sys.argv[2]).getBestCmap())
 perdus = sorted(avant - apres)
 if perdus:
     details = ' '.join('U+%04X' % point for point in perdus)
     print(f'Caractères perdus dans {sys.argv[2]} : {details}', file=sys.stderr)
     sys.exit(1)
-" "$origine" "${TRAVAIL}/${nom}"
+" "$origine" "${TRAVAIL}/${nom}" "$liste"
 
   printf '%-44s %7d → %7d o  (−%d %%)\n' "$nom" "$avant" "$apres" \
     $(( (avant - apres) * 100 / avant ))

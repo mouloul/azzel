@@ -1,6 +1,14 @@
 'use client';
 
-import { libelleDerniereConnue, type PositionPublique, type TracePublique } from '@azzel/shared';
+import {
+  interpoler,
+  libelleDerniereConnue,
+  libellesCourse,
+  type Dictionnaire,
+  type Langue,
+  type PositionPublique,
+  type TracePublique,
+} from '@azzel/shared';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Map as LeafletMap, Marker as LeafletMarker } from 'leaflet';
 
@@ -22,12 +30,8 @@ const HORLOGE_MS = 10_000;
 /** < POLLING_MS : un tick ne part JAMAIS chevaucher le suivant. */
 const TIMEOUT_FETCH_MS = 8_000;
 
-/** État vide doux (verbatim spec) : jamais inquiétant, les résultats parlent. */
-export const LIBELLE_SANS_POSITION = 'Aucune position partagée — les résultats racontent la course';
-
-/** Fond de carte en échec : sobre, la liste texte reste le canal de secours. */
-export const LIBELLE_TUILES_ECHEC =
-  'Les fonds de carte ne se chargent pas — les positions restent lisibles ci-dessous.';
+/** Libellés de la carte, reçus en props (extrait du dictionnaire de la page). */
+export type LibellesCarteCourse = Dictionnaire['resultats']['carte'];
 
 /** Vue par défaut sans aucune donnée : la région de la course (public). */
 const CENTRE_DEFAUT: [number, number] = [36.55, 4.35];
@@ -135,9 +139,15 @@ export function interpreterPayloadTraces(
 }
 
 /** Contenu de pastille : dossard seul, ou « dernière position connue » si estompée. */
-export function libellePastille(position: PositionPublique, maintenant: Date): string {
+export function libellePastille(
+  position: PositionPublique,
+  maintenant: Date,
+  langue: Langue = 'fr',
+): string {
   if (position.estompée) {
-    return `Dernière position connue ${libelleDerniereConnue(position.capteA, maintenant)}`;
+    return interpoler(libellesCourse(langue).dernierePositionPastille, {
+      age: libelleDerniereConnue(position.capteA, maintenant, langue),
+    });
   }
   return `${position.dossard} — ${position.epreuveNom}`;
 }
@@ -147,11 +157,46 @@ export function libellePastille(position: PositionPublique, maintenant: Date): s
  * secours quand les tuiles ne chargent pas) : dossard + épreuve + âge, l'estompée
  * dite en toutes lettres. Pure, testée.
  */
-export function libelleLignePosition(position: PositionPublique, maintenant: Date): string {
-  const age = libelleDerniereConnue(position.capteA, maintenant);
-  return `${position.dossard} — ${position.epreuveNom} — ${
-    position.estompée ? `dernière position connue ${age}` : age
-  }`;
+export function libelleLignePosition(
+  position: PositionPublique,
+  maintenant: Date,
+  langue: Langue = 'fr',
+): string {
+  return `${position.dossard} — ${position.epreuveNom} — ${suffixePosition(position, maintenant, langue)}`;
+}
+
+/** Fin de la ligne de position : âge, ou « dernière position connue » si estompée. */
+function suffixePosition(position: PositionPublique, maintenant: Date, langue: Langue): string {
+  const age = libelleDerniereConnue(position.capteA, maintenant, langue);
+  return position.estompée
+    ? interpoler(libellesCourse(langue).dernierePositionListe, { age })
+    : age;
+}
+
+/**
+ * Contenu d'une ligne de la liste texte. En français, la chaîne historique
+ * (HTML identique). Hors français, le dossard et le nom d'épreuve sont isolés
+ * (`<bdi>`) : sinon le nom latin et les nombres se réordonnent dans la phrase
+ * arabe.
+ */
+export function LignePosition({
+  position,
+  maintenant,
+  langue,
+}: {
+  position: PositionPublique;
+  maintenant: Date;
+  langue: Langue;
+}): ReactNode {
+  if (langue === 'fr') {
+    return libelleLignePosition(position, maintenant, langue);
+  }
+  return (
+    <>
+      <bdi dir="ltr">{position.dossard}</bdi> — <bdi>{position.epreuveNom}</bdi> —{' '}
+      {suffixePosition(position, maintenant, langue)}
+    </>
+  );
 }
 
 /**
@@ -173,7 +218,13 @@ async function chargerJson(url: string): Promise<unknown> {
   }
 }
 
-export function CarteCourse(): ReactNode {
+export function CarteCourse({
+  langue,
+  libelles,
+}: {
+  langue: Langue;
+  libelles: LibellesCarteCourse;
+}): ReactNode {
   const [etat, setEtat] = useState<EtatCarte>('fermee');
   const [positions, setPositions] = useState<PositionPublique[] | null>(null);
   const [genereA, setGenereA] = useState<string | null>(null);
@@ -276,7 +327,17 @@ export function CarteCourse(): ReactNode {
     if (feuille === null || conteneur === null || carteRef.current !== null) {
       return;
     }
-    const carte = feuille.map(conteneur, { attributionControl: true });
+    // Français : contrôle de zoom par défaut de Leaflet, sortie historique
+    // inchangée. Hors français : mêmes boutons, titres dans la langue de la page.
+    const carte =
+      langue === 'fr'
+        ? feuille.map(conteneur, { attributionControl: true })
+        : feuille.map(conteneur, { attributionControl: true, zoomControl: false });
+    if (langue !== 'fr') {
+      feuille
+        .control.zoom({ zoomInTitle: libelles.zoomAvant, zoomOutTitle: libelles.zoomArriere })
+        .addTo(carte);
+    }
     // Revue 7.3 — tuiles KO : au-delà de 3 erreurs, message sobre (la liste
     // texte reste le canal lisible) ; jamais d'écran d'erreur brutal.
     carte.on('tileerror', () => {
@@ -327,7 +388,7 @@ export function CarteCourse(): ReactNode {
       carteRef.current = null;
       pastillesRef.current.clear();
     };
-  }, [etat, traces]);
+  }, [etat, traces, langue, libelles.zoomAvant, libelles.zoomArriere]);
 
   // Synchronisation des pastilles : diff par (épreuve, dossard) — maj de
   // position/icône/infobulle, ajout des nouveaux, retrait des disparus.
@@ -346,7 +407,7 @@ export function CarteCourse(): ReactNode {
     for (const position of positions) {
       const cle = `${position.epreuveSlug}#${position.dossard}`;
       vues.add(cle);
-      const libelle = libellePastille(position, horloge);
+      const libelle = libellePastille(position, horloge, langue);
       const icone = feuille.divIcon({
         className: 'carte-pastille-ancre',
         html: `<span class="carte-pastille${position.estompée ? ' carte-pastille--estompee' : ''}">${position.dossard}</span>`,
@@ -373,7 +434,7 @@ export function CarteCourse(): ReactNode {
         pastillesRef.current.delete(cle);
       }
     }
-  }, [etat, positions, maintenant, genereA]);
+  }, [etat, positions, maintenant, genereA, langue]);
 
   // Polling 10 s des positions, CARTE OUVERTE seulement : onglet caché =
   // pause (handlers no-op), retour = reprise immédiate ; horloge de rendu pour
@@ -412,15 +473,11 @@ export function CarteCourse(): ReactNode {
   return (
     <section className="carte-course" aria-labelledby="titre-carte-course">
       <h2 className="carte-course-titre" id="titre-carte-course">
-        Carte de la course
+        {libelles.titre}
       </h2>
       {etat === 'fermee' ? (
         <>
-          <p className="carte-course-texte">
-            Les dossards des coureurs qui partagent leur position, sur les tracés
-            des épreuves. La carte ne se charge qu’après votre clic — le reste de la
-            page reste léger.
-          </p>
+          <p className="carte-course-texte">{libelles.texte}</p>
           <button
             type="button"
             className="btn-action carte-course-bouton"
@@ -428,26 +485,24 @@ export function CarteCourse(): ReactNode {
             aria-controls="carte-course-conteneur"
             onClick={() => void ouvrir()}
           >
-            Afficher la carte
+            {libelles.afficher}
           </button>
         </>
       ) : null}
       {etat === 'chargement' ? (
         <div className="carte-course-squelette" aria-busy="true" role="status" id="carte-course-conteneur">
-          <p className="carte-course-chargement">Chargement de la carte…</p>
+          <p className="carte-course-chargement">{libelles.chargement}</p>
         </div>
       ) : null}
       {etat === 'echec' ? (
         <div className="carte-course-echec" id="carte-course-conteneur">
-          <p className="carte-course-echec-message">
-            La carte n’a pas pu être chargée.
-          </p>
+          <p className="carte-course-echec-message">{libelles.echec}</p>
           <button
             type="button"
             className="btn-action carte-course-bouton"
             onClick={() => void ouvrir()}
           >
-            Réessayer
+            {libelles.reessayer}
           </button>
         </div>
       ) : null}
@@ -457,12 +512,12 @@ export function CarteCourse(): ReactNode {
             <p className="carte-course-meta">
               <span className="carte-course-fraicheur" aria-hidden="true" suppressHydrationWarning>
                 {genereA !== null && maintenant !== null
-                  ? libellerFraicheurCourse(genereA, maintenant)
+                  ? libellerFraicheurCourse(genereA, maintenant, langue)
                   : ''}
               </span>
               {enEchecPolling ? (
                 <span className="carte-course-reconnexion" role="status">
-                  {' · reconnexion…'}
+                  {` · ${libelles.reconnexion}`}
                 </span>
               ) : null}
             </p>
@@ -473,12 +528,12 @@ export function CarteCourse(): ReactNode {
               aria-controls="carte-course-conteneur"
               onClick={fermer}
             >
-              Masquer la carte
+              {libelles.masquer}
             </button>
           </div>
           {tuilesEnEchec ? (
             <p className="carte-course-tuiles" role="status">
-              {LIBELLE_TUILES_ECHEC}
+              {libelles.tuilesEchec}
             </p>
           ) : null}
           {/* Le conteneur impératif de Leaflet : monté par l'effet, vidé par
@@ -488,36 +543,34 @@ export function CarteCourse(): ReactNode {
             dir="ltr"
             ref={conteneurRef}
             role="application"
-            aria-label="Carte des positions et des tracés de la course"
+            aria-label={libelles.ariaCarte}
           />
           {positions !== null && positions.length === 0 ? (
-            <p className="carte-course-vide">{LIBELLE_SANS_POSITION}</p>
+            <p className="carte-course-vide">{libelles.sansPosition}</p>
           ) : null}
           {positions === null ? (
-            <p className="carte-course-vide">Les positions tardent à arriver.</p>
+            <p className="carte-course-vide">{libelles.tardent}</p>
           ) : null}
           {/* Revue 7.3 — liste texte ACCESSIBLE : la carte n'est plus le seul
               canal (clavier, lecteur d'écran, tuiles KO). Dossard qualifié par
               épreuve + âge, estompée dite en toutes lettres. */}
           {positions !== null && positions.length > 0 ? (
-            <ul className="carte-course-liste" aria-label="Dernières positions connues par dossard">
+            <ul className="carte-course-liste" aria-label={libelles.listeAria}>
               {positions.map((position) => (
                 <li
                   className="carte-course-liste-ligne"
                   key={`${position.epreuveSlug}#${position.dossard}`}
                 >
-                  {libelleLignePosition(
-                    position,
-                    maintenant ?? (genereA !== null ? new Date(genereA) : new Date()),
-                  )}
+                  <LignePosition
+                    position={position}
+                    maintenant={maintenant ?? (genereA !== null ? new Date(genereA) : new Date())}
+                    langue={langue}
+                  />
                 </li>
               ))}
             </ul>
           ) : null}
-          <p className="carte-course-legende">
-            Pastilles : dossards des coureurs ayant activé le partage GPS. Pastilles
-            estompées : dernière position connue il y a plus d’une heure.
-          </p>
+          <p className="carte-course-legende">{libelles.legende}</p>
         </div>
       ) : null}
     </section>

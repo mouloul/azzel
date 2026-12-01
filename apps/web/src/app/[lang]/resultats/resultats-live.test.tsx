@@ -4,7 +4,9 @@ import { fileURLToPath } from 'node:url';
 import { renderToReadableStream } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import type { ResultatsPublic } from '@azzel/shared';
+import { dictionnaire, type ResultatsPublic } from '@azzel/shared';
+
+import { fragmentsFrancaisPresents } from '@/test/textes-interface';
 
 import {
   ResultatsLive,
@@ -140,11 +142,15 @@ const dossardTableau = (dossard: number) =>
 const dossardDerniers = (dossard: number) =>
   `<li class="resultats-arrive"><span class="resultats-dossard">${dossard}</span>`;
 
+const LIBELLES_FR = dictionnaire('fr').resultats.live;
+const LIBELLES_AR = dictionnaire('ar').resultats.live;
+
 async function rendu(
   resultats: ResultatsPublic | null,
   enEchec = false,
   maintenant: Date | null = null,
   filtresInitial?: FiltresInitial,
+  langue: 'fr' | 'ar' = 'fr',
 ): Promise<string> {
   const flux = await renderToReadableStream(
     <VueResultats
@@ -152,6 +158,8 @@ async function rendu(
       enEchec={enEchec}
       maintenant={maintenant}
       filtresInitial={filtresInitial}
+      langue={langue}
+      libelles={langue === 'ar' ? LIBELLES_AR : LIBELLES_FR}
     />,
   );
   return await new Response(flux).text();
@@ -289,7 +297,9 @@ describe('VueResultats — rendu serveur (story 7.2)', () => {
   });
 
   it('ResultatsLive rend le SSR complet avec l’état initial (le client n’est qu’un rafraîchisseur)', async () => {
-    const flux = await renderToReadableStream(<ResultatsLive initial={RESULTATS} />);
+    const flux = await renderToReadableStream(
+      <ResultatsLive initial={RESULTATS} langue="fr" libelles={LIBELLES_FR} />,
+    );
     const html = await new Response(flux).text();
     expect(html).toContain('Résultats en direct');
     expect(html).toContain('Classement provisoire');
@@ -691,5 +701,60 @@ describe('CSS /resultats — témoin live et squelettes accessibles', () => {
     // Le rayon sm (8 px) ne subsiste sur aucune des deux cartes.
     expect(aucun).not.toContain('az-rayon-sm');
     expect(podiumCarte).not.toContain('az-rayon-sm');
+  });
+});
+
+describe('VueResultats — arabe (13.3.4)', () => {
+  const MAINTENANT = new Date('2027-03-26T10:02:02.000Z');
+
+  it('aucun texte français, fraîcheur et statuts en arabe, catégories en chiffres occidentaux', async () => {
+    const html = await rendu(RESULTATS, false, MAINTENANT, undefined, 'ar');
+    expect(fragmentsFrancaisPresents(html, dictionnaire('fr').resultats.live)).toEqual([]);
+    expect(html).toContain('تمّت المزامنة منذ 2 د');
+    expect(html).toContain('وصل');
+    expect(html).toContain('في السباق');
+    expect(html).toContain('انسحب');
+    expect(html).toContain('من 18 إلى 39 سنة');
+    expect(html).toContain('1 سا 40 د 00 ثا');
+    expect(html).not.toMatch(/[\u0660-\u0669]/);
+  });
+
+  it('nombres de gauche à droite (rang, dossard, temps), en fr aucun dir ajouté', async () => {
+    const ar = await rendu(RESULTATS, false, MAINTENANT, undefined, 'ar');
+    expect(ar).toContain('<td class="resultats-mono" dir="ltr">1</td>');
+    expect(ar).toContain('<span class="resultats-dossard" dir="ltr">201</span>');
+    const fr = await rendu(RESULTATS, false, MAINTENANT);
+    expect(fr).not.toContain('dir="ltr"');
+  });
+
+  it('état vide : libellé arabe avec heure en chiffres 0-9', async () => {
+    const vide: ResultatsPublic = {
+      ...RESULTATS,
+      classements: {
+        ...RESULTATS.classements,
+        epreuves: RESULTATS.classements.epreuves.map((epreuve) => ({ ...epreuve, lignes: [], abandons: [] })),
+      },
+      derniersArrives: [],
+    };
+    const html = await rendu(vide, false, new Date('2027-03-26T06:00:00.000Z'), undefined, 'ar');
+    expect(html).toMatch(/لا يوجد مشاركون بعد — الانطلاق على الساعة 0\d:00/);
+  });
+
+  it('abandons : séparateur arabe « ، » en arabe, « , » en français', async () => {
+    const deux: ResultatsPublic = {
+      ...RESULTATS,
+      classements: {
+        ...RESULTATS.classements,
+        epreuves: RESULTATS.classements.epreuves.map((epreuve) => ({ ...epreuve, abandons: [205, 210] })),
+      },
+    };
+    expect(await rendu(deux, false, MAINTENANT, undefined, 'ar')).toContain('205، 210');
+    expect(await rendu(deux, false, MAINTENANT)).toContain('205, 210');
+  });
+
+  it('squelette en arabe', async () => {
+    const html = await rendu(null, true, null, undefined, 'ar');
+    expect(html).toContain('جارٍ التزامن…');
+    expect(html).toContain('إعادة الاتصال…');
   });
 });

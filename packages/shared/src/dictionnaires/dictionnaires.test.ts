@@ -91,7 +91,7 @@ describe('dictionnaires', () => {
   it('ar : chiffres occidentaux uniquement, et chaque texte contient de l’arabe', () => {
     for (const [chemin, texte] of feuillesAvecChemin(dictionnaire('ar'))) {
       expect(texte, chemin).not.toMatch(/[\u0660-\u0669]/);
-      if (/^(vitrine|accueil|region|retourEnImages|unites|parcours|carte|profil|ravitaillements)\./.test(chemin) && /\p{L}/u.test(texte.replace(/\{\w+\}/g, ''))) {
+      if (/^(vitrine|accueil|region|retourEnImages|unites|parcours|carte|profil|ravitaillements|resultats)\./.test(chemin) && /\p{L}/u.test(texte.replace(/\{\w+\}/g, ''))) {
         expect(texte, chemin).toMatch(/[\u0600-\u06FF]/);
       }
     }

@@ -5,7 +5,8 @@
  * navigation), sélecteur de langue et, depuis la 13.3.1, chrome client (bascule
  * de thème, « Mon trail », lien d'administration) ; depuis la 13.3.2, accueil,
  * région, retour en images et composants partagés de la vitrine (`vitrine`) ;
- * le reste des pages suit en 13.3.3 à 13.4.
+ * depuis la 13.3.4, résultats en direct et carte de la course ; le reste suit
+ * en 13.4.
  */
 export const fr = {
   coquille: {
@@ -490,6 +491,96 @@ export const fr = {
         conseil:
           'C’est ici qu’on remplit : il n’y a plus de point d’eau avant l’arrivée. Mangez léger, repartez à petits pas, et gardez de la marge pour la montée finale.',
       },
+    },
+  },
+  resultats: {
+    metadata: {
+      title: 'Résultats',
+      description:
+        'Classement provisoire par épreuve et derniers arrivés du Week-end Sportif Aït Aïssi, mis à jour au fil de la course.',
+    },
+    partage: {
+      titre: 'Résultats — Week-end Sportif Aït Aïssi',
+      description:
+        'Classement provisoire par épreuve et derniers arrivés, mis à jour au fil de la course.',
+    },
+    surtitre: 'Jour de course',
+    titre: 'Résultats en direct',
+    chapeau:
+      'Classement provisoire par épreuve et derniers arrivés, synchronisés au fil de la course. Seuls les numéros de dossard sont affichés.',
+    indisponible: {
+      message: 'Les résultats ne sont pas disponibles pour le moment.',
+      action: 'Réessayez dans un instant — cette page se rafraîchira d’elle-même. Besoin d’aide\u00a0?',
+      appeler: 'Appelez l’équipe',
+    },
+    voirParcours: 'Voir les parcours en détail',
+    live: {
+      temoin: 'Résultats en direct',
+      synchronisation: 'synchronisation…',
+      reconnexion: 'reconnexion…',
+      classementProvisoire: 'Classement provisoire',
+      recherche: {
+        legende: 'Retrouver un coureur',
+        dossard: 'Dossard',
+        exemple: 'ex. 204',
+        epreuve: 'Épreuve',
+        categorie: 'Catégorie',
+        toutes: 'Toutes',
+        effacer: 'Effacer les filtres',
+      },
+      tableau: {
+        aria: 'Classement de {epreuve}',
+        rang: 'Rang',
+        dossard: 'Dossard',
+        temps: 'Temps',
+        categorie: 'Catégorie',
+        statut: 'Statut',
+      },
+      statuts: {
+        arrive: 'Arrivé',
+        enCourse: 'En course',
+        abandonne: 'Abandonné',
+      },
+      podium: {
+        aria: 'Premiers arrivés',
+        premier: '1ᵉʳ',
+        deuxieme: '2ᵉ',
+        troisieme: '3ᵉ',
+        autre: '{n}ᵉ',
+      },
+      derniers: {
+        titre: 'Derniers arrivés',
+        aucun: 'Aucune arrivée pour le moment.',
+      },
+      aucunDossard: 'Aucun dossard ne correspond à cette recherche.',
+      epreuve: {
+        km: 'km',
+        depart: 'départ à {heure}',
+        nonConfiguree: 'Heure de départ non configurée — pas de classement pour cette épreuve.',
+        aucunPartant: 'Pas encore de partants.',
+        abandons: 'Abandons : {liste}',
+      },
+    },
+    carte: {
+      titre: 'Carte de la course',
+      texte:
+        'Les dossards des coureurs qui partagent leur position, sur les tracés des épreuves. La carte ne se charge qu’après votre clic — le reste de la page reste léger.',
+      afficher: 'Afficher la carte',
+      masquer: 'Masquer la carte',
+      chargement: 'Chargement de la carte…',
+      echec: 'La carte n’a pas pu être chargée.',
+      reessayer: 'Réessayer',
+      reconnexion: 'reconnexion…',
+      tuilesEchec:
+        'Les fonds de carte ne se chargent pas — les positions restent lisibles ci-dessous.',
+      ariaCarte: 'Carte des positions et des tracés de la course',
+      zoomAvant: 'Zoomer',
+      zoomArriere: 'Dézoomer',
+      sansPosition: 'Aucune position partagée — les résultats racontent la course',
+      tardent: 'Les positions tardent à arriver.',
+      listeAria: 'Dernières positions connues par dossard',
+      legende:
+        'Pastilles : dossards des coureurs ayant activé le partage GPS. Pastilles estompées : dernière position connue il y a plus d’une heure.',
     },
   },
   selecteur: {

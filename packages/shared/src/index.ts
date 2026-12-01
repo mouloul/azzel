@@ -9,6 +9,7 @@ export * from './dossier';
 export * from './citation';
 export * from './classements';
 export * from './carte';
+export * from './libelles-course';
 export * from './masquage';
 export * from './langues';
 export * from './formats';

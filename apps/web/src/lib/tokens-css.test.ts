@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { siteTokens, operationsTokens } from '@azzel/shared';
 
-import { buildTokensCss } from './tokens-css';
+import { ARABIC_UNICODE_RANGE, buildTokensCss } from './tokens-css';
 
 describe('tokens-synchronises.css (fichier servi, story 2.3)', () => {
   it('est synchronisé avec buildTokensCss — sinon pnpm -F @azzel/web tokens:sync', () => {
@@ -174,7 +174,7 @@ describe('typographie arabe (story 13.2)', () => {
   it('déclare Plex Arabic 400 et 700 en local, avec unicode-range arabe et swap', () => {
     for (const poids of ['400', '700']) {
       expect(css).toContain(
-        `@font-face{font-family:'IBM Plex Sans Arabic';font-weight:${poids};font-style:normal;font-display:swap;src:url('/charte/fonts/ibm-plex-sans-arabic-arabic-${poids}-normal.woff2') format('woff2');unicode-range:U+0600-06FF`,
+        `@font-face{font-family:'IBM Plex Sans Arabic';font-weight:${poids};font-style:normal;font-display:swap;src:url('/charte/fonts/ibm-plex-sans-arabic-arabic-${poids}-normal.woff2') format('woff2');unicode-range:U+0621-064A,U+064B-0652,U+0640,U+060C,U+061B,U+061F,U+200C-200F}`,
       );
     }
     expect(css.match(/font-family:'IBM Plex Sans Arabic'/g)?.length).toBe(2);
@@ -201,5 +201,47 @@ describe('typographie arabe (story 13.2)', () => {
     expect(bloc).toMatch(
       /:where\(html\[lang='ar'\]\) :where\(p, li, dd, blockquote, figcaption\) \{\s*line-height: 1\.85;/,
     );
+  });
+});
+
+describe('plage de la police arabe (story 13.3.4)', () => {
+  const racine = fileURLToPath(new URL('../../../../', import.meta.url));
+
+  function points(plage: string): Set<number> {
+    const ensemble = new Set<number>();
+    for (const morceau of plage.replace(/U\+/g, '').split(',')) {
+      const [debut, fin] = morceau.split('-');
+      for (let c = parseInt(debut!, 16); c <= parseInt(fin ?? debut!, 16); c++) ensemble.add(c);
+    }
+    return ensemble;
+  }
+
+  it('égale à la liste ARABE_UNICODES du script d’élagage', () => {
+    const script = readFileSync(`${racine}scripts/sous-ensemble-polices.sh`, 'utf8');
+    const liste = /^ARABE_UNICODES='([^']+)'/m.exec(script)?.[1];
+    expect(liste).toBe(ARABIC_UNICODE_RANGE);
+  });
+
+  it('couvre tous les caractères arabes des textes arabes (dictionnaire et libellés de course)', () => {
+    const plage = points(ARABIC_UNICODE_RANGE);
+    const FAMILLE = [
+      [0x0600, 0x06ff],
+      [0x0750, 0x077f],
+      [0xfb50, 0xfdff],
+      [0xfe70, 0xfeff],
+    ];
+    const hors = new Set<string>();
+    for (const fichier of [
+      'packages/shared/src/dictionnaires/ar.ts',
+      'packages/shared/src/libelles-course.ts',
+    ]) {
+      for (const caractere of readFileSync(`${racine}${fichier}`, 'utf8')) {
+        const c = caractere.codePointAt(0)!;
+        if (FAMILLE.some(([a, b]) => c >= a! && c <= b!) && !plage.has(c)) {
+          hors.add(`U+${c.toString(16).toUpperCase().padStart(4, '0')}`);
+        }
+      }
+    }
+    expect([...hors]).toEqual([]);
   });
 });

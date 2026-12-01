@@ -187,3 +187,26 @@ describe('interpreterReponseEtat — corps brut de GET /api/admin/course/etat', 
     );
   });
 });
+
+describe('libellerFraicheurCourse en arabe (story 13.3.4)', () => {
+  const MAINTENANT = new Date('2027-03-26T10:02:02.000Z');
+
+  it('données vieilles de 2 min : libellé arabe', () => {
+    expect(libellerFraicheurCourse('2027-03-26T10:00:02.000Z', MAINTENANT, 'ar')).toBe(
+      'تمّت المزامنة منذ 2 د',
+    );
+  });
+
+  it('secondes, heures et absence de donnée en arabe ; fr par défaut inchangé', () => {
+    expect(libellerFraicheurCourse('2027-03-26T10:01:50.000Z', MAINTENANT, 'ar')).toBe(
+      'تمّت المزامنة منذ 12 ثا',
+    );
+    expect(libellerFraicheurCourse('2027-03-26T07:02:02.000Z', MAINTENANT, 'ar')).toBe(
+      'تمّت المزامنة منذ 3 سا',
+    );
+    expect(libellerFraicheurCourse(null, MAINTENANT, 'ar')).toBe('لم تصل أي بيانات بعد');
+    expect(libellerFraicheurCourse('2027-03-26T10:00:02.000Z', MAINTENANT)).toBe(
+      'synchronisé il y a 2 min',
+    );
+  });
+});

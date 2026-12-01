@@ -1,4 +1,6 @@
 import { renderToReadableStream } from 'react-dom/server';
+import { LIBELLES_COURSE, dictionnaire } from '@azzel/shared';
+import { fragmentsFrancaisPresents } from '@/test/textes-interface';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Story 7.2 — rendu serveur de la page publique /resultats : SSR force-
@@ -262,5 +264,44 @@ describe('page /resultats — liens internes localisés (13.3.1)', () => {
     expect(liens).toContain('/parcours');
     expect(liens).toContain('/');
     expect(liens.filter((href) => estSousAr(href))).toEqual([]);
+  });
+});
+
+describe('page /ar/resultats — texte d’interface en arabe (13.3.4)', () => {
+  const fr = dictionnaire('fr');
+  const espaces = [fr.resultats, LIBELLES_COURSE.fr, fr.vitrine];
+
+  async function renduAr(): Promise<string> {
+    const flux = await renderToReadableStream(
+      <ResultatsPage params={PARAMS_AR} searchParams={Promise.resolve({})} />,
+    );
+    return await new Response(flux).text();
+  }
+
+  it('garde : le contrôle n’est pas vide — la même page en fr contient des fragments français', async () => {
+    expect(fragmentsFrancaisPresents(await rendu(), ...espaces).length).toBeGreaterThan(5);
+  });
+
+  it('aucun texte d’interface français (page, classements, carte, fraîcheur)', async () => {
+    const html = await renduAr();
+    // « autoComplete » (attribut React) contient « Complet » par hasard : balisage, pas du texte.
+    expect(fragmentsFrancaisPresents(html.replaceAll('autoComplete=', ''), ...espaces)).toEqual([]);
+    expect(html).not.toContain('synchronisé il y a');
+    expect(html).not.toContain('Classement provisoire');
+    expect(html).toContain('الترتيب المؤقت');
+    expect(html).toContain('آخر الواصلين');
+  });
+
+  it('temps, dossards et rangs en chiffres occidentaux, nombres de gauche à droite', async () => {
+    const html = await renduAr();
+    expect(html).not.toMatch(/[\u0660-\u0669]/);
+    expect(html).toMatch(/<span class="resultats-dossard" dir="ltr">201<\/span>/);
+    expect(html).toContain('dir="ltr">1 سا 40 د 00 ثا<');
+  });
+
+  it('métadonnées en arabe, toujours noindex', async () => {
+    const metadata = await generateMetadata({ params: PARAMS_AR });
+    expect(metadata.title).toBe('النتائج');
+    expect(metadata.robots).toEqual({ index: false });
   });
 });

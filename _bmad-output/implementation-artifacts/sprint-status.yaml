@@ -137,12 +137,12 @@ development_status:
   epic-13: in-progress
   13-1-socle-de-langues-et-routage: review
   13-2-écriture-de-droite-à-gauche-et-typographie-arabe: review
-  13-3-vitrine-en-arabe: in-progress
+  13-3-vitrine-en-arabe: review
   # 13.3 découpée (PO, 2026-12-01) en quatre sous-stories
   13-3-1-socle-formats-liens-et-chrome: review
   13-3-2-accueil-region-retour-en-images: review
   13-3-3-parcours-carte-et-profil: review
-  13-3-4-resultats-et-budget-ar: backlog
+  13-3-4-resultats-et-budget-ar: review
   13-4-parcours-coureur-en-arabe: backlog
   13-5-e-mails-coureurs-en-arabe: backlog
   13-6-décharge-et-règlement-traduits: backlog

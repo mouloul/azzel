@@ -26,6 +26,17 @@ deux fichiers, l'élagage conserve en plus les fonctionnalités `init`, `medi`,
 sans elles l'arabe s'afficherait en lettres isolées. Seules les graisses 400 et
 700 sont servies (Noto Sans Arabic écartée : +6 Ko par graisse).
 
+Story 13.3.4 : les fichiers servis sont en plus restreints aux caractères
+utiles à l'arabe d'Algérie (U+0621–064A lettres, U+064B–0652 voyelles brèves,
+U+0640 tatweel, U+060C U+061B U+061F ponctuation, U+200C–200F liants), sans
+chiffres arabo-indiens ni lettres persanes, ourdoues ou étendues : le site
+écrit les nombres en chiffres occidentaux. Les formes contextuelles et les
+ligatures (lam-alef) restent atteintes par les fonctionnalités GSUB conservées
+(mise en forme comparée à la police d'origine sur les textes du dictionnaire
+arabe : aucun écart). Gain : 42,8 → 14,2 Ko (400) et 44,3 → 14,5 Ko (700). La
+même liste borne l'`unicode-range` du @font-face dans
+`apps/web/src/lib/tokens-css.ts`.
+
 ## Régénérer les fichiers servis
 
 ```bash
