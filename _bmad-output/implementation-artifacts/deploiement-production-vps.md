@@ -49,9 +49,9 @@
 
 ## 2. Let's Encrypt sur le Traefik d'ASIREM (une seule fois)
 
-C'est le **seul** changement côté ASIREM. Il se fait **dans le dépôt ASIREM** (sinon le prochain `./deploy.sh` d'ASIREM l'écraserait), en suivant `docs/DEPLOIEMENT.md` d'ASIREM, § 4, option B. ASIREM garde son certificat IONOS : le résolveur ne sert qu'aux routers qui le demandent (`tls.certresolver=le`), donc seulement à Azzel.
+C'est le **seul** changement côté ASIREM. Il est **prêt dans le dépôt ASIREM**, branche `feat/traefik-letsencrypt` (commit `fec2255`), à fusionner dans `main` d'ASIREM : sinon le prochain `./deploy.sh` d'ASIREM l'écraserait. ASIREM garde son certificat IONOS : le résolveur ne sert qu'aux routers qui le demandent (`tls.certresolver=le`), donc seulement à Azzel.
 
-Dans `docker-compose.yml` d'ASIREM, service `traefik` :
+Contenu du changement (service `traefik` du `docker-compose.yml` d'ASIREM) :
 
 ```yaml
     command:
@@ -64,24 +64,26 @@ Dans `docker-compose.yml` d'ASIREM, service `traefik` :
       - /var/www/asirem/letsencrypt:/letsencrypt
 ```
 
-`ACME_EMAIL` est déjà écrit dans `/var/www/asirem/.env` par le `deploy.sh` d'ASIREM (aujourd'hui inutilisé) : vérifier que c'est une adresse lue par quelqu'un (avis d'expiration).
+`ACME_EMAIL` est déjà écrit dans `/var/www/asirem/.env` par le `deploy.sh` d'ASIREM (`contact@asirem-algerie.org`).
 
-Puis :
+Mise en service : **recréer Traefik seul**, sans relancer tout le `deploy.sh` d'ASIREM (qui reconstruirait Strapi et Next.js). Procédure détaillée dans `docs/DEPLOIEMENT.md` d'ASIREM, § 4, « Mettre en service la nouvelle configuration de Traefik ». Depuis le dépôt ASIREM, sur le Mac :
 
 ```bash
-ssh root@87.106.242.150 'mkdir -p /var/www/asirem/letsencrypt'
-# depuis le dépôt ASIREM, sur le Mac :
-./deploy.sh
+ssh root@87.106.242.150 cat /var/www/asirem/docker-compose.yml | diff - docker-compose.yml   # seul le résolveur diffère
+scp docker-compose.yml root@87.106.242.150:/var/www/asirem/docker-compose.yml
+ssh root@87.106.242.150 'mkdir -p /var/www/asirem/letsencrypt && cd /var/www/asirem && docker compose up -d traefik && docker compose ps'
 ```
 
-Effet : Traefik redémarre, soit **quelques secondes de coupure pour ASIREM**. Choisir un moment creux. Vérifier ensuite qu'ASIREM répond comme avant :
+Le répertoire `letsencrypt` est indispensable : sans lui, Traefik écarte le résolveur au démarrage (`unable to get ACME account`) et Azzel n'aurait pas de certificat.
+
+Effet : **quelques secondes de coupure pour ASIREM**, Strapi et Next.js ne redémarrent pas. Choisir un moment creux. Vérifier ensuite qu'ASIREM répond comme avant :
 
 ```bash
 curl -I https://asirem-algerie.org
 curl -I https://api.asirem-algerie.org/_health
 ```
 
-La redirection globale HTTP → HTTPS du Traefik laisse passer le défi HTTP de Let's Encrypt (`/.well-known/acme-challenge/`) : rien d'autre à changer.
+La redirection globale HTTP → HTTPS du Traefik laisse passer le défi HTTP de Let's Encrypt (`/.well-known/acme-challenge/`, router interne de priorité maximale) : rien d'autre à changer.
 
 ## 3. Préparer `/var/www/azzel` (une seule fois)
 
