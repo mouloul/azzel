@@ -3,7 +3,7 @@
 # Hôte en UTC (défaut des VPS) : heures ci-dessous en UTC ; Alger = UTC+1.
 # `flock -n` : si l'exécution précédente tourne encore, celle-ci est sautée.
 PATH=/usr/local/bin:/usr/bin:/bin
-D=/srv/azzel/deploy
+D=/var/www/azzel
 */5 * * * * cd $D && flock -n /tmp/azzel-emails.lock docker compose run --rm -T outils pnpm -F @azzel/web emails:send >>/var/log/azzel-emails.log 2>&1
 # 7 h UTC = 8 h à Alger
 0 7 * * *   cd $D && flock -n /tmp/azzel-emails-j7.lock docker compose run --rm -T outils pnpm -F @azzel/web emails:j7 >>/var/log/azzel-emails-j7.log 2>&1

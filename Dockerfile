@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# Image de production Azzel (VPS, Docker Compose + Caddy) — voir
+# Image de production Azzel (VPS partagé avec ASIREM, derrière son Traefik) — voir
 # _bmad-output/implementation-artifacts/deploiement-production-vps.md.
 #
 # UNE image pour l'application ET pour les crons : elle porte le workspace
@@ -58,7 +58,11 @@ RUN mkdir -p /data/preuves && chown node:node /data/preuves
 VOLUME ["/data/preuves"]
 USER node
 EXPOSE 3000
-# /api/sante : 200 si la base répond, 503 sinon — sans détail d'infrastructure.
+# Vivacité SEULEMENT (Next répond), sans la base : le Traefik d'ASIREM écarte
+# un conteneur « unhealthy », et une panne Supabase ferait alors disparaître
+# tout le site, page de garde comprise. La santé de la base reste surveillée de
+# l'extérieur par /api/sante (moniteur). /bientot répond 200 (garde) ou 307
+# (site ouvert / sans portail) : tout code < 500 vaut « vivant ».
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/sante',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/bientot',{redirect:'manual',signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.status<500?0:1),()=>process.exit(1))"
 CMD ["pnpm", "-F", "@azzel/web", "exec", "next", "start", "-H", "0.0.0.0"]

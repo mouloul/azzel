@@ -28,8 +28,8 @@ context:
 - Pendant le portail : pages → réécriture interne vers `/bientot` (URL inchangée, HTTP 200, `Cache-Control: no-store`) ; `/api/*` non libres → 503 JSON enveloppe d'erreur `@azzel/shared` + `Retry-After`.
 - Après l'ouverture, `/bientot` → redirection 307 vers `/`.
 - Page de garde : marque (logo charte), « Week-end Sportif Aït Aïssi », compte à rebours jours/heures/minutes/secondes, ligne « Ouverture le mardi 15 décembre 2026 à 8 h ». Rendu serveur complet sans JS (date lisible) ; le JS ne fait qu'animer, corrige le décalage d'horloge client via l'heure serveur rendue, et recharge la page à zéro. `aria-live` poli sur un résumé à la minute, pas à la seconde. En-tête/pied du site (navigation) masqués sur cette page. CSS sans littéraux de couleur (tokens), clair et sombre.
-- Domaine canonique `trail-ait-aissi.com` ; `www.` → 308 vers l'apex. HTTPS automatique (Let's Encrypt).
-- **Décision (01/12) — pilotage :** Docker Compose + Caddy à la main, sans Coolify. `deploy/compose.yaml` (services `web` et `caddy`, `outils` sous profil pour migrations/CLI), `deploy/Caddyfile`, crons dans la crontab de l'hôte via `docker compose run --rm outils pnpm -F @azzel/web …`. Redéploiement : `git pull && docker compose up -d --build`.
+- Domaine canonique `trail-ait-aissi.com` ; `www.` → redirection permanente (301, Traefik) vers l'apex. HTTPS automatique (Let's Encrypt).
+- **Décision (01/12, renégociée par l'utilisateur) — pilotage :** le VPS héberge déjà ASIREM (`docs/DEPLOIEMENT.md`) : **aucun reverse proxy propre**, Azzel passe par le Traefik d'ASIREM (réseau externe `proxy`, labels préfixés `azzel-`, aucun `ports:`), dans `/var/www/azzel` (projet Compose `azzel`). Image construite en `linux/amd64` sur le Mac et poussée sur `ghcr.io/mouloul/azzel-web` par `deploy/deploy.sh` (modèle : `deploy.sh` d'ASIREM). Crons dans la crontab de l'hôte via `docker compose run --rm -T outils …`. **Certificat : Let's Encrypt**, résolveur `le` ajouté au Traefik d'ASIREM (une modification du dépôt ASIREM + un redéploiement, documentés, non appliqués par cette spec). Healthcheck du conteneur sans la base (Traefik écarte les conteneurs « unhealthy »).
 - **Décision (01/12) — accès pendant le compte à rebours :** tout est masqué, `/admin` et `/volontaires` compris ; l'équipe passe par le lien d'aperçu secret.
 - **Décision (01/12) — périmètre :** déploiement et page de garde restent dans une seule spec (≈ 1 900 tokens accepté).
 
@@ -76,7 +76,7 @@ context:
 - [x] `apps/web/src/proxy.ts` (+ `.test.ts`) -- branche le portail ; matcher excluant `_next` et fichiers à extension -- couvre toute la matrice I/O.
 - [x] `apps/web/src/app/bientot/page.tsx`, `compte-a-rebours.tsx` (client), `bientot.css` (+ test de rendu) -- page de garde, `dynamic = 'force-dynamic'`, `robots: noindex` sur `/bientot` seul.
 - [x] `Dockerfile`, `.dockerignore` (racine) -- multi-étapes node 24 + corepack pnpm, `pnpm install --frozen-lockfile`, `pnpm -F @azzel/web build` (arg de build `NEXT_PUBLIC_ARCGIS_API_KEY`), exécution non-root, `HEALTHCHECK` sur `/api/sante`, volume `STORAGE_DIR` -- même image pour l'app et les crons.
-- [x] `deploy/compose.yaml`, `deploy/Caddyfile`, `deploy/env.production.example`, `deploy/crontab.example` -- pile Compose + Caddy (volumes certificats Caddy et preuves, `restart: unless-stopped`, seul Caddy expose 80/443) ; variables de prod sans valeurs secrètes.
+- [x] `deploy/compose.yaml`, `deploy/deploy.sh`, `deploy/env.app.example`, `deploy/crontab.example` -- service `web` derrière le Traefik d'ASIREM (labels `azzel-*`, `tls.certresolver=le`, middleware www → apex), `outils` sous profil, script build amd64 → ghcr → VPS ; variables de prod sans valeurs secrètes.
 - [x] `_bmad-output/implementation-artifacts/deploiement-production-vps.md` -- mode opératoire : DNS IONOS (A `@` et `www`), pare-feu IONOS (22/80/443), installation, variables, migrations, crons, lien d'aperçu, vérifications le 15/12 à 8 h, retour arrière.
 - [x] `.env.example` -- documenter les deux variables.
 
@@ -93,9 +93,11 @@ context:
 - Dockerfile : ajout de `tsconfig.base.json` à la couche de build ; `pnpm install --filter "@azzel/web..."` (sans l'app mobile).
 - Revue session : carte décentrée de 44 px en mobile (couloir « Mon trail » réservé par `globals.css` alors que l'onglet est masqué) → `body:has(.page-garde) main#contenu { padding-inline-end: 0 }` ; « SECONDES » débordait à 320 px → grille 2×2 sous 360 px ; accès `window.sessionStorage` protégé ; prérequis ajoutés au mode opératoire (projet Supabase de prod distinct, Docker, clé de déploiement, moniteur).
 - Correctifs de revue (appliqués par la session, l'implémenteur ayant atteint sa limite de quota) : dates impossibles refusées (`composantesPossibles`), aperçu depuis `/bientot` → `/`, `init: true` + journaux plafonnés (compose), `flock` et `0 7` UTC (crontab), doc (migrations avant le premier `up`, `$` dans `.env`, logrotate, rotation du secret), `100dvh`.
-- Vérifié : typecheck, suite complète (262 fichiers, 3693 tests), `docker build`, matrice rejouée en `curl` sur l'image, rendu émulé 320/375/1280 px. Non vérifié : TLS/Caddy réel, DNS, `/api/sante` à 200 avec Supabase, Compose de bout en bout sur le VPS.
+- Vérifié : typecheck, suite complète (262 fichiers, 3693 tests), `docker build`, matrice rejouée en `curl` sur l'image, rendu émulé 320/375/1280 px. Non vérifié : TLS réel, DNS, `/api/sante` à 200 avec Supabase, Compose de bout en bout sur le VPS.
 
 ## Spec Change Log
+
+- **01/12 — renégociation par l'utilisateur (VPS partagé avec ASIREM).** Déclencheur : le VPS fait déjà tourner ASIREM, dont le Traefik tient 80/443 (`docs/DEPLOIEMENT.md`). Amendé : décision de pilotage (Caddy → Traefik d'ASIREM, ghcr + `deploy.sh`, `/var/www/azzel`, Let's Encrypt via résolveur `le`), tâche `deploy/`, redirection www en 301. État évité : un second reverse proxy en conflit sur 80/443, qui aurait cassé ASIREM ; un healthcheck lié à la base qui aurait fait disparaître tout le site de Traefik lors d'une panne Supabase. KEEP : portail d'ouverture, page de garde, Dockerfile (workspace complet, non-root, `init`), crontab `flock` / `0 7` UTC, doc migrations avant le premier déploiement. Vérifié : routage, redirection www, HTTP → HTTPS, healthcheck et `outils` derrière un Traefik v3.6 configuré comme celui d'ASIREM, en local.
 
 ## Review Triage Log
 

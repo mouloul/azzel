@@ -32,7 +32,7 @@ const SANS_CACHE = 'no-store';
 /** Une ligne de journal par valeur illisible, pas une par requête. */
 let dernierRefusJournalise: string | undefined;
 
-/** Origine publique de la requête : derrière Caddy, le schéma vient de `X-Forwarded-Proto`. */
+/** Origine publique de la requête : derrière Traefik, le schéma vient de `X-Forwarded-Proto`. */
 function urlPublique(request: NextRequest): URL {
   const url = request.nextUrl.clone();
   const transmis = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim();
