@@ -376,9 +376,20 @@ export interface DateCourseAffichee {
   libelle: string;
   /** « au printemps 2027 » ou « le 26 mars 2027 » : utilisable dans une phrase. */
   phrase: string;
+  /**
+   * Ce que le public a le droit de lire, sous forme structurée, pour rédiger
+   * `libelle` et `phrase` dans une autre langue que le français (story 13.3.2).
+   * Absent quand la date est inconnue. La date exacte n'y figure que si elle
+   * est publique.
+   */
+  detail?: DateCourseDetail;
 }
 
-type Saison = 'printemps' | 'été' | 'automne' | 'hiver';
+export type Saison = 'printemps' | 'été' | 'automne' | 'hiver';
+
+export type DateCourseDetail =
+  | { genre: 'date'; iso: string }
+  | { genre: 'saison'; saison: Saison; annee: number };
 
 const PREPOSITION_SAISON: Record<Saison, string> = {
   printemps: 'au',
@@ -418,13 +429,14 @@ export function dateCourseAffichee(raceDate: string, publique: boolean): DateCou
   }
   if (publique) {
     const lisible = formatDateFrUtc(`${iso}T00:00:00Z`);
-    return { libelle: lisible, phrase: `le ${lisible}` };
+    return { libelle: lisible, phrase: `le ${lisible}`, detail: { genre: 'date', iso } };
   }
   const [annee, mois, jour] = iso.split('-').map(Number) as [number, number, number];
   const saison = saisonDe(mois, jour);
   return {
     libelle: `${saison} ${annee}`,
     phrase: `${PREPOSITION_SAISON[saison]} ${saison} ${annee}`,
+    detail: { genre: 'saison', saison, annee },
   };
 }
 

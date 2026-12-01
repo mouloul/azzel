@@ -3,8 +3,10 @@ import type { Metadata } from 'next';
 import {
   LANGUE_PAR_DEFAUT,
   cheminLocalise,
+  dictionnaire,
   estLangue,
   languesActives,
+  type Dictionnaire,
   type Langue,
 } from '@azzel/shared';
 
@@ -76,4 +78,18 @@ export async function metadonneesDePage(
 ): Promise<Metadata> {
   const langue = await langueDePage(params);
   return { ...base, ...alternates(langue, chemin) };
+}
+
+/**
+ * `generateMetadata` d'une page dont `title` et `description` viennent du
+ * dictionnaire de sa langue (story 13.3.2) : `extraire` choisit l'espace de la
+ * page, par exemple `(d) => d.region.metadata`.
+ */
+export async function metadonneesDictionnaire(
+  params: PropsLangue['params'],
+  chemin: string,
+  extraire: (d: Dictionnaire) => { title: string; description: string },
+): Promise<Metadata> {
+  const langue = await langueDePage(params);
+  return metadonneesDePage(params, chemin, extraire(dictionnaire(langue)));
 }

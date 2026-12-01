@@ -390,3 +390,11 @@ Revue à 4 couches (Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance
 - source_spec: none
   summary: Story 13.3.4 — résultats en arabe (page, resultats-live, carte-course, classements.ts et fraicheur-course.ts paramétrés par la langue sans changer la sortie fr), puis seuils de budget /ar refixés et rebloquants.
   evidence: découpage de la 13.3 (PO, 2026-12-01) ; report 13.2 sur les seuils /ar.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-13-3-2-accueil-region-retour-en-images.md`
+  summary: Glossaire arabe à valider par le comité en 13.9 — mois `ar-DZ` maghrébins (جانفي، فيفري…) gardés volontairement ; politique des noms propres (latin vs translittération : « Aït Aïssi » latin dans le texte, « آيت عيسي » dans `logoAria`, « جرجرة ») ; registre au singulier (tutoiement) ; termes dossard/espace coureur/épreuve.
+  evidence: revue 13.3.1 et 13.3.2.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-13-3-2-accueil-region-retour-en-images.md`
+  summary: `aria-label` du lien partenaire (« Visiter le site de {nom} ») lu avec la voix arabe pour un nom saisi en français — à revoir avec les contenus par langue.
+  evidence: revue 13.3.2 ; `components/section-partenaires.tsx`. Story 13.7.

@@ -140,7 +140,7 @@ development_status:
   13-3-vitrine-en-arabe: in-progress
   # 13.3 découpée (PO, 2026-12-01) en quatre sous-stories
   13-3-1-socle-formats-liens-et-chrome: review
-  13-3-2-accueil-region-retour-en-images: backlog
+  13-3-2-accueil-region-retour-en-images: review
   13-3-3-parcours-carte-et-profil: backlog
   13-3-4-resultats-et-budget-ar: backlog
   13-4-parcours-coureur-en-arabe: backlog

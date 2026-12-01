@@ -12,8 +12,11 @@ vi.mock(
     contenusServiceMock as unknown as typeof import('@/modules/contenus/service'),
 );
 
-import RegionPage, { dynamic as REGION_DYNAMIC } from './page';
+import { dictionnaire } from '@azzel/shared';
+
+import RegionPage, { dynamic as REGION_DYNAMIC, generateMetadata } from './page';
 import { estSousAr, liensInternes } from '@/test/liens-internes';
+import { fragmentsFrancaisPresents } from '@/test/textes-interface';
 
 const PARAMS_FR = Promise.resolve({ lang: 'fr' });
 const PARAMS_AR = Promise.resolve({ lang: 'ar' });
@@ -134,5 +137,75 @@ describe('page /region — liens internes localisés (13.3.1)', () => {
     expect(liens).toContain('/parcours');
     expect(liens).toContain('/');
     expect(liens.filter((href) => estSousAr(href))).toEqual([]);
+  });
+});
+
+describe('page /region — traduite en arabe (13.3.2)', () => {
+  const ar = dictionnaire('ar');
+  const fr = dictionnaire('fr');
+  let htmlAr = '';
+
+  beforeAll(async () => {
+    contenusServiceMock.getRegionPage.mockResolvedValue({ blocs: BLOCS });
+    const flux = await renderToReadableStream(<RegionPage params={PARAMS_AR} />);
+    htmlAr = await new Response(flux).text();
+  });
+
+  it('aucun texte d’interface français (région et vitrine) dans le HTML', () => {
+    expect(fragmentsFrancaisPresents(htmlAr, fr.region, fr.vitrine)).toEqual([]);
+  });
+
+  it('garde du test : la même vérification trouve les textes dans la page française', async () => {
+    expect(fragmentsFrancaisPresents(await rendu(), fr.region, fr.vitrine).length).toBeGreaterThan(4);
+  });
+
+  it('textes arabes de la page : surtitre, titre, chapeau, liens', () => {
+    for (const texte of [
+      ar.region.surtitre,
+      ar.region.titre,
+      ar.region.chapeau,
+      ar.region.lienParcours,
+      ar.vitrine.revenirAccueil,
+    ]) {
+      expect(htmlAr, texte).toContain(texte);
+    }
+  });
+
+  it('page sans bloc : la note est en arabe', async () => {
+    contenusServiceMock.getRegionPage.mockResolvedValue({ blocs: [] });
+    const flux = await renderToReadableStream(<RegionPage params={PARAMS_AR} />);
+    const html = await new Response(flux).text();
+    expect(html).toContain(ar.region.sansBlocs);
+    expect(fragmentsFrancaisPresents(html, fr.region)).toEqual([]);
+  });
+
+  it('blocs saisis en base : chaque section marquée lang="fr" dir="ltr", contenu intact', () => {
+    const sections = htmlAr.match(/<section[^>]*aa-region-section[^>]*>/g) ?? [];
+    expect(sections).toHaveLength(BLOCS.length);
+    for (const section of sections) {
+      expect(section).toContain('lang="fr"');
+      expect(section).toContain('dir="ltr"');
+    }
+    expect(htmlAr).toContain('Hébergement');
+    expect(htmlAr).toContain('Ne défiez pas la montagne');
+  });
+
+  it('fr : aucune marque de langue ajoutée aux blocs', async () => {
+    expect(await rendu()).not.toContain('lang="fr"');
+  });
+
+  it('metadata : title et description en arabe, canonical sous /ar/region', async () => {
+    const meta = await generateMetadata({ params: PARAMS_AR });
+    expect(meta.title).toBe(ar.region.metadata.title);
+    expect(meta.description).toBe(ar.region.metadata.description);
+    expect(String(meta.title)).toMatch(/[\u0600-\u06FF]/);
+    expect(String(meta.description)).toMatch(/[\u0600-\u06FF]/);
+    expect(meta.alternates?.canonical).toBe('/ar/region');
+  });
+
+  it('metadata fr inchangée', async () => {
+    const meta = await generateMetadata({ params: PARAMS_FR });
+    expect(meta.title).toBe('La région');
+    expect(meta.description).toContain('Hébergement, restauration');
   });
 });

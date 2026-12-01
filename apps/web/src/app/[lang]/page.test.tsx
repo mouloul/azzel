@@ -35,11 +35,21 @@ vi.mock(
 
 // La date de course se lit en base (réglage d'administration) : isolée par mock,
 // le reste du module service garde son vrai comportement (compteur muet sans base).
-const dateCourseMock = vi.hoisted(() => ({ date: { libelle: 'printemps 2027', phrase: 'au printemps 2027' } }));
+const dateCourseMock = vi.hoisted(() => ({
+  date: { libelle: 'printemps 2027', phrase: 'au printemps 2027' } as import('@/modules/inscriptions/domain').DateCourseAffichee,
+}));
+// Compteur de places : muet par défaut (comme sans base), réglé par les tests 13.3.2.
+const placesMock = vi.hoisted(() => ({
+  etat: { capacite: 0, restantes: 0, afficher: false, complet: false },
+}));
 
 vi.mock('@/modules/inscriptions/service', async (importOriginal) => {
   const reel = await importOriginal<typeof import('@/modules/inscriptions/service')>();
-  return { ...reel, getDateCourseVitrine: vi.fn(async () => dateCourseMock.date) };
+  return {
+    ...reel,
+    getDateCourseVitrine: vi.fn(async () => dateCourseMock.date),
+    getPlacesVitrine: vi.fn(async () => placesMock.etat),
+  };
 });
 
 // Aucun numéro saisi en base : la page retombe sur ASSISTANCE_PHONE. Le store
@@ -57,7 +67,11 @@ vi.mock('@/modules/inscriptions/store', async (importOriginal) => {
 });
 
 import HomePage, { revalidate as ACCUEIL_REVALIDATE } from './page';
+import { dictionnaire } from '@azzel/shared';
+
+import { generateMetadata } from './page';
 import { estSousAr, liensInternes } from '@/test/liens-internes';
+import { fragmentsFrancaisPresents } from '@/test/textes-interface';
 
 const PARAMS_FR = Promise.resolve({ lang: 'fr' });
 const PARAMS_AR = Promise.resolve({ lang: 'ar' });
@@ -551,5 +565,135 @@ describe('accueil vitrine — liens internes localisés (13.3.1)', () => {
     expect(liens).toContain('/connexion?parcours=inscription');
     expect(liens).toContain('/parcours');
     expect(liens.filter((href) => estSousAr(href))).toEqual([]);
+  });
+});
+
+describe('accueil vitrine — traduit en arabe (13.3.2)', () => {
+  const ar = dictionnaire('ar');
+  let htmlAr = '';
+
+  async function renduAr(): Promise<string> {
+    const flux = await renderToReadableStream(<HomePage params={PARAMS_AR} />);
+    return await new Response(flux).text();
+  }
+
+  beforeAll(async () => {
+    sectionParcoursMock.getSectionParcours.mockResolvedValue(VUE_PARCOURS_ACCUEIL);
+    sponsorsServiceMock.getPartenairesSection.mockResolvedValue({
+      mode: 'B',
+      signature: null,
+      sponsors: [{ id: 's1', nom: 'Ifri', url: 'https://ifri.dz', logoUrl: null }],
+    });
+    dateCourseMock.date = {
+      libelle: 'printemps 2027',
+      phrase: 'au printemps 2027',
+      detail: { genre: 'saison', saison: 'printemps', annee: 2027 },
+    };
+    placesMock.etat = { capacite: 600, restantes: 150, afficher: true, complet: false };
+    try {
+      htmlAr = await renduAr();
+    } finally {
+      dateCourseMock.date = { libelle: 'printemps 2027', phrase: 'au printemps 2027' };
+      placesMock.etat = { capacite: 0, restantes: 0, afficher: false, complet: false };
+      sponsorsServiceMock.getPartenairesSection.mockResolvedValue(null);
+    }
+  });
+
+  it('aucun texte d’interface français (dictionnaires accueil et vitrine) dans le HTML', () => {
+    const dict = dictionnaire('fr');
+    expect(fragmentsFrancaisPresents(htmlAr, dict.accueil, dict.vitrine)).toEqual([]);
+  });
+
+  it('garde du test : la même vérification trouve bien les textes dans la page française', () => {
+    const dict = dictionnaire('fr');
+    expect(fragmentsFrancaisPresents(HTML_ACCUEIL, dict.accueil, dict.vitrine).length).toBeGreaterThan(40);
+  });
+
+  it('textes arabes présents : titre, rail, bilan, piliers, contact, compteur, partenaires, vidéo', () => {
+    for (const texte of [
+      ar.accueil.hero.titre,
+      ar.accueil.hero.participer,
+      ar.accueil.bilan.titre,
+      ar.accueil.valeurs.titre,
+      ar.accueil.valeurs.sport.titre,
+      ar.accueil.contact.titre,
+      ar.vitrine.partenaires.titre,
+      ar.vitrine.trailer.voir,
+      ar.vitrine.appelerEquipe,
+    ]) {
+      expect(htmlAr, texte).toContain(texte);
+    }
+    expect(htmlAr).toContain('المقاعد المتاحة: 150</strong> من أصل 600.');
+  });
+
+  it('date de course : rédigée en arabe depuis la forme structurée, jamais en français', () => {
+    expect(htmlAr).toContain('في ربيع 2027');
+    expect(htmlAr).toContain('ربيع 2027</dd>');
+    expect(htmlAr).not.toContain('printemps');
+  });
+
+  it('date publiée : chiffres occidentaux, fuseau d’Alger', async () => {
+    dateCourseMock.date = {
+      libelle: '26 mars 2027',
+      phrase: 'le 26 mars 2027',
+      detail: { genre: 'date', iso: '2027-03-26' },
+    };
+    try {
+      const html = (await renduAr()).replaceAll('<!-- -->', '');
+      expect(html).toContain('26 مارس 2027</dd>');
+      expect(html).toContain('في 26 مارس 2027');
+      expect(html).not.toMatch(/[\u0660-\u0669]/);
+    } finally {
+      dateCourseMock.date = { libelle: 'printemps 2027', phrase: 'au printemps 2027' };
+    }
+  });
+
+  it('date inconnue : « قريبًا », jamais « prochainement »', async () => {
+    dateCourseMock.date = { libelle: 'prochainement', phrase: 'prochainement' };
+    try {
+      const html = await renduAr();
+      expect(html).toContain('قريبًا');
+      expect(html).not.toContain('rochainement');
+    } finally {
+      dateCourseMock.date = { libelle: 'printemps 2027', phrase: 'au printemps 2027' };
+    }
+  });
+
+  it('alt des photos de la vitrine en arabe', () => {
+    const alts = [...htmlAr.matchAll(/<img[^>]*\salt="([^"]*)"/g)].map((m) => m[1] as string);
+    expect(alts).toContain(ar.accueil.hero.photoAlt);
+    expect(alts).toContain(ar.vitrine.photos.celebrationMontagne);
+    expect(alts).toContain(ar.vitrine.photos.arriveeGroupeMedailles);
+    for (const alt of alts.filter((a) => a !== '')) {
+      expect(alt).toMatch(/[\u0600-\u06FF]/);
+    }
+  });
+
+  it('nom du partenaire (saisi en base) marqué lang="fr" dir="ltr", libellé du lien en arabe', () => {
+    expect(htmlAr).toMatch(/<a[^>]*aria-label="زيارة موقع Ifri"[^>]*>/);
+    expect(htmlAr).toMatch(/<a(?![^>]*lang=)[^>]*><span lang="fr" dir="ltr">Ifri<\/span><\/a>/);
+  });
+
+  it('numéro de téléphone isolé en ltr dans la page arabe', () => {
+    expect(htmlAr).toMatch(/aa-contact-numero"><bdi dir="ltr">\+213/);
+  });
+
+  it('fr : aucune marque lang="fr" ajoutée ni numéro isolé', () => {
+    expect(HTML_ACCUEIL).not.toContain('lang="fr"');
+    expect(HTML_ACCUEIL).not.toContain('<bdi');
+  });
+
+  it('metadata : title et description en arabe, canonical sous /ar', async () => {
+    const meta = await generateMetadata({ params: PARAMS_AR });
+    expect(meta.title).toBe(ar.accueil.metadata.title);
+    expect(meta.description).toBe(ar.accueil.metadata.description);
+    expect(String(meta.description)).toMatch(/[\u0600-\u06FF]/);
+    expect(meta.alternates?.canonical).toBe('/ar');
+  });
+
+  it('metadata fr inchangée', async () => {
+    const meta = await generateMetadata({ params: PARAMS_FR });
+    expect(meta.title).toBe('Week-end Sportif Aït Aïssi');
+    expect(meta.alternates?.canonical).toBe('/');
   });
 });

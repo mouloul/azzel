@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { cheminLocalise } from '@azzel/shared';
+import { cheminLocalise, dictionnaire, interpoler } from '@azzel/shared';
 
 import { AaPhoto } from '@/components/aa-photo';
 import { assistancePhoneHref } from '@/components/assistance-button';
@@ -13,10 +13,11 @@ import {
 } from '@/components/glyphes-piliers';
 import { CompteurPlaces } from '@/components/compteur-places';
 import { SectionPartenaires } from '@/components/section-partenaires';
-import { PRESENTATIONS_EPREUVES } from '@/components/presentations-epreuves';
+import { presentationsEpreuves } from '@/components/presentations-epreuves';
 import { SectionParcours } from '@/components/section-parcours';
 import { TrailerBloc } from '@/components/trailer-bloc';
 import { lireTelephoneAssistancePublic } from '@/lib/assistance-phone';
+import { dateCourseDansLaLangue } from '@/lib/date-course';
 import { lectureBornee } from '@/lib/lecture-bornee';
 import { getParcoursDoc } from '@/modules/contenus/parcours/lecture';
 import { getSectionParcours } from '@/modules/contenus/section-parcours';
@@ -48,55 +49,17 @@ const TEASER_PROVISOIRE = 'https://www.youtube.com/watch?v=jpvFJ2vTPZA';
 // Valeurs du dossier de partenariat 2027 (« Notre vision ») ; chiffres du
 // bilan officiel de l'édition 2026 (réunion du 4 avril 2026).
 const PILIERS = [
-  {
-    Glyphe: GlypheYaz,
-    titre: 'Sport & santé',
-    accroche: 'De 7 à 77 ans, l’envie de bouger.',
-    texte:
-      'Les traileurs confirmés côtoient les familles : pendant que le trail s’élance dans la forêt, le stade Agni Lhoudh accueille compétitions, initiations et découvertes.',
-    chiffre: '96 %',
-    legende: 'des coureurs au départ ont franchi l’arrivée en 2026',
-  },
-  {
-    Glyphe: GlypheTala,
-    titre: 'Jeunesse',
-    accroche: 'Des disciplines nouvelles, le goût de l’effort.',
-    texte:
-      'Boxe, karaté, gymnastique, échecs : chaque discipline a sa zone sur le stade. Les jeunes regardent, s’essaient, et repartent parfois avec une passion.',
-    chiffre: '116 enfants',
-    legende: 'au départ de la Course Kids en 2026',
-  },
-  {
-    Glyphe: GlypheTabzimt,
-    titre: 'Liens entre générations',
-    accroche: 'Un même rendez-vous pour toutes les générations.',
-    texte:
-      'Anciens, familles et sportifs se retrouvent au village d’Aït Aïssi. Chants, bendir et plats partagés accompagnent les athlètes du départ à l’arrivée : ici, une course est aussi une fête.',
-    chiffre: '2 jours',
-    legende: 'de sport et de fête au village',
-  },
-  {
-    Glyphe: GlypheIngel,
-    titre: 'Nature & territoire',
-    accroche: 'La Kabylie, à travers ses sentiers.',
-    texte:
-      'Le trail traverse la forêt de Yakouren, l’un des grands massifs forestiers de la région, entre crêtes, sous-bois et ruelles du village. Une invitation à découvrir nos paysages.',
-    chiffre: '8 disciplines',
-    legende: 'sur le stade et dans la forêt en 2026',
-  },
-];
+  { cle: 'sport', Glyphe: GlypheYaz },
+  { cle: 'jeunesse', Glyphe: GlypheTala },
+  { cle: 'generations', Glyphe: GlypheTabzimt },
+  { cle: 'nature', Glyphe: GlypheIngel },
+] as const;
 
 import '../vue-parcours.css';
-import { langueDePage, metadonneesDePage, type PropsLangue } from '@/lib/alternates';
-
-const metadata = {
-  title: 'Week-end Sportif Aït Aïssi',
-  description:
-    'Deux trails au départ du stade Agni Lhoudh, au village d’Aït Aïssi. Dates, épreuves, parcours et informations pratiques de l’édition 2027.',
-};
+import { langueDePage, metadonneesDictionnaire, type PropsLangue } from '@/lib/alternates';
 
 export function generateMetadata({ params }: PropsLangue) {
-  return metadonneesDePage(params, '/', metadata);
+  return metadonneesDictionnaire(params, '/', (d) => d.accueil.metadata);
 }
 
 // Section partenaires lue en base (bascule A/B « sans dev », FR-22). La page
@@ -108,9 +71,10 @@ export const revalidate = 60;
 
 export default async function HomePage({ params }: PropsLangue) {
   const langue = await langueDePage(params);
+  const { accueil, vitrine } = dictionnaire(langue);
   // Chaque lecture en base est bornée (lib/lecture-bornee) : une base muette
   // ne doit ni bloquer le build, ni figer l'accueil.
-  const [telephone, partenaires, parcours, retourImages, places, dateCourse] = await Promise.all([
+  const [telephone, partenaires, parcours, retourImages, places, dateCourseBrute] = await Promise.all([
     // Déjà bornée, avec repli, dans lireTelephoneAssistancePublic.
     lireTelephoneAssistancePublic(),
     lectureBornee(getPartenairesSection(), null, 'partenaires'),
@@ -122,6 +86,7 @@ export default async function HomePage({ params }: PropsLangue) {
   // La vidéo de l'admin prime ; sans elle, le teaser provisoire. Le bloc ne
   // charge rien avant le clic : le budget de premier chargement est intact.
   const teaser = retourImages.trailer ?? resolveTrailerPlayer(TEASER_PROVISOIRE);
+  const dateCourse = dateCourseDansLaLangue(langue, dateCourseBrute);
 
   return (
     <>
@@ -148,14 +113,15 @@ export default async function HomePage({ params }: PropsLangue) {
           priority
           src={`${PHOTOS}/aitaissi-2026-ligne-depart-640.webp`}
           srcLarge={`${PHOTOS}/aitaissi-2026-ligne-depart-1280.webp`}
-          alt="Coureurs rassemblés au départ du trail, au stade Agni Lhoudh, édition 2026"
+          alt={accueil.hero.photoAlt}
           width={640}
           height={360}
         />
         <div className="aa-hero__veil" aria-hidden="true" />
         <div className="aa-hero__body">
           <h1 className="aa-hero__title" id="titre-accueil">
-            Week-end Sportif <em>Aït Aïssi</em>
+            {`${accueil.hero.titre} `}
+            <em>Aït Aïssi</em>
           </h1>
           <Crete />
           {/* Recette du 04/11/2026 : les quatre clés formaient un tableau cloisonné
@@ -163,24 +129,24 @@ export default async function HomePage({ params }: PropsLangue) {
               autres clés suivent sur une rangée — mêmes faits, même ordre. */}
           <dl className="aa-hero__rail">
             <div className="aa-hero__rail-vedette">
-              <dt>Date</dt>
+              <dt>{accueil.hero.date}</dt>
               <dd>
-                <span className="aa-hero__rang">2ᵉ édition</span>
+                <span className="aa-hero__rang">{accueil.hero.edition}</span>
                 {premiereMajuscule(dateCourse.libelle)}
               </dd>
             </div>
             <div className="aa-hero__rail-cles">
               <div className="aa-hero__cle">
-                <dt>Épreuves</dt>
-                <dd>Deux trails</dd>
+                <dt>{accueil.hero.epreuves}</dt>
+                <dd>{accueil.hero.epreuvesValeur}</dd>
               </div>
               <div className="aa-hero__cle">
-                <dt>Départ</dt>
-                <dd>Stade Agni Lhoudh</dd>
+                <dt>{accueil.hero.depart}</dt>
+                <dd>{accueil.hero.departValeur}</dd>
               </div>
               <div className="aa-hero__cle">
-                <dt>Cadre</dt>
-                <dd>Forêt de Yakouren</dd>
+                <dt>{accueil.hero.cadre}</dt>
+                <dd>{accueil.hero.cadreValeur}</dd>
               </div>
             </div>
           </dl>
@@ -189,22 +155,20 @@ export default async function HomePage({ params }: PropsLangue) {
               édition — sans chiffre ici, le bilan 2026 plus bas porte les chiffres
               officiels. */}
           <p className="aa-hero__meta">
-            Une première édition qui a dépassé toutes les attentes : le village
-            mobilisé, les sentiers de Yakouren pris d’assaut, une ambiance qu’on
-            n’oublie pas. Le trail d’Aït Aïssi revient {dateCourse.phrase}.
+            {interpoler(accueil.hero.meta, { date: dateCourse.phrase })}
           </p>
-          <CompteurPlaces places={places} />
+          <CompteurPlaces places={places} langue={langue} />
           <div className="aa-hero__actions">
             {/* Recette du 04/11/2026 : « Participer » plutôt que « S'inscrire » —
                 le parcours derrière (connexion puis inscription) est inchangé. */}
             <Link className="socle-action" href={cheminLocalise(langue, '/connexion?parcours=inscription')}>
-              Participer
+              {accueil.hero.participer}
             </Link>
             <a
               className="socle-action socle-action--contour"
               href={assistancePhoneHref(telephone)}
             >
-              Appeler l’équipe
+              {vitrine.appelerEquipe}
             </a>
           </div>
         </div>
@@ -223,29 +187,29 @@ export default async function HomePage({ params }: PropsLangue) {
         <div className="aa-section">
           {teaser !== null ? (
             <div className="aa-bilan__teaser">
-              <TrailerBloc player={teaser} auto />
+              <TrailerBloc player={teaser} libelles={vitrine.trailer} auto />
             </div>
           ) : null}
 
           <h2 className="aa-h2 aa-bilan__titre" id="titre-bilan-2026">
-            La première édition, c’est
+            {accueil.bilan.titre}
           </h2>
           <dl className="aa-bilan__rail">
             <div className="aa-bilan__stat">
-              <dt>Inscrits</dt>
+              <dt>{accueil.bilan.inscrits}</dt>
               <dd>279</dd>
             </div>
             <div className="aa-bilan__stat">
-              <dt>Dossards distribués</dt>
+              <dt>{accueil.bilan.dossards}</dt>
               <dd>222</dd>
             </div>
             <div className="aa-bilan__stat">
-              <dt>Finishers au trail</dt>
+              <dt>{accueil.bilan.finishers}</dt>
               <dd>214</dd>
-              <dd>dont 36 femmes</dd>
+              <dd>{accueil.bilan.dontFemmes}</dd>
             </div>
             <div className="aa-bilan__stat">
-              <dt>Enfants à la Course Kids</dt>
+              <dt>{accueil.bilan.enfants}</dt>
               <dd>116</dd>
             </div>
           </dl>
@@ -261,11 +225,13 @@ export default async function HomePage({ params }: PropsLangue) {
         langue={langue}
         entete={{
           id: 'titre-epreuves-2027',
-          surtitre: 'Les épreuves',
-          titre: 'Deux trails au départ du stade',
-          chapeau: `${premiereMajuscule(dateCourse.phrase)}, deux courses de trail partent du stade Agni Lhoudh, sur les sentiers de la forêt de Yakouren.`,
+          surtitre: accueil.epreuves.surtitre,
+          titre: accueil.epreuves.titre,
+          chapeau: interpoler(accueil.epreuves.chapeau, {
+            date: premiereMajuscule(dateCourse.phrase),
+          }),
         }}
-        presentations={PRESENTATIONS_EPREUVES}
+        presentations={presentationsEpreuves(langue)}
         sansLienDetail
         pied={
           <>
@@ -274,7 +240,7 @@ export default async function HomePage({ params }: PropsLangue) {
                 page ne publie pas. Un vrai bouton, qui dit ce qu'on y trouve. */}
             <p className="aa-liens-vitrine">
               <Link className="socle-action socle-action--contour" href={cheminLocalise(langue, '/parcours')}>
-                Voir les parcours en détail : carte, profil et ravitaillements
+                {accueil.epreuves.voirParcours}
               </Link>
             </p>
             <div className="aa-galerie">
@@ -282,20 +248,16 @@ export default async function HomePage({ params }: PropsLangue) {
                 <AaPhoto
                   src={`${PHOTOS}/aitaissi-2026-celebration-montagne-640.webp`}
                   srcLarge={`${PHOTOS}/aitaissi-2026-celebration-montagne-1280.webp`}
-                  alt="Coureurs en célébration sur le sentier, en montagne, édition 2026"
+                  alt={vitrine.photos.celebrationMontagne}
                   width={640}
                   height={360}
                 />
                 <div className="aa-galerie__corps">
-                  <p className="aa-galerie__surtitre">L’ambiance</p>
-                  <h3 className="aa-galerie__titre">Une arrivée qui tourne à la fête</h3>
-                  <p className="aa-galerie__texte">
-                    Chants, bendir et applaudissements : tout le village attend
-                    les coureurs sur la ligne. Ici, on ne franchit pas l’arrivée
-                    seul.
-                  </p>
+                  <p className="aa-galerie__surtitre">{accueil.epreuves.ambiance.surtitre}</p>
+                  <h3 className="aa-galerie__titre">{accueil.epreuves.ambiance.titre}</h3>
+                  <p className="aa-galerie__texte">{accueil.epreuves.ambiance.texte}</p>
                   <Link className="aa-lien-texte" href={cheminLocalise(langue, '/retour-en-images')}>
-                    Revivre l’édition 2026 en images
+                    {accueil.epreuves.ambiance.lien}
                   </Link>
                 </div>
               </article>
@@ -303,20 +265,16 @@ export default async function HomePage({ params }: PropsLangue) {
                 <AaPhoto
                   src={`${PHOTOS}/aitaissi-2026-arrivee-groupe-medailles-640.webp`}
                   srcLarge={`${PHOTOS}/aitaissi-2026-arrivee-groupe-medailles-1280.webp`}
-                  alt="Coureurs à l’arrivée, médailles au cou, édition 2026"
+                  alt={vitrine.photos.arriveeGroupeMedailles}
                   width={640}
                   height={360}
                 />
                 <div className="aa-galerie__corps">
-                  <p className="aa-galerie__surtitre">La région et la nature</p>
-                  <h3 className="aa-galerie__titre">Au cœur de la forêt de Yakouren</h3>
-                  <p className="aa-galerie__texte">
-                    Chênes, crêtes et villages perchés de Kabylie : venir courir à
-                    Aït Aïssi, c’est aussi découvrir un territoire. Où dormir, comment
-                    venir, que voir autour.
-                  </p>
+                  <p className="aa-galerie__surtitre">{accueil.epreuves.region.surtitre}</p>
+                  <h3 className="aa-galerie__titre">{accueil.epreuves.region.titre}</h3>
+                  <p className="aa-galerie__texte">{accueil.epreuves.region.texte}</p>
                   <Link className="aa-lien-texte" href={cheminLocalise(langue, '/region')}>
-                    Découvrir la région et préparer son séjour
+                    {accueil.epreuves.region.lien}
                   </Link>
                 </div>
               </article>
@@ -332,59 +290,55 @@ export default async function HomePage({ params }: PropsLangue) {
         aria-labelledby="titre-piliers"
       >
         <div className="aa-section">
-          <p className="aa-eyebrow">Nos valeurs</p>
+          <p className="aa-eyebrow">{accueil.valeurs.surtitre}</p>
           <h2 className="aa-h2" id="titre-piliers">
-            Le sport comme trait d’union
+            {accueil.valeurs.titre}
           </h2>
-          <p className="aa-lead">
-            Né d’une idée simple, réunir tout un village et bien au-delà autour
-            du sport, le Week-end Sportif est porté par le comité de village, le
-            club sportif de jeunes et les associations d’Aït Aïssi. Une
-            conviction le guide : le sport rassemble les générations et fait
-            vivre un territoire.
-          </p>
+          <p className="aa-lead">{accueil.valeurs.chapeau}</p>
           <ol className="aa-piliers">
-            {PILIERS.map(({ Glyphe, titre, accroche, texte, chiffre, legende }) => (
-              <li className="aa-piliers__item" key={titre}>
-                <article className="aa-card aa-pilier">
-                  <Glyphe />
-                  <h3 className="aa-pilier__titre">{titre}</h3>
-                  <p className="aa-pilier__accroche">{accroche}</p>
-                  <p className="aa-pilier__texte">{texte}</p>
-                  <p className="aa-pilier__fait">
-                    <span className="aa-pilier__chiffre">{chiffre}</span>
-                    <span className="aa-pilier__legende">{legende}</span>
-                  </p>
-                </article>
-              </li>
-            ))}
+            {PILIERS.map(({ cle, Glyphe }) => {
+              const { titre, accroche, texte, chiffre, legende } = accueil.valeurs[cle];
+              return (
+                <li className="aa-piliers__item" key={cle}>
+                  <article className="aa-card aa-pilier">
+                    <Glyphe />
+                    <h3 className="aa-pilier__titre">{titre}</h3>
+                    <p className="aa-pilier__accroche">{accroche}</p>
+                    <p className="aa-pilier__texte">{texte}</p>
+                    <p className="aa-pilier__fait">
+                      <span className="aa-pilier__chiffre">{chiffre}</span>
+                      <span className="aa-pilier__legende">{legende}</span>
+                    </p>
+                  </article>
+                </li>
+              );
+            })}
           </ol>
         </div>
       </section>
 
-      <SectionPartenaires view={partenaires} />
+      <SectionPartenaires view={partenaires} langue={langue} />
 
       <section
         className="vitrine-bande vitrine-bande--foret"
         aria-labelledby="titre-contact"
       >
         <div className="aa-section">
-          <p className="aa-eyebrow">Contact</p>
+          <p className="aa-eyebrow">{accueil.contact.surtitre}</p>
           <h2 className="aa-h2" id="titre-contact">
-            Appelez l’équipe
+            {accueil.contact.titre}
           </h2>
-          <p className="aa-lead">
-            Une question sur les inscriptions ou les épreuves ? L’équipe du Week-end
-            Sportif Aït Aïssi vous répond au téléphone.
-          </p>
+          <p className="aa-lead">{accueil.contact.chapeau}</p>
           <div className="aa-section__actions">
             <a
               className="socle-action socle-action--contour"
               href={assistancePhoneHref(telephone)}
             >
-              Appeler l’équipe
+              {vitrine.appelerEquipe}
             </a>
-            <p className="aa-contact-numero">{telephone}</p>
+            <p className="aa-contact-numero">
+              {langue === 'fr' ? telephone : <bdi dir="ltr">{telephone}</bdi>}
+            </p>
           </div>
         </div>
       </section>

@@ -12,8 +12,11 @@ vi.mock(
 
 import type { TrailerPlayer, TemoignageView } from '@/modules/retour-images/domain';
 
-import RetourEnImagesPage, { dynamic as RETOUR_DYNAMIC } from './page';
+import { dictionnaire } from '@azzel/shared';
+
+import RetourEnImagesPage, { dynamic as RETOUR_DYNAMIC, generateMetadata } from './page';
 import { estSousAr, liensInternes } from '@/test/liens-internes';
+import { fragmentsFrancaisPresents } from '@/test/textes-interface';
 
 const PARAMS_FR = Promise.resolve({ lang: 'fr' });
 const PARAMS_AR = Promise.resolve({ lang: 'ar' });
@@ -176,5 +179,82 @@ describe('page /retour-en-images — liens internes localisés (13.3.1)', () => 
     expect(liens).toContain('/parcours');
     expect(liens).toContain('/');
     expect(liens.filter((href) => estSousAr(href))).toEqual([]);
+  });
+});
+
+describe('page /retour-en-images — traduite en arabe (13.3.2)', () => {
+  const ar = dictionnaire('ar');
+  const fr = dictionnaire('fr');
+  let htmlAr = '';
+
+  beforeAll(async () => {
+    serviceMock.getRetourImagesPage.mockResolvedValue(TRAILER_YOUTUBE);
+    const flux = await renderToReadableStream(<RetourEnImagesPage params={PARAMS_AR} />);
+    htmlAr = await new Response(flux).text();
+  });
+
+  it('aucun texte d’interface français (retour en images et vitrine) dans le HTML', () => {
+    expect(fragmentsFrancaisPresents(htmlAr, fr.retourEnImages, fr.vitrine)).toEqual([]);
+  });
+
+  it('garde du test : la même vérification trouve les textes dans la page française', async () => {
+    const html = await rendu(TRAILER_YOUTUBE);
+    expect(fragmentsFrancaisPresents(html, fr.retourEnImages, fr.vitrine).length).toBeGreaterThan(20);
+  });
+
+  it('textes arabes : titres, vidéo, galerie, crédit, liens', () => {
+    for (const texte of [
+      ar.retourEnImages.surtitre,
+      ar.retourEnImages.titre,
+      ar.retourEnImages.chapeau,
+      ar.retourEnImages.titreFilm,
+      ar.retourEnImages.titreTemoignages,
+      ar.retourEnImages.titreGalerie,
+      ar.retourEnImages.credit,
+      ar.retourEnImages.lienParcours,
+      ar.vitrine.revenirAccueil,
+      ar.vitrine.trailer.voir,
+      ar.vitrine.trailer.chargementDiffere,
+    ]) {
+      expect(htmlAr, texte).toContain(texte);
+    }
+  });
+
+  it('alt des quinze photos de la galerie en arabe, tous distincts', () => {
+    const images = (htmlAr.match(/<img[^>]*>/g) ?? []).filter((image) => image.includes('photos-2026'));
+    const alts = images.map((image) => image.match(/alt="([^"]*)"/)?.[1] ?? '');
+    expect(alts).toHaveLength(15);
+    expect(new Set(alts).size).toBe(15);
+    for (const alt of alts) {
+      expect(alt).toMatch(/[\u0600-\u06FF]/);
+      expect(alt).toContain('2026');
+    }
+  });
+
+  it('témoignages saisis en base : conteneur lang="fr" dir="ltr", texte intact', () => {
+    const conteneur = htmlAr.match(/<div[^>]*aa-temoignages[^>]*>/)?.[0] ?? '';
+    expect(conteneur).toContain('lang="fr"');
+    expect(conteneur).toContain('dir="ltr"');
+    expect(htmlAr).toContain('Des sentiers magnifiques, une organisation impeccable.');
+    expect(htmlAr).toContain('Course Kids 2026');
+  });
+
+  it('fr : aucune marque de langue ajoutée aux témoignages', async () => {
+    expect(await rendu(TRAILER_YOUTUBE)).not.toContain('lang="fr"');
+  });
+
+  it('metadata : title et description en arabe, canonical sous /ar/retour-en-images', async () => {
+    const meta = await generateMetadata({ params: PARAMS_AR });
+    expect(meta.title).toBe(ar.retourEnImages.metadata.title);
+    expect(meta.description).toBe(ar.retourEnImages.metadata.description);
+    expect(String(meta.title)).toMatch(/[\u0600-\u06FF]/);
+    expect(String(meta.description)).toMatch(/[\u0600-\u06FF]/);
+    expect(meta.alternates?.canonical).toBe('/ar/retour-en-images');
+  });
+
+  it('metadata fr inchangée', async () => {
+    const meta = await generateMetadata({ params: PARAMS_FR });
+    expect(meta.title).toBe('Retour en images');
+    expect(meta.description).toContain('Vidéo de la première édition');
   });
 });

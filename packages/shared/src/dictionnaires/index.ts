@@ -4,6 +4,7 @@ import { en } from './en';
 import { fr, type Dictionnaire } from './fr';
 
 export type { Dictionnaire } from './fr';
+export { interpoler } from './interpoler';
 
 const DICTIONNAIRES: Readonly<Record<Langue, Dictionnaire>> = { fr, ar, en };
 

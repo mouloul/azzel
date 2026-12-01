@@ -1,9 +1,10 @@
 import Link from 'next/link';
 
-import { cheminLocalise } from '@azzel/shared';
+import { cheminLocalise, dictionnaire, type Dictionnaire } from '@azzel/shared';
 
 import { AaPhoto } from '@/components/aa-photo';
 import { Crete, Frise } from '@/components/frise';
+import { attributsContenuBase } from '@/lib/contenu-base';
 import { lectureBornee } from '@/lib/lecture-bornee';
 import {
   RETOUR_IMAGES_PAGE_VIDE,
@@ -14,7 +15,7 @@ import { getRetourImagesPage } from '@/modules/retour-images/service';
 import { TrailerBloc } from '@/components/trailer-bloc';
 
 import '../../vitrine-textes.css';
-import { langueDePage, metadonneesDePage, type PropsLangue } from '@/lib/alternates';
+import { langueDePage, metadonneesDictionnaire, type PropsLangue } from '@/lib/alternates';
 
 const PHOTOS = '/charte/photos-2026';
 
@@ -23,22 +24,22 @@ const PHOTOS = '/charte/photos-2026';
  * le sujet principal sont écartées : la page est publique et aucune
  * autorisation parentale n'a été recueillie.
  */
-const GALERIE_2026: readonly { nom: string; alt: string }[] = [
-  { nom: 'ligne-depart', alt: 'Coureurs rassemblés sur la ligne de départ du trail, édition 2026' },
-  { nom: 'depart-peloton', alt: 'Le peloton s’élance sur le terrain du village, édition 2026' },
-  { nom: 'coureur-847', alt: 'Coureur en maillot rayé, dossard 847, sur le parcours, édition 2026' },
-  { nom: 'celebration-montagne', alt: 'Coureurs en célébration sur le sentier, en montagne, édition 2026' },
-  { nom: 'accueil-public', alt: 'Un coureur salue, bras ouverts, le public massé le long du parcours, édition 2026' },
-  { nom: 'accueil-village', alt: 'Femmes du village en tenue traditionnelle offrant un plat aux coureurs, édition 2026' },
-  { nom: 'fete-medaille', alt: 'Coureur médaillé fêté par les femmes du village, édition 2026' },
-  { nom: 'arrivee-groupe-medailles', alt: 'Coureurs à l’arrivée, médailles au cou, édition 2026' },
-  { nom: 'pouces-leves', alt: 'Trois coureurs souriants, pouces levés, dossards au torse, édition 2026' },
-  { nom: 'coureurs-dossards', alt: 'Cinq coureurs posent ensemble après la course, édition 2026' },
-  { nom: 'arche-village', alt: 'L’arche du trail et la foule dans le village-départ, édition 2026' },
-  { nom: 'public-arche', alt: 'Le public rassemblé sous l’arche d’arrivée, édition 2026' },
-  { nom: 'groupe-benevoles', alt: 'Grande photo de groupe des bénévoles et des participants, édition 2026' },
-  { nom: 'groupe-participants', alt: 'Participants réunis pour une photo de groupe devant les tentes, édition 2026' },
-  { nom: 'tennis-de-table', alt: 'Partie de tennis de table dans le village du week-end sportif, édition 2026' },
+const GALERIE_2026: readonly { nom: string; alt: keyof Dictionnaire['vitrine']['photos'] }[] = [
+  { nom: 'ligne-depart', alt: 'ligneDepart' },
+  { nom: 'depart-peloton', alt: 'departPeloton' },
+  { nom: 'coureur-847', alt: 'coureur847' },
+  { nom: 'celebration-montagne', alt: 'celebrationMontagne' },
+  { nom: 'accueil-public', alt: 'accueilPublic' },
+  { nom: 'accueil-village', alt: 'accueilVillage' },
+  { nom: 'fete-medaille', alt: 'feteMedaille' },
+  { nom: 'arrivee-groupe-medailles', alt: 'arriveeGroupeMedailles' },
+  { nom: 'pouces-leves', alt: 'poucesLeves' },
+  { nom: 'coureurs-dossards', alt: 'coureursDossards' },
+  { nom: 'arche-village', alt: 'archeVillage' },
+  { nom: 'public-arche', alt: 'publicArche' },
+  { nom: 'groupe-benevoles', alt: 'groupeBenevoles' },
+  { nom: 'groupe-participants', alt: 'groupeParticipants' },
+  { nom: 'tennis-de-table', alt: 'tennisDeTable' },
 ];
 
 // Page dédiée (arborescence charte) — la matière 1ʳᵉ édition reste une question
@@ -46,18 +47,16 @@ const GALERIE_2026: readonly { nom: string; alt: string }[] = [
 // la page reste digne (intro + galerie) sans section vide ni « bientôt ».
 export const dynamic = 'force-dynamic';
 
-const metadata = {
-  title: 'Retour en images',
-  description:
-    'Vidéo de la première édition, témoignages des coureurs et photos du Week-end Sportif Aït Aïssi 2026.',
-};
-
 export function generateMetadata({ params }: PropsLangue) {
-  return metadonneesDePage(params, '/retour-en-images', metadata);
+  return metadonneesDictionnaire(params, '/retour-en-images', (d) => d.retourEnImages.metadata);
 }
 
 export default async function RetourEnImagesPage({ params }: PropsLangue) {
   const langue = await langueDePage(params);
+  const { retourEnImages, vitrine } = dictionnaire(langue);
+  // Témoignages saisis en base : en français jusqu'à la 13.7, marqués comme
+  // tels quand la page est servie dans une autre langue.
+  const marqueBase = attributsContenuBase(langue);
   // Page publique : aucune erreur ne doit casser la coquille (intro + galerie).
   // La panne de base est déjà dégradée en vue vide par le service (warning) ;
   // ici, toute erreur résiduelle (organisation absente, bug de code) rend
@@ -78,32 +77,28 @@ export default async function RetourEnImagesPage({ params }: PropsLangue) {
       <Frise />
       <section className="vitrine-bande" aria-labelledby="titre-retour-images">
         <div className="aa-section">
-          <p className="aa-eyebrow">Édition 2026</p>
+          <p className="aa-eyebrow">{retourEnImages.surtitre}</p>
           <h1 className="aa-h2" id="titre-retour-images">
-            Retour en images
+            {retourEnImages.titre}
           </h1>
           <Crete />
-          <p className="aa-lead">
-            En 2026, la première édition a réuni coureurs, familles et bénévoles
-            au village d’Aït Aïssi. Retrouvez ici la vidéo de l’édition, les mots
-            des coureurs et quelques images du week-end.
-          </p>
+          <p className="aa-lead">{retourEnImages.chapeau}</p>
 
           {trailer !== null ? (
             <section className="aa-retour-section" aria-labelledby="titre-trailer">
               <h2 className="aa-h3" id="titre-trailer">
-                Le film de la première édition
+                {retourEnImages.titreFilm}
               </h2>
-              <TrailerBloc player={trailer} />
+              <TrailerBloc player={trailer} libelles={vitrine.trailer} />
             </section>
           ) : null}
 
           {temoignages.length > 0 ? (
             <section className="aa-retour-section" aria-labelledby="titre-temoignages">
               <h2 className="aa-h3" id="titre-temoignages">
-                Ils ont couru en 2026
+                {retourEnImages.titreTemoignages}
               </h2>
-              <div className="aa-temoignages">
+              <div className="aa-temoignages" {...marqueBase}>
                 {temoignages.map((temoignage) => (
                   <article className="aa-card aa-temoignage" key={temoignage.id}>
                     <div className="aa-temoignage__entete">
@@ -128,7 +123,7 @@ export default async function RetourEnImagesPage({ params }: PropsLangue) {
 
           <section className="aa-retour-section" aria-labelledby="titre-galerie">
             <h2 className="aa-h3" id="titre-galerie">
-              La galerie 2026
+              {retourEnImages.titreGalerie}
             </h2>
             <div className="aa-galerie aa-galerie--photos">
               {GALERIE_2026.map((photo) => (
@@ -136,21 +131,21 @@ export default async function RetourEnImagesPage({ params }: PropsLangue) {
                   key={photo.nom}
                   src={`${PHOTOS}/aitaissi-2026-${photo.nom}-640.webp`}
                   srcLarge={`${PHOTOS}/aitaissi-2026-${photo.nom}-1280.webp`}
-                  alt={photo.alt}
+                  alt={vitrine.photos[photo.alt]}
                   width={640}
                   height={360}
                 />
               ))}
             </div>
-            <p className="aa-note">Photos officielles de l’édition 2026 — @rabahhouali.</p>
+            <p className="aa-note">{retourEnImages.credit}</p>
           </section>
 
           <p className="aa-liens-vitrine">
             <Link className="aa-lien-texte" href={cheminLocalise(langue, '/parcours')}>
-              Découvrir les parcours 2027
+              {retourEnImages.lienParcours}
             </Link>
             <Link className="aa-lien-texte" href={cheminLocalise(langue, '/')}>
-              Revenir à l’accueil
+              {vitrine.revenirAccueil}
             </Link>
           </p>
         </div>
