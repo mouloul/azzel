@@ -378,3 +378,15 @@ Revue à 4 couches (Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance
 - source_spec: `_bmad-output/implementation-artifacts/spec-13-2-ecriture-droite-a-gauche-typographie-arabe.md`
   summary: Refixer les seuils de budget de `/ar` (aujourd'hui avertissement non bloquant dans `scripts/check-budget.sh`) une fois le contenu traduit, et les rendre de nouveau bloquants.
   evidence: décision PO du 2026-12-01. Mesure 13.2 avec contenu encore français : chemin critique 322 Kio (seuil 300), poids réel 386 Kio (seuil 350) — Plex 400 préchargée à la place de Barlow 800, plus les graisses Inter des titres français. À reprendre en fin de story 13.3.
+
+- source_spec: none
+  summary: Story 13.3.2 — accueil, région et retour en images en arabe (dictionnaires, metadata, alt, piliers, bilan, gabarits de date de course ; contenus de base marqués lang="fr" jusqu'à 13.7).
+  evidence: découpage de la 13.3 décidé par le PO le 2026-12-01 (environ 300 chaînes, une vingtaine de fichiers) ; inventaire de l'éclaireur du 2026-12-01.
+
+- source_spec: none
+  summary: Story 13.3.3 — parcours, carte 3D, profil et ravitaillements en arabe (section-parcours, vue-parcours, profil-*, carte-parcours, ravitaillements-* traduits dans les dictionnaires), avec les reports 13.2 « titres serrés » et « dir="ltr" limité à l'axe ».
+  evidence: découpage de la 13.3 (PO, 2026-12-01) ; décision PO : les ravitaillements (ravitaillements-parcours.ts) vont dans les dictionnaires.
+
+- source_spec: none
+  summary: Story 13.3.4 — résultats en arabe (page, resultats-live, carte-course, classements.ts et fraicheur-course.ts paramétrés par la langue sans changer la sortie fr), puis seuils de budget /ar refixés et rebloquants.
+  evidence: découpage de la 13.3 (PO, 2026-12-01) ; report 13.2 sur les seuils /ar.
