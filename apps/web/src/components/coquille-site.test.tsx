@@ -143,3 +143,39 @@ describe('coquille du site — langue et direction (story 13.1)', () => {
     expect(entete).toContain('>English</a>');
   });
 });
+
+describe('coquille du site — préchargement des polices (story 13.2)', () => {
+  const enfant = <p>Contenu de page</p>;
+  const precharges = (html: string) =>
+    [...html.matchAll(/<link rel="preload" href="([^"]+)" as="font"/g)].map((m) => m[1]);
+
+  it('fr : Barlow 800 puis Inter 400, inchangé', () => {
+    const html = renderToStaticMarkup(CoquilleSite({ langue: 'fr', children: enfant }));
+    expect(precharges(html)).toEqual([
+      '/charte/fonts/barlow-condensed-latin-800-normal.woff2',
+      '/charte/fonts/inter-latin-400-normal.woff2',
+    ]);
+  });
+
+  it('en : inchangé par rapport au français', () => {
+    const html = renderToStaticMarkup(CoquilleSite({ langue: 'en', children: enfant }));
+    expect(precharges(html)).toEqual([
+      '/charte/fonts/barlow-condensed-latin-800-normal.woff2',
+      '/charte/fonts/inter-latin-400-normal.woff2',
+    ]);
+  });
+
+  it('ar : Plex Arabic 400 et Inter 400, aucune référence à Barlow', () => {
+    const html = renderToStaticMarkup(CoquilleSite({ langue: 'ar', children: enfant }));
+    expect(precharges(html)).toEqual([
+      '/charte/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2',
+      '/charte/fonts/inter-latin-400-normal.woff2',
+    ]);
+    expect(html).not.toContain('barlow');
+  });
+
+  it('fr : aucune référence à Plex Arabic dans le HTML', () => {
+    const html = renderToStaticMarkup(CoquilleSite({ langue: 'fr', children: enfant }));
+    expect(html).not.toContain('ibm-plex-sans-arabic');
+  });
+});

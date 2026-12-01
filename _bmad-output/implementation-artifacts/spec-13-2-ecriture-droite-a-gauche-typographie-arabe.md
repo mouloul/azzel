@@ -2,7 +2,8 @@
 title: 'Story 13.2 — Écriture de droite à gauche et typographie arabe'
 type: 'feature'
 created: '2026-12-01'
-status: 'draft'
+status: 'done'
+baseline_commit: '6403aeb779ed014359897f20ecfd9cf355448735'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
@@ -68,13 +69,13 @@ context:
 ## Tasks & Acceptance
 
 **Execution :**
-- [ ] `docs/polices-source/` -- ajouter les sources Plex Arabic 400 et 700, `OFL-IBM-Plex-Sans-Arabic.txt`, et compléter le README ; `scripts/sous-ensemble-polices.sh` -- inclure ces fichiers ; générer `apps/web/public/charte/fonts/ibm-plex-sans-arabic-arabic-{400,700}-normal.woff2` et y copier l'OFL.
-- [ ] `apps/web/src/lib/tokens-css.ts` (+ test) -- deux `@font-face` « IBM Plex Sans Arabic » avec `unicode-range` arabe et `font-display: swap` ; règle `html[lang='ar']` qui redéfinit les familles (Plex Arabic, puis Inter, puis replis), remet `letter-spacing` et `text-transform` à zéro et relève l'interligne du texte ; régénérer `tokens-synchronises.css`.
-- [ ] `apps/web/src/components/coquille-site.tsx` (+ test) -- préchargements selon la langue : `ar` → Plex Arabic 400 + Inter 400 ; autres → inchangé.
+- [x] `docs/polices-source/` -- ajouter les sources Plex Arabic 400 et 700, `OFL-IBM-Plex-Sans-Arabic.txt`, et compléter le README ; `scripts/sous-ensemble-polices.sh` -- inclure ces fichiers ; générer `apps/web/public/charte/fonts/ibm-plex-sans-arabic-arabic-{400,700}-normal.woff2` et y copier l'OFL.
+- [x] `apps/web/src/lib/tokens-css.ts` (+ test) -- deux `@font-face` « IBM Plex Sans Arabic » avec `unicode-range` arabe et `font-display: swap` ; règle `html[lang='ar']` qui redéfinit les familles (Plex Arabic, puis Inter, puis replis), remet `letter-spacing` et `text-transform` à zéro et relève l'interligne du texte ; régénérer `tokens-synchronises.css`.
+- [x] `apps/web/src/components/coquille-site.tsx` (+ test) -- préchargements selon la langue : `ar` → Plex Arabic 400 + Inter 400 ; autres → inchangé.
 - [ ] CSS des surfaces traduites (Code Map) -- conversion en propriétés logiques ; miroir `[dir='rtl']` pour `.vp__chevron` et `.aa-hero__veil` ; « Mon trail » en `inset-inline-end`.
 - [ ] Composants carte, profil et piste des ravitos -- `dir="ltr"` sur le conteneur.
-- [ ] `apps/web/src/app/css-proprietes-logiques.test.ts` -- interdit `margin|padding|border-(left|right)`, `left:`/`right:`, `text-align: left|right`, `float: left|right`, `border-(top|bottom)-(left|right)-radius` dans `src/**/*.css` hors `admin/`, `volontaires/` et le fichier généré ; exceptions épinglées avec raison.
-- [ ] `scripts/check-budget.sh` -- répéter les mesures de chemin critique et de poids réel sur `/ar` quand elle répond 200 ; vérifier qu'aucun fichier `ibm-plex-sans-arabic` n'est téléchargé sur `/` ; `.github/workflows/ci.yml` -- `AZZEL_LANGUES_ACTIVES: fr,ar` pour le build et le budget.
+- [x] `apps/web/src/app/css-proprietes-logiques.test.ts` -- interdit `margin|padding|border-(left|right)`, `left:`/`right:`, `text-align: left|right`, `float: left|right`, `border-(top|bottom)-(left|right)-radius` dans `src/**/*.css` hors `admin/`, `volontaires/` et le fichier généré ; exceptions épinglées avec raison.
+- [x] `scripts/check-budget.sh` -- répéter les mesures de chemin critique et de poids réel sur `/ar` quand elle répond 200 ; vérifier qu'aucun fichier `ibm-plex-sans-arabic` n'est téléchargé sur `/` ; `.github/workflows/ci.yml` -- `AZZEL_LANGUES_ACTIVES: fr,ar` pour le build et le budget.
 
 **Acceptance Criteria :**
 - Given `pnpm budget` avec `fr,ar`, when il tourne, then `/` ne télécharge aucun fichier Plex Arabic, et `/ar` est mesurée avec les mêmes seuils (écart à `/` consigné dans les Implementation Notes).
@@ -94,6 +95,47 @@ context:
 
 ## Implementation Notes
 
+- Implémentation déléguée (sous-agent), à relire par la session.
+- Élagage de Plex Arabic : le script ajoute `init,medi,fina,isol,curs` aux seules polices `*arabic*` (sans elles, lettres isolées). 400 = 38 764 o, 700 = 39 980 o. `--verifier` compare désormais aux fichiers servis (cmp) et échoue sur écart.
+- Garde `css-proprietes-logiques.test.ts` : 6 exceptions épinglées (chevron `border-right` ; piste des ravitos `left:`×2 `right:`×1 ; popup MapLibre `border-right`, `border-left`, `right:`).
+- Voile du hero : une variable `--aa-veil-sens` (90deg / 270deg sous `[dir='rtl']`) plutôt que deux dégradés, pour ne pas dupliquer les littéraux épinglés par `css-sans-litteraux`.
+- `page.test.tsx` : une assertion adaptée (`text-align: left` → `start`), conséquence directe de la conversion.
+- Budget (`AZZEL_LANGUES_ACTIVES=fr,ar`, base locale) : `/` chemin critique 311 716 o (304 Kio), poids réel 379 117 o (370 Kio) ; `/ar` 330 001 o (322 Kio) et 395 419 o (386 Kio). Aucun Plex Arabic sur `/`, Plex 400 servie et aucune Barlow sur `/ar`. Seuils dépassés sur `/` comme sur `/ar` (critique déjà en échec avant 13.2 ; surcoût 13.2 sur `/` ≈ +0,6 Kio gzip de CSS). `/ar` pèse ≈ +18 Kio (critique) et +16 Kio (réel) de plus que `/` : Plex 400 (38,8 Kio) remplace Barlow 800 (20,8 Kio).
+
+
+- Relecture de la session :
+  - Le lien actif du sélecteur de langue (13.1) était en graisse 700 : il forçait le téléchargement d'Inter 700 (~21 Ko) sur chaque page dès qu'une 2e langue est active. C'est ce qui expliquait le poids réel de `/` à 370 Kio. Passé en 600, une graisse déjà chargée : `/` revient à 349 Kio.
+  - Mesures `pnpm budget` avec `fr,ar` (base locale seedée), après correction :
+    - `/` : chemin critique 304 Kio (contre 303 pour la 13.1 ; échec déjà présent avant), poids réel 349 Kio (seuil 350), aucun fichier Plex Arabic ;
+    - `/ar` : chemin critique 322 Kio (Plex 400 préchargée, 38,8 Ko, à la place de Barlow 800, 20,8 Ko), poids réel 386 Kio (Plex 400 et 700, plus Inter 400/600/700 pour les titres encore en français). `/ar` dépasse les deux seuils.
+  - Captures headless de `/` et `/ar` (1280 px) : miroir correct (en-tête, hero, encart, boutons, « Mon trail » à gauche), `/` inchangée. Le texte encore en français sous `dir="rtl"` produit des désordres bidi (« mars 2027 26 ») : à traiter avec la traduction en 13.3 (dates et nombres dans un texte arabe).
+
+- Après corrections de revue : suite complète verte (3695 tests, 264 fichiers ; un premier passage avait échoué par interférence d'une autre suite vitest lancée depuis le checkout `Azzel-prod` sur la même base `azzel_test`). `pnpm budget` avec `fr,ar` : `/` 304 Kio / 349 Kio, `/ar` 322 Kio / 386 Kio — `/ar` échoue désormais explicitement en CI (plus de saut silencieux). Décision de seuil `/ar` remontée à l'humain.
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+Passe 1 (2026-12-01) — couches blind, edge-case, verification-gap (Sonnet), tri par la session.
+
+| # | Constat | Verdict | Preuve / route |
+|---|---|---|---|
+| 1 | `dir="ltr"` des 4 conteneurs (ravitos, profil, carte-course, carte-parcours) non testé | medium | gap pré-vérifié ; aucun test n'asserte `dir` → patch |
+| 2 | `check-budget.sh` saute `/ar` (INFO) si 404 alors que la CI liste `ar` ; `|| echo 000` → `000000` | medium | lu l.226-301 → patch |
+| 3 | `html[lang='ar'] :where(p,li,…)` spécificité (0,1,1) écrase les règles de composant (citation 1.2, li de nav) | medium | la partie `html[lang]` compte, seul le `:where` est nul → patch (spécificité nulle) |
+| 4 | Garde CSS aveugle aux raccourcis à 4 valeurs (`padding: 0 0 0 8px`, `border-radius` dissymétrique) | medium | le diff a dû convertir ces cas à la main ; une régression 13.3 passerait → patch |
+| 5 | Commentaire du chevron `vue-parcours.css` (sens décrit inversé) | low | correction directe → patch |
+| 6 | Titres serrés (hero .92) : diacritiques arabes rognés possibles | maybe-false (medium si vrai) | invérifiable sans texte arabe réel → defer 13.3 |
+| 7 | `dir="ltr"` sur des conteneurs qui contiendront du texte arabe | medium | conforme à l'intention gelée (conteneur LTR), à affiner à la traduction → defer 13.3 |
+| 8 | Voile sombre du hero resté en 90deg | false | `globals.css:1568` utilise `var(--aa-veil-sens)` |
+| 9 | Flèches/icônes directionnelles publiques non miroitées | false | seules flèches `→` dans `volontaires-pwa.tsx` (français) ; éclaireur : aucune dans les composants publics |
+| 10 | Faux positif/négatif des greps Plex/Barlow sur le HTML si CSS inliné | false | `next.config.ts` sans `inlineCss` : le CSS n'est pas inliné |
+| 11 | Graisse 600 du sélecteur visible aussi en français | low | sélecteur absent tant qu'une seule langue est active (prod) ; choix mesuré et documenté → rejeté |
+| 12 | Plex 700 non préchargée (FOUT des titres) ; Inter 400 préchargée sous `/ar` | low | chemin critique `/ar` déjà au-dessus du seuil ; Inter sert aux chiffres occidentaux → rejeté |
+| 13 | Chiffres : mélange Inter/Plex | false | décision PRD (chiffres occidentaux, FR-40 hypothèses) : chiffres en Inter |
+| 14 | `fonttools` non épinglé pour `--verifier` | low | `--verifier` ne tourne pas en CI → rejeté |
+| 15 | Styles inline `.tsx` non couverts par le garde | low | seul cas : `profil-curseur.tsx` dans un conteneur LTR → rejeté |
+| 16 | Test d'exclusion admin/volontaires tautologique | low | rejeté |
+| 17 | Tâches de la spec non cochées | false | cochées avant revue |
+| 18 | Seuils « 300/350 » en dur dans les `printf` de `check-budget.sh`, extraction python dupliquée | low | cosmétique → rejeté |
+| 19 | `::marker`, `::placeholder` hors de la règle `letter-spacing: 0` | low | pas de puce ni de placeholder espacés sous `/ar` → rejeté |

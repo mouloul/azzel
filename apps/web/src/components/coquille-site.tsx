@@ -34,6 +34,15 @@ export const metadataRacine: Metadata = {
 
 const themeInitScript = buildThemeInitScript();
 
+const POLICE_INTER_400 = '/charte/fonts/inter-latin-400-normal.woff2';
+
+/** Polices du chemin critique à précharger, selon la langue de la page. */
+export function policesPrechargees(langue: Langue): readonly string[] {
+  return langue === 'ar'
+    ? ['/charte/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2', POLICE_INTER_400]
+    : ['/charte/fonts/barlow-condensed-latin-800-normal.woff2', POLICE_INTER_400];
+}
+
 /**
  * Coquille du site : `<html>` (langue et direction rendues côté serveur, sans
  * jamais lire `headers()` ni `cookies()` — le layout reste statique, l'accueil
@@ -52,6 +61,7 @@ export function CoquilleSite({
   children: ReactNode;
 }) {
   const textes = dictionnaire(langue);
+  const prechargements = policesPrechargees(langue);
   return (
     <html lang={langue} dir={directionDe(langue)} data-theme="light" suppressHydrationWarning>
       <body>
@@ -67,20 +77,19 @@ export function CoquilleSite({
             @font-face) — il sort la police du décompte du chemin critique du
             script de budget et débloque le premier rendu, qui n'attend plus ce
             fichier. */}
-        <link
-          rel="preload"
-          href="/charte/fonts/barlow-condensed-latin-800-normal.woff2"
-          as="font"
-          type="font/woff2"
-          crossOrigin="anonymous"
-        />
-        <link
-          rel="preload"
-          href="/charte/fonts/inter-latin-400-normal.woff2"
-          as="font"
-          type="font/woff2"
-          crossOrigin="anonymous"
-        />
+        {/* Sous /ar (story 13.2) : Barlow n'est pas chargée, le titre est en
+            Plex Arabic. On précharge Plex Arabic 400 et Inter 400 (chiffres et
+            latin) au lieu de Barlow 800. */}
+        {prechargements.map((href) => (
+          <link
+            key={href}
+            rel="preload"
+            href={href}
+            as="font"
+            type="font/woff2"
+            crossOrigin="anonymous"
+          />
+        ))}
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <a className="skip-link" href="#contenu">
           {textes.coquille.lienEvitement}

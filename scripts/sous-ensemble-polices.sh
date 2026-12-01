@@ -17,6 +17,12 @@
 # Retirer tnum casserait l'alignement des colonnes de chiffres : ne pas le
 # sortir de cette liste sans vérifier les écrans de résultats et de chrono.
 #
+# Polices arabes (ibm-plex-sans-arabic-*) : en plus, init, medi, fina, isol et
+# curs. Ce sont les formes de lettre en début, milieu et fin de mot : sans
+# elles l'arabe s'affiche en lettres isolées, illisible. Le script ne les ajoute
+# qu'aux fichiers dont le nom contient « arabic », pour que l'élagage des
+# polices latines reste identique octet pour octet.
+#
 # Les champs de nom 0 (droit d'auteur), 13 et 14 (licence OFL et son URL) sont
 # conservés dans chaque fichier, en plus des OFL-*.txt servis dans le même
 # dossier.
@@ -29,7 +35,7 @@
 #
 # Usage :
 #   bash scripts/sous-ensemble-polices.sh            # régénère et remplace
-#   bash scripts/sous-ensemble-polices.sh --verifier  # compare sans écrire
+#   bash scripts/sous-ensemble-polices.sh --verifier  # compare sans écrire ; échoue si une police servie diffère
 
 set -euo pipefail
 
@@ -37,6 +43,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SOURCE="${ROOT}/docs/polices-source"
 CIBLE="${ROOT}/apps/web/public/charte/fonts"
 FONCTIONNALITES='kern,liga,calt,ccmp,mark,mkmk,locl,rlig,tnum'
+FONCTIONNALITES_ARABE="${FONCTIONNALITES},init,medi,fina,isol,curs"
 VERIFIER=0
 
 if [ "${1:-}" = "--verifier" ]; then
@@ -58,9 +65,14 @@ trap 'rm -rf "$TRAVAIL"' EXIT
 
 total_avant=0
 total_apres=0
+ecarts=0
 
 for origine in "${SOURCE}"/*.woff2; do
   nom="$(basename "$origine")"
+  fonctionnalites="$FONCTIONNALITES"
+  case "$nom" in
+    *arabic*) fonctionnalites="$FONCTIONNALITES_ARABE" ;;
+  esac
   liste="${TRAVAIL}/${nom}.unicodes"
 
   # Liste exhaustive des caractères présents dans la police d'origine : on ne
@@ -75,7 +87,7 @@ print(','.join('U+%04X' % point for point in sorted(police.getBestCmap())))
   uv run --quiet --with 'fonttools[woff]' --with brotli pyftsubset "$origine" \
     --output-file="${TRAVAIL}/${nom}" \
     --flavor=woff2 \
-    --layout-features="$FONCTIONNALITES" \
+    --layout-features="$fonctionnalites" \
     --unicodes-file="$liste" \
     --name-IDs='0,1,2,3,4,5,6,13,14' \
     --notdef-outline
@@ -103,6 +115,9 @@ if perdus:
 
   if [ "$VERIFIER" = "0" ]; then
     cp "${TRAVAIL}/${nom}" "${CIBLE}/${nom}"
+  elif ! cmp -s "${TRAVAIL}/${nom}" "${CIBLE}/${nom}"; then
+    echo "  ÉCART : ${CIBLE}/${nom} n'est pas le résultat de l'élagage de la source." >&2
+    ecarts=$((ecarts + 1))
   fi
 done
 
@@ -111,4 +126,9 @@ printf '\nTotal %d → %d octets (−%d octets)\n' \
 
 if [ "$VERIFIER" = "1" ]; then
   echo 'Mode vérification : aucun fichier servi n'"'"'a été modifié.'
+  if [ "$ecarts" -gt 0 ]; then
+    echo "Erreur : ${ecarts} police(s) servie(s) non conforme(s) à leur source." >&2
+    exit 1
+  fi
+  echo 'Polices servies conformes à leurs sources.'
 fi

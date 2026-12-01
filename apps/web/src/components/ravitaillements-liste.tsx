@@ -44,6 +44,7 @@ function LigneEpreuve({ epreuve }: { epreuve: EpreuveRavitaillements }) {
       </dl>
       <ol
         className="aa-ravitos__piste"
+        dir="ltr"
         aria-label={`Position des ravitaillements sur le parcours — ${epreuve.nom}`}
       >
         <li

@@ -35,7 +35,7 @@ describe('buildTokensCss', () => {
     expect(css).toContain(
       "src:url('/charte/fonts/inter-latin-400-normal.woff2') format('woff2')",
     );
-    expect(css.match(/@font-face/g)?.length).toBe(10);
+    expect(css.match(/@font-face/g)?.length).toBe(12);
     expect(css).not.toContain('fonts.googleapis');
     expect(css).toContain('font-display:swap');
   });
@@ -165,5 +165,41 @@ describe('buildTokensCss', () => {
     expect(rootBlock).not.toContain('--bp-md:');
     expect(rootBlock).not.toContain('--bp-lg:');
     expect(rootBlock).not.toContain('--az-letter-spacing-surtitre:');
+  });
+});
+
+describe('typographie arabe (story 13.2)', () => {
+  const css = buildTokensCss();
+
+  it('déclare Plex Arabic 400 et 700 en local, avec unicode-range arabe et swap', () => {
+    for (const poids of ['400', '700']) {
+      expect(css).toContain(
+        `@font-face{font-family:'IBM Plex Sans Arabic';font-weight:${poids};font-style:normal;font-display:swap;src:url('/charte/fonts/ibm-plex-sans-arabic-arabic-${poids}-normal.woff2') format('woff2');unicode-range:U+0600-06FF`,
+      );
+    }
+    expect(css.match(/font-family:'IBM Plex Sans Arabic'/g)?.length).toBe(2);
+  });
+
+  it('ne bascule les familles que sous html[lang=\'ar\'], jamais sous :lang(ar)', () => {
+    const bloc = css.slice(css.indexOf("html[lang='ar'] {"));
+    expect(bloc).toContain('--font-display: "IBM Plex Sans Arabic", Inter,');
+    expect(bloc).toContain('--font-body: "IBM Plex Sans Arabic", Inter,');
+    expect(bloc).not.toContain('Barlow');
+    expect(css).not.toContain(':lang(ar)');
+    // Aucune pile arabe hors du bloc html[lang='ar'] : le français ne la référence pas.
+    const avant = css.slice(0, css.indexOf("html[lang='ar'] {"));
+    expect(avant).not.toMatch(/font-family:[^;}]*IBM Plex Sans Arabic[^;}]*;(?!font-weight)/);
+    expect(avant).not.toMatch(/--font-(display|body):[^;]*IBM Plex/);
+  });
+
+  it('remet letter-spacing et text-transform à zéro partout, interligne relevé', () => {
+    const bloc = css.slice(css.indexOf("html[lang='ar'] {"));
+    expect(bloc).toMatch(
+      /html\[lang='ar'\] \*,[\s\S]*letter-spacing: 0 !important;\s*text-transform: none !important;/,
+    );
+    expect(bloc).toMatch(/--az-line-height-body: 1\.9;/);
+    expect(bloc).toMatch(
+      /:where\(html\[lang='ar'\]\) :where\(p, li, dd, blockquote, figcaption\) \{\s*line-height: 1\.85;/,
+    );
   });
 });

@@ -209,6 +209,105 @@ if [ "$TOTAL_REEL" -gt "$LIMIT_REEL_BYTES" ]; then
 fi
 echo
 
+# --- Story 13.2 : polices arabes -------------------------------------------
+# `/` (français) ne doit télécharger aucun fichier IBM Plex Sans Arabic, même
+# quand le sélecteur y affiche « العربية » : la police n'est référencée que
+# sous html[lang='ar'].
+POLICE_ARABE_OK=1
+if grep -q 'ibm-plex-sans-arabic' "${WORK}/home.html" "${WORK}/reel.txt" "${WORK}/assets.txt"; then
+  echo "ÉCHEC police : / référence ou télécharge IBM Plex Sans Arabic (réservée à /ar)." >&2
+  POLICE_ARABE_OK=0
+fi
+
+# `/ar` : mesurée avec les mêmes seuils que `/`. Si AZZEL_LANGUES_ACTIVES liste
+# « ar », la page DOIT répondre 200 (sinon la régression serait invisible en
+# CI) ; la mesure n'est sautée que lorsque « ar » n'est pas listée.
+AR_OK=1
+AR_ATTENDUE=0
+case ",${AZZEL_LANGUES_ACTIVES:-}," in
+  *,ar,*) AR_ATTENDUE=1 ;;
+esac
+AR_STATUT=$(curl -s --max-time 10 -o /dev/null -w '%{http_code}' "${BASE_URL}/ar") || AR_STATUT=000
+if [ "$AR_ATTENDUE" = "1" ] && [ "$AR_STATUT" != "200" ]; then
+  echo "ÉCHEC : /ar attendue (AZZEL_LANGUES_ACTIVES=${AZZEL_LANGUES_ACTIVES}) mais répond ${AR_STATUT}." >&2
+  AR_OK=0
+elif [ "$AR_STATUT" = "200" ]; then
+  if ! AR_HTML_BYTES=$(curl -sf --compressed --max-time 10 "${BASE_URL}/ar" -o "${WORK}/ar.html" -w '%{size_download}'); then
+    echo "Erreur : /ar inaccessible malgré un statut 200." >&2
+    exit 1
+  fi
+  python3 - "${WORK}/ar.html" > "${WORK}/assets-ar.txt" <<'PY'
+import re
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as f:
+    html = f.read()
+
+urls = set()
+for match in re.finditer(r'<script[^>]+src="([^"]+)"', html):
+    urls.add(match.group(1))
+for match in re.finditer(r'<link[^>]+href="([^"]+)"[^>]*>', html):
+    if re.search(r'\brel="(?:canonical|alternate)"', match.group(0)):
+        continue
+    urls.add(match.group(1))
+for match in re.finditer(r'<img[^>]*data-hero-photo[^>]*>', html):
+    src = re.search(r'\bsrc="([^"]+)"', match.group(0))
+    if src:
+        urls.add(src.group(1))
+
+for url in sorted(urls):
+    if url.startswith("/"):
+        print(url)
+PY
+  echo "Page /ar — détail du premier chargement"
+  echo "---------------------------------------------"
+  printf '%9s  %s\n' "$AR_HTML_BYTES" "/ar (HTML)"
+  AR_TOTAL=$AR_HTML_BYTES
+  while IFS= read -r chemin; do
+    if ! TAILLE=$(curl -sf --compressed --max-time 10 "${BASE_URL}${chemin}" -o /dev/null -w '%{size_download}'); then
+      echo "Erreur : asset inaccessible sous /ar : ${chemin}" >&2
+      exit 1
+    fi
+    AR_TOTAL=$((AR_TOTAL + TAILLE))
+    printf '%9s  %s\n' "$TAILLE" "$chemin"
+  done < "${WORK}/assets-ar.txt"
+  echo "---------------------------------------------"
+  printf 'Chemin critique /ar : %s octets (%s Kio) — seuil %s Kio\n' \
+    "$AR_TOTAL" "$((AR_TOTAL / 1024))" "300"
+  if [ "$AR_TOTAL" -gt "$LIMIT_BYTES" ]; then
+    echo "ÉCHEC : chemin critique /ar dépassé de $((AR_TOTAL - LIMIT_BYTES)) octets."
+    AR_OK=0
+  fi
+
+  if ! node "${ROOT}/scripts/mesure-chargement.mjs" "${BASE_URL}/ar" > "${WORK}/reel-ar.txt"; then
+    echo "Erreur : la mesure du poids réel de /ar a échoué." >&2
+    exit 1
+  fi
+  AR_REEL=$(awk -F'\t' '$1 == "TOTAL" { print $2 }' "${WORK}/reel-ar.txt")
+  if [ -z "${AR_REEL:-}" ]; then
+    echo "Erreur : la mesure du poids réel de /ar n'a rendu aucun total." >&2
+    exit 1
+  fi
+  printf 'Poids réel /ar : %s octets (%s Kio) — seuil %s Kio\n' \
+    "$AR_REEL" "$((AR_REEL / 1024))" "350"
+  if [ "$AR_REEL" -gt "$LIMIT_REEL_BYTES" ]; then
+    echo "ÉCHEC : poids réel /ar dépassé de $((AR_REEL - LIMIT_REEL_BYTES)) octets."
+    AR_OK=0
+  fi
+  # Sous /ar : Plex Arabic est téléchargée, Barlow Condensed jamais.
+  if ! grep -q 'ibm-plex-sans-arabic-arabic-400' "${WORK}/reel-ar.txt"; then
+    echo "ÉCHEC police : /ar ne télécharge pas IBM Plex Sans Arabic 400." >&2
+    AR_OK=0
+  fi
+  if grep -qi 'barlow-condensed' "${WORK}/reel-ar.txt" "${WORK}/ar.html"; then
+    echo "ÉCHEC police : /ar référence ou télécharge Barlow Condensed." >&2
+    AR_OK=0
+  fi
+  echo
+else
+  echo "INFO : « ar » absente de AZZEL_LANGUES_ACTIVES (/ar répond ${AR_STATUT}) — mesure de /ar sautée."
+fi
+
 CONTENU_OK=1
 verifier_contenu() {
   if ! grep -q "$1" "${WORK}/home.html"; then
@@ -266,11 +365,15 @@ if ! grep -q "Afficher la carte du relief" "${WORK}/parcours.html"; then
   CARTE_3D_OK=0
 fi
 
-if [ "$DEPASSE" != "0" ] || [ "$CONTENU_OK" != "1" ] || [ "$CARTE_OK" != "1" ] || [ "$CARTE_3D_OK" != "1" ]; then
+if [ "$DEPASSE" != "0" ] || [ "$POLICE_ARABE_OK" != "1" ] || [ "$AR_OK" != "1" ] || [ "$CONTENU_OK" != "1" ] || [ "$CARTE_OK" != "1" ] || [ "$CARTE_3D_OK" != "1" ]; then
   exit 1
 fi
 
 echo "OK : poids réel et chemin critique sous leurs seuils respectifs."
+echo "OK : / sans aucun fichier IBM Plex Sans Arabic."
+if [ "$AR_OK" = "1" ] && [ "$AR_STATUT" = "200" ]; then
+  echo "OK : /ar sous les mêmes seuils, Plex Arabic servie, Barlow absente."
+fi
 echo "OK : contenu attendu présent (CTA /connexion, chiffres officiels 2026)."
 echo "OK : /resultats sans chunk carto dans le HTML initial (carte différée au clic)."
 echo "OK : /parcours sans moteur ni tuiles dans le HTML initial (carte 3D différée au clic)." 

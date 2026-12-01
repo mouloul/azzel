@@ -49,6 +49,10 @@ describe('profil altimetrique — SVG servi complet (story 11.4)', () => {
     />,
   );
 
+  it('le corps du profil (SVG, curseur, lecture) est de gauche à droite, même sous /ar (story 13.2)', () => {
+    expect(html).toMatch(/<div[^>]*class="aa-profil__corps"[^>]*dir="ltr"|<div[^>]*dir="ltr"[^>]*class="aa-profil__corps"/);
+  });
+
   it('SVG role="img" avec nom accessible complet (épreuve + chiffres publiés)', () => {
     expect(html).toMatch(/<svg[^>]*role="img"/);
     expect(html).toContain('aria-labelledby="profil-alt-titre-longue"');

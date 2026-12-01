@@ -485,6 +485,7 @@ export function CarteCourse(): ReactNode {
               map.remove() au démontage — React n'écrit JAMAIS dedans. */}
           <div
             className="carte-course-carte"
+            dir="ltr"
             ref={conteneurRef}
             role="application"
             aria-label="Carte des positions et des tracés de la course"

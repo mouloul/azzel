@@ -148,6 +148,7 @@ export function CarteParcours({
           l'ouverture ne fasse pas sauter la page. */}
       <div
         className={`aa-carte__cadre${etat === 'ouverte' ? ' aa-carte__cadre--ouverte' : ''}`}
+        dir="ltr"
         hidden={etat !== 'ouverte' && etat !== 'chargement'}
       >
         <div className="aa-carte__toile" ref={conteneurRef} />

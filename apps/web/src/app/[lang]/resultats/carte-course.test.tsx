@@ -210,6 +210,15 @@ describe('CarteCourse — section fermée par défaut (SSR, pare-chemin-critique
     expect(sourceCarte).not.toContain("from 'leaflet/dist/leaflet.css'");
   });
 
+  it('le conteneur Leaflet est de gauche à droite (dir="ltr"), même sous /ar (story 13.2)', () => {
+    // Rendu seulement à l'état « ouverte » (après clic) : épinglé sur la source.
+    const sourceCarte = readFileSync(
+      fileURLToPath(new URL('./carte-course.tsx', import.meta.url)),
+      'utf8',
+    );
+    expect(sourceCarte).toMatch(/className="carte-course-carte"\s+dir="ltr"/);
+  });
+
   it('état vide doux : le libellé « les résultats racontent la course » existe (verbatim spec)', () => {
     expect(LIBELLE_SANS_POSITION).toBe(
       'Aucune position partagée — les résultats racontent la course',

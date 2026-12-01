@@ -16,6 +16,16 @@ function bloc(slug: string): string {
   return html.slice(debut, suite === -1 ? undefined : suite);
 }
 
+describe('ravitaillements — axe de distance (story 13.2)', () => {
+  it('la piste de chaque épreuve est de gauche à droite (dir="ltr"), même sous /ar', () => {
+    const pistes = html.match(/<ol[^>]*class="aa-ravitos__piste"[^>]*>/g) ?? [];
+    expect(pistes.length).toBeGreaterThanOrEqual(2);
+    for (const piste of pistes) {
+      expect(piste).toContain('dir="ltr"');
+    }
+  });
+});
+
 describe('ravitaillements — chiffres tirés de parcours.json (retour comité 2027)', () => {
   it('chaque poste reprend le kilomètre, l’altitude et le D+ du point de passage de SON épreuve', () => {
     for (const epreuve of RAVITAILLEMENTS_EPREUVES) {

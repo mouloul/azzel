@@ -47,7 +47,7 @@ main {
 .skip-link:focus {
   position: fixed;
   top: var(--az-space-2);
-  left: var(--az-space-2);
+  inset-inline-start: var(--az-space-2);
   width: auto;
   height: auto;
   clip-path: none;
@@ -568,7 +568,7 @@ main {
 }
 
 .option .meta {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .field-error {
@@ -581,7 +581,7 @@ main {
   display: grid;
   gap: var(--az-space-1);
   padding: var(--az-space-3) var(--az-space-4);
-  border-left: 4px solid var(--az-action);
+  border-inline-start: 4px solid var(--az-action);
   background: color-mix(in srgb, var(--az-action) 8%, transparent);
   border-radius: var(--az-radius-sm);
 }
@@ -649,7 +649,7 @@ main {
   display: grid;
   gap: var(--az-space-1);
   padding: var(--az-space-3) var(--az-space-4);
-  border-left: 4px solid var(--az-danger);
+  border-inline-start: 4px solid var(--az-danger);
   background: color-mix(in srgb, var(--az-danger) 12%, transparent);
   border-radius: var(--az-radius-sm);
 }
@@ -679,7 +679,7 @@ main {
 
 .checklist-bandeau {
   padding: var(--az-space-3) var(--az-space-4);
-  border-left: 4px solid var(--az-succes);
+  border-inline-start: 4px solid var(--az-succes);
   background: color-mix(in srgb, var(--az-succes) 12%, transparent);
   border-radius: var(--az-radius-sm);
 }
@@ -732,7 +732,7 @@ main {
 }
 
 .checklist-etat {
-  margin-left: auto;
+  margin-inline-start: auto;
   font-family: var(--az-font-meta);
   font-size: var(--az-font-size-meta);
   font-weight: var(--az-font-weight-meta);
@@ -861,7 +861,10 @@ main {
 }
 
 .selecteur-langue__lien[aria-current='true'] {
-  font-weight: 700;
+  /* 600 et non 700 : Inter 600 est déjà chargée par la page, 700 coûtait un
+     fichier de police de plus (~21 Ko) sur chaque page dès qu'une 2e langue est
+     active (mesure budget 13.2). */
+  font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 4px;
   text-decoration-thickness: 2px;
@@ -1002,7 +1005,9 @@ main {
    passent aux pastilles socle, liste comme détail). */
 .aa-hero{position:relative;min-height:440px;display:flex;align-items:flex-end;color:var(--on-forest);background:var(--forest);overflow:hidden}
 .aa-hero__img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.aa-hero__veil{position:absolute;inset:0;background:linear-gradient(90deg,rgba(15,36,26,.85) 0%,rgba(15,36,26,.7) 40%,rgba(15,36,26,.1) 75%)}
+/* Sens du voile : 90deg en LTR (le plus dense au bord de départ, côté texte),
+   270deg en RTL — un seul réglage, thèmes clair et sombre compris. */
+.aa-hero__veil{--aa-veil-sens:90deg;position:absolute;inset:0;background:linear-gradient(var(--aa-veil-sens),rgba(15,36,26,.85) 0%,rgba(15,36,26,.7) 40%,rgba(15,36,26,.1) 75%)}
 .aa-hero__body{position:relative;padding:48px 32px;max-width:640px}
 .aa-hero__title{font-family:var(--font-display);font-weight:800;font-size:72px;line-height:.92;text-transform:uppercase;margin:12px 0 0}
 .aa-hero__title em{display:block;font-style:normal;color:var(--ochre-300)}
@@ -1041,7 +1046,7 @@ main {
 /* WCAG 1.4.11 : var(--focus) ≈ 2,2:1 sur fond forêt — outline on-forest (pattern hero). */
 .aa-trailer__poster:focus-visible{outline:2px solid var(--on-forest);outline-offset:2px;box-shadow:0 0 0 4px var(--forest)}
 .aa-trailer__play{display:flex;align-items:center;justify-content:center;width:72px;height:72px;border-radius:9999px;background:var(--vert-altitude);color:var(--forest);transition:transform .2s ease}
-.aa-trailer__play svg{display:block;margin-left:4px}
+.aa-trailer__play svg{display:block;margin-inline-start:4px}
 .aa-trailer__libelle{margin:0;font-family:var(--font-display);font-weight:700;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--on-forest)}
 .aa-trailer__lecteur{display:block;width:100%;aspect-ratio:16/9;border:none;border-radius:var(--radius-md);background:var(--forest-800)}
 
@@ -1504,7 +1509,7 @@ a.aa-partenaire__nom{color:inherit}
 .aa-parcours-accueil__synthese{display:grid;gap:var(--az-space-2);margin:var(--az-space-4) 0 0}
 .aa-parcours-accueil__ligne{display:flex;align-items:baseline;justify-content:space-between;gap:var(--az-space-4);border-bottom:1px solid var(--line);padding-bottom:var(--az-space-2)}
 .aa-parcours-accueil__ligne dt{margin:0;font-size:13px;color:var(--ink-muted)}
-.aa-parcours-accueil__ligne dd{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-variant-numeric:tabular-nums;font-weight:600;color:var(--heading);text-align:right}
+.aa-parcours-accueil__ligne dd{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-variant-numeric:tabular-nums;font-weight:600;color:var(--heading);text-align:end}
 .aa-parcours-accueil__gpx{display:inline-block;margin-top:var(--az-space-4)}
 .aa-parcours-accueil__passages{margin:var(--az-space-5) 0 0;border-top:1px solid var(--line);padding-top:var(--az-space-4)}
 .aa-parcours-accueil__passages-titre{margin:0 0 var(--az-space-2);font-family:var(--font-display);font-weight:700;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--heading)}
@@ -1552,16 +1557,18 @@ a.aa-partenaire__nom{color:inherit}
    continue de faire défiler la page (le profil ne capture jamais le doigt). */
 .aa-profil__interaction{position:absolute;inset:0;cursor:ew-resize;touch-action:pan-y}
 .aa-profil__interaction:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:var(--az-rayon-sm)}
-.aa-profil__ligne{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink)}
+.aa-profil__ligne{position:absolute;top:0;bottom:0;width:2px;margin-inline-start:-1px;background:var(--ink)}
 .aa-profil__lecture{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-variant-numeric:tabular-nums;font-size:13px;color:var(--ink)}
 /* Filet de sécurité : sans :has(), les panneaux SE PLOIENT en pile lisible
    (dégradation progressive — la section ne perd jamais son contenu). */
 @supports not selector(:has(*)){.aa-parcours-accueil [data-panneau]{display:block}.aa-parcours-accueil [data-viz]{display:block}}
 
+[dir='rtl'] .aa-hero__veil{--aa-veil-sens:270deg}
+
 /* Thème sombre — voile hero assombri */
 [data-theme='dark'] .aa-hero__veil {
   background: linear-gradient(
-    90deg,
+    var(--aa-veil-sens),
     rgba(8, 18, 13, 0.85) 0%,
     rgba(8, 18, 13, 0.78) 40%,
     rgba(8, 18, 13, 0.3) 75%
@@ -1680,7 +1687,7 @@ body:has(.aa-hero--plein) .site-header .theme-switch__option:has(input:focus-vis
   max-width: var(--container-max);
   margin-inline: auto;
   padding: calc(var(--header-height) + 48px) var(--az-space-gutter) var(--space-12);
-  text-align: left;
+  text-align: start;
   background: color-mix(in srgb, var(--forest-800) 45%, transparent);
 }
 
@@ -1878,7 +1885,7 @@ body:has(.aa-hero--plein) .site-header .theme-switch__option:has(input:focus-vis
 
 .aa-hero__rang {
   display: inline;
-  margin-right: 0.4em;
+  margin-inline-end: 0.4em;
   font-size: 14px;
 }
 
@@ -1951,7 +1958,7 @@ body:has(.aa-hero--plein) .site-header .theme-switch__option:has(input:focus-vis
 .mon-trail__onglet {
   position: fixed;
   top: 50%;
-  right: 0;
+  inset-inline-end: 0;
   z-index: 30;
   transform: translateY(-50%);
   display: flex;
@@ -1963,7 +1970,8 @@ body:has(.aa-hero--plein) .site-header .theme-switch__option:has(input:focus-vis
   background: var(--action);
   color: var(--on-action);
   border: 0;
-  border-radius: var(--radius-md) 0 0 var(--radius-md);
+  border-start-start-radius: var(--radius-md);
+  border-end-start-radius: var(--radius-md);
   box-shadow: 0 2px 8px rgba(15, 36, 26, 0.24);
   font-family: var(--font-display);
   font-weight: 700;
@@ -1987,7 +1995,7 @@ body:has(.aa-hero--plein) .site-header .theme-switch__option:has(input:focus-vis
 .mon-trail__encart {
   position: fixed;
   top: 50%;
-  right: calc(var(--mon-trail-largeur) + var(--space-2));
+  inset-inline-end: calc(var(--mon-trail-largeur) + var(--space-2));
   z-index: 31;
   transform: translateY(-50%);
   display: grid;
@@ -2110,9 +2118,8 @@ body:has(.aa-hero--plein) .site-header .theme-switch__option:has(input:focus-vis
 
   .mon-trail__encart {
     top: auto;
-    right: 0;
+    inset-inline: 0;
     bottom: 0;
-    left: 0;
     width: auto;
     transform: none;
     padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom, 0px));
@@ -2127,8 +2134,7 @@ body:has(.aa-hero--plein) .site-header .theme-switch__option:has(input:focus-vis
   .structure,
   .auth,
   .admin {
-    padding-left: var(--az-space-margin-mobile);
-    padding-right: var(--az-space-margin-mobile);
+    padding-inline: var(--az-space-margin-mobile);
   }
 
   .hero {

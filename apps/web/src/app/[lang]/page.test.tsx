@@ -314,7 +314,7 @@ describe('accueil vitrine — hero plein écran (modèle UTMB)', () => {
     // texte à gauche — plus de contenu centré.
     expect(corps).toContain('display: grid');
     expect(corps).toMatch(/grid-template-columns:\s*minmax\(0, 1fr\) minmax\(/);
-    expect(corps).toContain('text-align: left');
+    expect(corps).toContain('text-align: start'); // 13.2 : logique (était left), identique en ltr
     // Socle translucide forest-800 : porte l’accent ocre du nom (≥ 3,49:1,
     // grand texte) et l’encre on-forest (≥ 8,39:1) — mesurés story 9.2.
     expect(corps).toContain('color-mix(in srgb, var(--forest-800) 45%, transparent)');

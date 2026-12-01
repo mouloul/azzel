@@ -366,3 +366,11 @@ Revue à 4 couches (Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance
 - source_spec: `_bmad-output/implementation-artifacts/spec-13-1-socle-de-langues-et-routage.md`
   summary: E-dossard hors ligne indisponible sous `/ar/espace-coureur` et `/en/espace-coureur` — `public/sw-coureur.js` a pour scope `/espace-coureur` et met en cache `/espace-coureur/e-dossard` en dur.
   evidence: revue 13.1 (verification-gap, edge-case, blind) ; le scope SW est fixé dans `components/pwa-register-coureur.tsx:22` et les chemins dans `public/sw-coureur.js` (l.32, l.46). À traiter en story 13.4 avant toute activation de `ar`/`en` (NFR-6).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-13-2-ecriture-droite-a-gauche-typographie-arabe.md`
+  summary: Interligne des titres serrés (hero `.aa-hero__title` à .92, citations à 1.2) à revérifier sous `/ar` avec du vrai texte arabe — risque de diacritiques et de hampes rognés.
+  evidence: revue 13.2 (blind) ; la règle arabe ne relève que le texte courant. Le contenu de `/ar` est encore en français : impossible à juger avant la story 13.3.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-13-2-ecriture-droite-a-gauche-typographie-arabe.md`
+  summary: `dir="ltr"` posé sur des conteneurs entiers (piste des ravitos, profil, cartes) qui contiendront du texte arabe (noms de ravitos, libellés, infobulles) — limiter le `ltr` à l'axe et rendre les libellés en `dir="auto"` ou dans la langue de la page.
+  evidence: revue 13.2 (blind, edge-case) ; `ravitaillements-liste.tsx:47`, `profil-altimetrique.tsx:119`, `carte-parcours.tsx`, `carte-course.tsx`. À traiter en story 13.3 quand ces libellés seront traduits.

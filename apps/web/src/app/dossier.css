@@ -204,7 +204,7 @@
 .encart-attente {
   margin: var(--az-space-4) 0 0;
   padding: var(--az-space-4);
-  border-left: 4px solid var(--az-attention);
+  border-inline-start: 4px solid var(--az-attention);
   background: var(--az-surface);
   font-size: 15px;
   line-height: 1.5;
@@ -216,7 +216,7 @@
 .encart-echeance {
   margin: var(--az-space-4) 0 0;
   padding: var(--az-space-4);
-  border-left: 4px solid var(--az-action);
+  border-inline-start: 4px solid var(--az-action);
   background: var(--az-surface);
   font-size: 15px;
   line-height: 1.5;
@@ -228,7 +228,7 @@
 .encart-montant {
   margin: var(--az-space-4) 0 0;
   padding: var(--az-space-4);
-  border-left: 4px solid var(--az-succes);
+  border-inline-start: 4px solid var(--az-succes);
   background: var(--az-surface);
   font-size: 15px;
   line-height: 1.5;
@@ -328,7 +328,9 @@
   display: grid;
   gap: var(--az-space-2);
   margin: var(--az-space-4) 0 0;
-  padding: var(--az-space-3) 0 0 var(--az-space-5);
+  padding: 0;
+  padding-block-start: var(--az-space-3);
+  padding-inline-start: var(--az-space-5);
   border-top: 1px solid var(--az-filet-controle);
   font-size: 14px;
 }
@@ -652,7 +654,7 @@
 }
 
 .espace .checklist-item--fait {
-  border-left: 4px solid var(--az-succes);
+  border-inline-start: 4px solid var(--az-succes);
 }
 
 .espace .checklist-entete {
@@ -686,7 +688,7 @@
 
 /* État en pastille plutôt qu'un mot isolé au bord de la ligne. */
 .espace .checklist-etat {
-  margin-left: 0;
+  margin-inline-start: 0;
   padding: var(--az-space-1) var(--az-space-3);
   border: 1px solid var(--az-filet-controle);
   border-radius: var(--az-radius-full);
@@ -722,14 +724,14 @@
 .espace .checklist-item .checklist-action,
 .espace .checklist-item .checklist-action-inactive,
 .espace .checklist-item .error-box {
-  margin-left: calc(28px + var(--az-space-3));
+  margin-inline-start: calc(28px + var(--az-space-3));
 }
 
 /* Récapitulatif : panneau, comme le reste de l'écran. */
 .espace .recap {
   padding: var(--az-space-4) var(--az-space-5);
   border: 1px solid var(--az-filet);
-  border-left: 4px solid var(--az-action);
+  border-inline-start: 4px solid var(--az-action);
   border-radius: var(--az-rayon-md);
   background: var(--surface-raised);
   box-shadow: var(--shadow-card);
@@ -756,7 +758,7 @@
   .espace .checklist-item .checklist-action,
   .espace .checklist-item .checklist-action-inactive,
   .espace .checklist-item .error-box {
-    margin-left: 0;
+    margin-inline-start: 0;
   }
 }
 
@@ -779,7 +781,7 @@
   gap: var(--az-space-2);
   margin: var(--az-space-4) 0 0;
   padding: var(--az-space-4);
-  border-left: 4px solid var(--az-succes);
+  border-inline-start: 4px solid var(--az-succes);
   background: color-mix(in srgb, var(--az-succes) 12%, transparent);
   border-radius: var(--az-radius-sm);
 }
@@ -808,8 +810,8 @@
   display: grid;
   gap: var(--az-space-2);
   margin-top: var(--az-space-3);
-  padding-left: var(--az-space-3);
-  border-left: 2px solid color-mix(in srgb, var(--az-action) 35%, transparent);
+  padding-inline-start: var(--az-space-3);
+  border-inline-start: 2px solid color-mix(in srgb, var(--az-action) 35%, transparent);
 }
 
 .hebergement-aide__texte {
@@ -820,7 +822,7 @@
   display: grid;
   gap: var(--az-space-1);
   margin: 0;
-  padding-left: 1.1em;
+  padding-inline-start: 1.1em;
   list-style: disc;
 }
 

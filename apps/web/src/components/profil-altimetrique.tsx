@@ -114,7 +114,9 @@ export function ProfilAltimetrique({
 
   return (
     <figure className="aa-profil">
-      <div className="aa-profil__corps">
+      {/* dir="ltr" : le profil est un axe de distance (gauche → droite), et le
+          text-anchor SVG suit la direction. Il ne se met pas en miroir sous /ar. */}
+      <div className="aa-profil__corps" dir="ltr">
         <div className="aa-profil__graphique">
           <svg
             role="img"

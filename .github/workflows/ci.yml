@@ -79,6 +79,11 @@ jobs:
         run: pnpm -F @azzel/web db:migrate
 
       - name: Build
+        # Story 13.2 : /ar est servie au build (valeur figée pour les pages
+        # prérendues) et au budget. Limité à ces deux étapes : les tests, eux,
+        # tournent avec la variable absente (seul fr servi).
+        env:
+          AZZEL_LANGUES_ACTIVES: fr,ar
         run: pnpm build
 
       - name: Budget premier chargement de l'accueil
@@ -87,7 +92,10 @@ jobs:
         # par @font-face, que le décompte statique manquait), et chemin
         # critique <= 300 Kio, la mesure historique des stories 2.1 et 2.4.
         # Chrome est préinstallé sur les runners ubuntu-latest ; à défaut,
-        # renseigner CHROME_BIN.
+        # renseigner CHROME_BIN. Story 13.2 : `/` ne télécharge aucun fichier
+        # Plex Arabic ; `/ar` est mesurée avec les mêmes seuils.
+        env:
+          AZZEL_LANGUES_ACTIVES: fr,ar
         run: bash scripts/check-budget.sh
 
       - name: Outils de sauvegarde (age, rclone)

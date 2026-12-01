@@ -136,7 +136,7 @@ development_status:
   # Avenant 2026-12-01 (sprint-change-proposal-2026-12-01) — à développer avant 11.5 à 11.7
   epic-13: in-progress
   13-1-socle-de-langues-et-routage: review
-  13-2-écriture-de-droite-à-gauche-et-typographie-arabe: backlog
+  13-2-écriture-de-droite-à-gauche-et-typographie-arabe: review
   13-3-vitrine-en-arabe: backlog
   13-4-parcours-coureur-en-arabe: backlog
   13-5-e-mails-coureurs-en-arabe: backlog

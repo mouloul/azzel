@@ -34,7 +34,7 @@
 .resultats-temoin-point{flex-shrink:0;width:10px;height:10px;border-radius:9999px;background:var(--action);animation:resultats-point-pulse 2s ease-in-out infinite}
 @keyframes resultats-point-pulse{0%,100%{opacity:1}50%{opacity:.3}}
 .resultats-fraicheur{margin:0;font-size:15px;font-variant-numeric:tabular-nums;color:var(--ink-muted)}
-.resultats-reconnexion{margin-left:calc(var(--space-3) / 2);color:var(--ink-muted)}
+.resultats-reconnexion{margin-inline-start:calc(var(--space-3) / 2);color:var(--ink-muted)}
 .resultats-vide{margin:0;font-size:16px;line-height:1.6;color:var(--ink)}
 
 /* Recherche + filtres (story 9.5) : contrôles natifs étiquetés au gabarit du
@@ -55,7 +55,7 @@
 .resultats-arrive{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) 0}
 .resultats-arrive + .resultats-arrive{border-top:1px dashed var(--line)}
 .resultats-arrive-epreuve{margin:0;font-size:14px;color:var(--ink-muted)}
-.resultats-arrive-temps{margin-left:auto;font-size:15px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.resultats-arrive-temps{margin-inline-start:auto;font-size:15px;font-variant-numeric:tabular-nums;color:var(--ink)}
 .resultats-derniers-vide{margin:0;font-size:14px;color:var(--ink-muted)}
 
 /* Classements par épreuve : le libellé « Classement provisoire » en toutes
@@ -75,7 +75,7 @@
 .resultats-podium{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:var(--az-space-3)}
 .resultats-podium-carte{display:flex;align-items:center;gap:var(--az-space-3);border:1px solid var(--az-filet);border-radius:var(--az-rayon-md);padding:var(--az-space-3) var(--az-space-4)}
 .resultats-podium-rang{margin:0;font-family:var(--font-display);font-weight:800;font-size:30px;line-height:1;color:var(--heading)}
-.resultats-podium-infos{margin:0;margin-left:auto;display:grid;gap:var(--az-space-1);justify-items:end}
+.resultats-podium-infos{margin:0;margin-inline-start:auto;display:grid;gap:var(--az-space-1);justify-items:end}
 .resultats-podium-temps{font-size:14px;color:var(--ink)}
 
 /* Tableau dense du socle dans son conteneur à défilement : en écran étroit la
@@ -85,7 +85,7 @@
 .resultats-defile:focus-visible{outline:2px solid var(--az-focus);outline-offset:2px}
 .resultats-table{min-width:480px}
 .resultats-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
-.resultats-table .resultats-mono{text-align:right}
+.resultats-table .resultats-mono{text-align:end}
 .resultats-statut{color:var(--ink-muted)}
 
 /* Badge dossard : calque course-dossard — « mono » = méta + tabular-nums. */
