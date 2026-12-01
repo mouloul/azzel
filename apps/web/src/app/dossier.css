@@ -445,7 +445,7 @@
    détache des champs. */
 .dossier-envoi {
   margin: 0 calc(-1 * var(--az-space-5));
-  padding: var(--az-space-4) var(--az-space-5) 0;
+  padding: var(--az-space-5) var(--az-space-5) 0;
   border-top: 1px solid var(--az-filet);
   background: var(--az-surface);
 }
@@ -493,7 +493,7 @@
    « Valider » se lit comme une fin de parcours alors qu'il reste trois
    étapes. */
 .dossier-envoi__suite {
-  margin: 0 0 var(--az-space-3);
+  margin: 0 0 var(--az-space-6);
   font-family: var(--az-font-meta);
   font-size: var(--az-font-size-meta);
   color: var(--az-texte-2);
@@ -799,4 +799,219 @@
 
 .confirmation-box .confirmation-message {
   font-weight: 700;
+}
+
+/* --- Aide hébergement ------------------------------------------------------
+   L'offre ne tient pas en une phrase : ce qui est compris dans la nuit se lit
+   en liste, et le nombre de lits restants doit sauter aux yeux. */
+.hebergement-aide {
+  display: grid;
+  gap: var(--az-space-2);
+  margin-top: var(--az-space-3);
+  padding-left: var(--az-space-3);
+  border-left: 2px solid color-mix(in srgb, var(--az-action) 35%, transparent);
+}
+
+.hebergement-aide__texte {
+  margin: 0;
+}
+
+.hebergement-aide__liste {
+  display: grid;
+  gap: var(--az-space-1);
+  margin: 0;
+  padding-left: 1.1em;
+  list-style: disc;
+}
+
+.hebergement-aide__liste li::marker {
+  color: var(--az-action);
+}
+
+.hebergement-aide strong {
+  color: var(--az-texte);
+}
+
+.hebergement-aide__paiement {
+  font-style: italic;
+}
+
+/* --- Tutoriel de paiement : deux déroulants, à la charte, sans image -------- */
+
+.tuto-paiement {
+  margin: var(--az-space-4) 0 0;
+  padding: var(--az-space-5);
+  border: 1px solid var(--az-filet-controle);
+  border-radius: var(--az-rayon-md);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-card);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--az-texte);
+}
+
+.tuto-paiement__surtitre {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--az-succes);
+}
+
+.tuto-paiement__titre {
+  margin: var(--az-space-1) 0 var(--az-space-2);
+  font-size: 1.125rem;
+}
+
+.tuto-paiement__intro {
+  margin: 0 0 var(--az-space-4);
+}
+
+.tuto-canal {
+  border: 1px solid var(--az-filet);
+  border-radius: var(--az-rayon-md);
+  background: var(--az-surface);
+}
+
+.tuto-canal + .tuto-canal {
+  margin-top: var(--az-space-3);
+}
+
+/* Le summary est la cible tactile : 44 px minimum, libellé centré en hauteur.
+   Le chevron est dessiné en CSS (pas d'image) et tourne à l'ouverture, pour que
+   l'état se lise par la forme et pas seulement par le contenu qui apparaît. */
+.tuto-canal__titre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--az-space-3);
+  min-height: 44px;
+  padding: var(--az-space-2) var(--az-space-4);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tuto-canal__titre::after {
+  content: '';
+  flex-shrink: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  color: var(--az-texte-2);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.tuto-canal[open] > .tuto-canal__titre {
+  border-bottom: 1px solid var(--az-filet);
+}
+
+.tuto-canal[open] > .tuto-canal__titre::after {
+  color: var(--az-action);
+  transform: rotate(-135deg);
+}
+
+/* La numérotation vient du compteur, jamais du texte : réordonner ou retirer
+   une étape ne laisse aucun numéro faux. */
+.tuto-etapes {
+  display: grid;
+  gap: var(--az-space-4);
+  margin: 0;
+  padding: var(--az-space-4);
+  list-style: none;
+  counter-reset: etape-tuto;
+}
+
+.tuto-etape {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--az-space-3);
+  row-gap: var(--az-space-3);
+  align-items: start;
+  counter-increment: etape-tuto;
+}
+
+.tuto-etape::before {
+  content: counter(etape-tuto);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--az-rayon-full);
+  background: var(--az-action);
+  color: var(--az-action-texte);
+  font-family: var(--az-font-display);
+  font-weight: 700;
+}
+
+.tuto-etape__texte {
+  margin: 0;
+  padding-top: var(--az-space-1);
+}
+
+/* Donnée à recopier (RIP, montant…) : sur sa propre ligne, en gras, et
+   coupée n'importe où pour qu'un RIP de 20 chiffres ne déborde pas. */
+.tuto-etape__donnee {
+  display: block;
+  margin-top: var(--az-space-1);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* L'infographie garde ses proportions et ne déborde jamais du panneau. */
+.tuto-canal__corps {
+  display: grid;
+  gap: var(--az-space-3);
+  padding: var(--az-space-4);
+}
+
+.tuto-infographie {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--az-rayon-md);
+}
+
+.tuto-infographie__agrandir {
+  justify-self: start;
+}
+
+/* Les valeurs propres à l'événement ne peuvent pas figurer dans l'image :
+   elles sont rappelées ici, en face du numéro d'étape où on les saisit. */
+.tuto-a-saisir {
+  padding: var(--az-space-4);
+  border-radius: var(--az-rayon-md);
+  background: var(--az-bg);
+}
+
+.tuto-a-saisir__titre {
+  margin: 0 0 var(--az-space-2);
+  font-weight: 700;
+}
+
+.tuto-a-saisir dl {
+  display: grid;
+  gap: var(--az-space-3);
+  margin: 0;
+}
+
+.tuto-a-saisir dt {
+  font-size: 13px;
+  color: var(--az-texte-2);
+}
+
+.tuto-a-saisir dd {
+  margin: 0;
+}
+
+.tuto-a-saisir__valeur {
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  user-select: all;
 }

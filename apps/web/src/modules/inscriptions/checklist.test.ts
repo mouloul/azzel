@@ -200,7 +200,7 @@ describe('getChecklistState — consolidation des six pièces', () => {
     expect(state.recap).toEqual({
       epreuve: 'La Grande Boucle — 35 km',
       distanceKm: 35,
-      categorieAge: 'Senior (18–39 ans)',
+      categorieAge: '18–39 ans',
       tshirt: 'M',
       contactUrgenceNom: 'Lounis Ulahianne',
       contactUrgenceTelephone: '0555010204',

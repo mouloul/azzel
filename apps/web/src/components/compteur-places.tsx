@@ -20,7 +20,7 @@ export function CompteurPlaces({ places }: { places: PlacesState }) {
     return (
       <p className="compteur-places compteur-places--complet">
         <strong>Complet</strong>
-        {' — les inscriptions continuent en liste d’attente.'}
+        {' — les inscriptions se poursuivent en liste d’attente.'}
       </p>
     );
   }
@@ -31,7 +31,7 @@ export function CompteurPlaces({ places }: { places: PlacesState }) {
   return (
     <p className="compteur-places">
       <strong>{`${places.restantes} place${pluriel}`}</strong>
-      {` sur ${places.capacite} encore disponible${pluriel}.`}
+      {` disponible${pluriel} sur ${places.capacite}.`}
     </p>
   );
 }

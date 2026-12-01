@@ -1,3 +1,4 @@
+import { readAssistancePhone } from '@/lib/assistance-phone';
 import { lectureBorneeOuIndisponible } from '@/lib/lecture-bornee';
 import { requireRolePage } from '@/modules/iam/session';
 import { toAdminApiError } from '@/modules/inscriptions/errors';
@@ -57,7 +58,7 @@ export default async function AdminInscriptionsPage() {
           Nombre de dossards, contingent d’hébergement, prix et délai de dépôt
           de la preuve. Chaque changement de réglage est horodaté et attribué.
         </p>
-        <InscriptionsManager etat={etat} />
+        <InscriptionsManager etat={etat} telephoneParDefaut={readAssistancePhone()} />
       </article>
     </section>
   );

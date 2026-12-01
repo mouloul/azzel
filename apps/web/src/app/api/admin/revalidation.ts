@@ -16,3 +16,18 @@ export function revaliderAccueil(): void {
     console.warn('[cache] invalidation de l’accueil impossible :', error);
   }
 }
+
+/**
+ * Le numéro d'assistance est rendu dans des pages servies depuis le cache
+ * (accueil, résultats) : sans invalidation, l'ancien numéro resterait affiché
+ * jusqu'à une minute après l'enregistrement.
+ */
+export function revaliderPagesTelephone(): void {
+  for (const chemin of ['/', '/resultats']) {
+    try {
+      revalidatePath(chemin);
+    } catch (error) {
+      console.warn(`[cache] invalidation de ${chemin} impossible :`, error);
+    }
+  }
+}

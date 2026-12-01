@@ -166,7 +166,7 @@ describe.skipIf(testUrls === null)('checklist — intégration Postgres (base az
     expect(avant.recap).toMatchObject({
       epreuve: 'La Grande Boucle',
       distanceKm: 28,
-      categorieAge: 'Senior (18–39 ans)',
+      categorieAge: '18–39 ans',
       tshirt: 'M',
       contactUrgenceNom: 'Lounis Ulahianne',
       dateCourse: RACE_DATE,

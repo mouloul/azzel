@@ -22,10 +22,11 @@ async function rendre(preuve: PreuveSummary = PREUVE): Promise<string> {
 describe('PreuveEnvoyee — accusé de réception après dépôt', () => {
   it('premier dépôt : confirme la réception, annonce la validation et la suite', async () => {
     const html = await rendre();
-    expect(html).toContain('Ta preuve de paiement a bien été reçue.');
+    expect(html).toContain('Merci ! Ta preuve de paiement est bien arrivée.');
     expect(html).not.toContain('C’est bon');
     expect(html).toContain('<strong>en validation</strong>');
-    expect(html).toContain('Tu reçois un email dès sa décision');
+    expect(html).toContain('Tu recevras un email dès que c’est fait.');
+    expect(html).toContain('Tu n’as plus rien à faire d’ici là.');
     expect(html).toContain('N° de transaction : UHGF42567U');
   });
 
@@ -43,7 +44,7 @@ describe('PreuveEnvoyee — accusé de réception après dépôt', () => {
 
   it('erreur de fichier : orientation vers l’organisation et bouton d’assistance', async () => {
     const html = await rendre();
-    expect(html).toContain('Tu t’es trompé de fichier ? Appelle l’organisation');
+    expect(html).toContain('Un doute sur le fichier envoyé ? Pas d’inquiétude, ça arrive : appelle l’équipe.');
     expect(html).toContain('Modifier mon inscription');
     expect(html).toContain('href="tel:+213555010200"');
     expect(html).toContain('Appeler l’équipe');

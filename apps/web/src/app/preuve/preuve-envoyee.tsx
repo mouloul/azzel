@@ -34,23 +34,25 @@ export function PreuveEnvoyee({
       aria-labelledby="preuve-envoyee-message"
     >
       <p id="preuve-envoyee-message" className="confirmation-message">
-        Ta preuve de paiement a bien été reçue.
+        Merci ! Ta preuve de paiement est bien arrivée.
       </p>
       <p>
-        Ton dossier est <strong>en validation</strong> : l’organisation vérifie ton
-        versement. Tu reçois un email dès sa décision — tu n’as rien d’autre à faire d’ici
-        là.
+        L’équipe d’organisation va vérifier ton versement : ton dossier est maintenant{' '}
+        <strong>en validation</strong>. Tu recevras un email dès que c’est fait.
       </p>
+      <p>Tu n’as plus rien à faire d’ici là. Tu peux souffler, on s’occupe du reste.</p>
       <p className="meta">
-        Déposée le {formatLocalDateTime(preuve.depositedAt)}
+        Reçue le {formatLocalDateTime(preuve.depositedAt)}
         {preuve.numeroTransaction !== null
           ? ` · N° de transaction : ${preuve.numeroTransaction}`
           : ''}
       </p>
       <p className="hint">
-        Tu t’es trompé de fichier ? Appelle l’organisation : elle refusera ton dossier, que tu
-        pourras ensuite reprendre avec « Modifier mon inscription ».
+        Un doute sur le fichier envoyé ? Pas d’inquiétude, ça arrive : appelle l’équipe. Elle
+        refusera ce dépôt, et tu pourras reprendre ton dossier avec « Modifier mon
+        inscription » pour envoyer le bon.
       </p>
+      <p>À très vite sur les sentiers !</p>
       <div className="auth-alt">
         <a className="btn-action" href="/espace-coureur">
           Voir mon dossier

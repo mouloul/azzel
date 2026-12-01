@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
 import { PwaRegisterCoureur } from '@/components/pwa-register-coureur';
-import { readAssistancePhone } from '@/lib/assistance-phone';
+import { lireTelephoneAssistancePublic } from '@/lib/assistance-phone';
 
 // Story 4.1 — layout de l'espace coureur : enregistrement du service worker
 // e-dossard (scope /espace-coureur — jamais la vitrine ni les autres espaces).
@@ -13,10 +13,11 @@ export const metadata: Metadata = {
   title: 'Espace coureur',
 };
 
-export default function EspaceCoureurLayout({ children }: { children: ReactNode }) {
+export default async function EspaceCoureurLayout({ children }: { children: ReactNode }) {
+  const assistancePhone = await lireTelephoneAssistancePublic();
   return (
     <>
-      <PwaRegisterCoureur assistancePhone={readAssistancePhone()} />
+      <PwaRegisterCoureur assistancePhone={assistancePhone} />
       {children}
     </>
   );

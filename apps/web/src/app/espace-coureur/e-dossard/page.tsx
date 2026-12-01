@@ -4,7 +4,7 @@ import QRCode from 'qrcode';
 import { AssistanceButton } from '@/components/assistance-button';
 import { etapesEdossard, FilEtapes } from '@/components/fil-etapes';
 import { LogoutButton } from '@/components/logout-button';
-import { readAssistancePhone } from '@/lib/assistance-phone';
+import { lireTelephoneAssistance } from '@/lib/assistance-phone';
 import { lectureBorneeOuIndisponible } from '@/lib/lecture-bornee';
 import { requireRolePage } from '@/modules/iam/session';
 import { NoEditionError } from '@/modules/inscriptions/errors';
@@ -32,7 +32,6 @@ const QR_ENCRE = '#16281C'; // operationsTokens.texte
 const QR_BLANC = '#FFFFFF';
 
 export default async function EdossardPage() {
-  const assistancePhone = readAssistancePhone();
   const guard = await requireRolePage('coureur');
   if (guard.status === 'db-unavailable') {
     return (
@@ -49,6 +48,7 @@ export default async function EdossardPage() {
     );
   }
   const session = guard.session;
+  const assistancePhone = await lireTelephoneAssistance(session.organisationId);
 
   let edossard: EdossardState | null = null;
   let qrSvg: string | null = null;

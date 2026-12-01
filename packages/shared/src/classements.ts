@@ -20,9 +20,21 @@ import { DEFAULT_LOCALE, formatLocalHeure } from './datetime';
 // arrivés (10), anonymes par construction (dossard qualifié par épreuve).
 
 /** Catégories d'âge au classement (calque du CHECK coureur.age_category). */
-export const CATEGORIES_AGE_CLASSEMENT = ['U20', 'Senior', 'V1', 'V2', 'V3'] as const;
+export const CATEGORIES_AGE_CLASSEMENT = ['Senior', 'V1', 'V2', 'V3'] as const;
 
 export type CategorieAgeClassement = (typeof CATEGORIES_AGE_CLASSEMENT)[number];
+
+/**
+ * Libellés publics des catégories d'âge : le classement affiche la TRANCHE,
+ * jamais le code technique stocké en base (calque de AGE_CATEGORY_LABELS côté
+ * inscriptions — mêmes bornes, mêmes mots).
+ */
+export const LIBELLES_CATEGORIE_AGE_CLASSEMENT: Record<CategorieAgeClassement, string> = {
+  Senior: '18–39 ans',
+  V1: '40–49 ans',
+  V2: '50–59 ans',
+  V3: '60 ans et plus',
+};
 
 /** Statut de course d'un partant au moment du calcul. */
 export type StatutLigneClassement = 'arrivé' | 'en-course' | 'abandonné';

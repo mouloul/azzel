@@ -33,6 +33,8 @@ vi.mock(
 // ne dépende pas d'un AZZEL_ASSISTANCE_PHONE posé par la CI.
 const assistanceMock = vi.hoisted(() => ({
   readAssistancePhone: vi.fn(() => '+213 555 010 200'),
+  lireTelephoneAssistance: vi.fn(async () => '+213 555 010 200'),
+  lireTelephoneAssistancePublic: vi.fn(async () => '+213 555 010 200'),
 }));
 
 vi.mock(

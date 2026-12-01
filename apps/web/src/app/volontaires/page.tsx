@@ -3,7 +3,7 @@ import { nowIsoUtc, type AnnuaireEdition } from '@azzel/shared';
 import { toVolontairesApiError } from '@/app/api/volontaires/guard';
 import { AssistanceButton } from '@/components/assistance-button';
 import { LogoutButton } from '@/components/logout-button';
-import { readAssistancePhone } from '@/lib/assistance-phone';
+import { lireTelephoneAssistance } from '@/lib/assistance-phone';
 import { lectureBorneeOuIndisponible } from '@/lib/lecture-bornee';
 import { requireRolePage } from '@/modules/iam/session';
 import { getAnnuaireEdition, getMissionsVolontaireState } from '@/modules/missions/service';
@@ -46,7 +46,6 @@ export default async function VolontairesPage({
 }: {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const assistancePhone = readAssistancePhone();
   const guard = await requireRolePage('volontaire');
   if (guard.status === 'db-unavailable') {
     return (
@@ -63,6 +62,7 @@ export default async function VolontairesPage({
     );
   }
   const session = guard.session;
+  const assistancePhone = await lireTelephoneAssistance(session.organisationId);
 
   let state: Awaited<ReturnType<typeof getMissionsVolontaireState>>;
   try {

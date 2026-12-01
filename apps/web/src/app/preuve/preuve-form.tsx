@@ -1,6 +1,5 @@
 'use client';
 
-import { formatLocalDateTime } from '@azzel/shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 
@@ -319,7 +318,7 @@ export function PreuveForm({
         <p className="surtitre">Preuve de paiement</p>
         <h1>
           {envoye
-            ? 'Preuve envoyée'
+            ? 'Preuve bien reçue'
             : fige
               ? 'Dossier en cours de validation'
               : 'Dépose ta preuve de paiement CCP ou Baridimob'}
@@ -484,10 +483,8 @@ export function PreuveForm({
           </div>
         )}
 
-        {edition !== null && (
-          <p className="meta">
-            Clôture des inscriptions : {formatLocalDateTime(edition.registrationClosesAt)}
-          </p>
+        {edition?.messageCloture && (
+          <p className="meta">{edition.messageCloture}</p>
         )}
         {!envoye && (
           <div className="auth-alt">

@@ -113,6 +113,20 @@ export interface UpdateComptesPaiementInput {
   comptes: ComptesPaiement;
 }
 
+export interface UpdateMessageClotureInput {
+  organisationId: string;
+  editionId: string;
+  /** null = aucune mention affichée. */
+  message: string | null;
+}
+
+export interface UpdateTelephoneAssistanceInput {
+  organisationId: string;
+  editionId: string;
+  /** null = retour au numéro par défaut (environnement, puis valeur codée). */
+  telephone: string | null;
+}
+
 export interface UpdateReglagesInput {
   organisationId: string;
   editionId: string;
@@ -173,6 +187,10 @@ export interface EditionRecord {
   dateCoursePublique: boolean;
   /** Absent = aucun compte renseigné. */
   comptesPaiement?: ComptesPaiement;
+  /** Texte d'annonce de la clôture ; absent ou null = aucune mention affichée. */
+  messageCloture?: string | null;
+  /** Numéro d'assistance saisi par l'organisation ; absent ou null = numéro par défaut. */
+  telephoneAssistance?: string | null;
 }
 
 export interface DocumentRecord {
@@ -410,6 +428,9 @@ export interface InscriptionsStore {
   enfilerRappelsPreuve(maintenant: Date): Promise<number>;
   updateReglagesEdition(input: UpdateReglagesInput): Promise<EditionRecord>;
   updateComptesPaiement(input: UpdateComptesPaiementInput): Promise<void>;
+  updateMessageCloture(input: UpdateMessageClotureInput): Promise<void>;
+  updateTelephoneAssistance(input: UpdateTelephoneAssistanceInput): Promise<void>;
+  readDefaultOrgTelephoneAssistance(): Promise<string | null>;
   listListeAttente(editionId: string, organisationId: string): Promise<CoureurEnAttente[]>;
   attribuerPlace(input: AttribuerPlaceInput): Promise<ResultatAttribution>;
   listJournalReglages(
@@ -744,13 +765,16 @@ export function createInscriptionsStore(sql: Sql): InscriptionsStore {
               compte_baridimob: string | null;
               titulaire_ccp: string | null;
               titulaire_baridimob: string | null;
+              message_cloture: string | null;
+              telephone_assistance: string | null;
             }[]
           >`
             SELECT id, organisation_id, slug, name, race_date::text AS race_date,
                    registration_closes_at, capacite, seuil_affichage_places,
                    capacite_hebergement, prix_dossard_da, prix_hebergement_da,
                    delai_preuve_heures, date_course_publique,
-                   compte_ccp, titulaire_ccp, compte_baridimob, titulaire_baridimob
+                   compte_ccp, titulaire_ccp, compte_baridimob, titulaire_baridimob,
+                   message_cloture, telephone_assistance
             FROM edition
             WHERE organisation_id = ${organisationId}
             ORDER BY race_date DESC
@@ -780,6 +804,8 @@ export function createInscriptionsStore(sql: Sql): InscriptionsStore {
               baridimob: row.compte_baridimob,
               titulaireBaridimob: row.titulaire_baridimob,
             },
+            messageCloture: row.message_cloture,
+            telephoneAssistance: row.telephone_assistance,
           };
         }),
       );
@@ -836,6 +862,28 @@ export function createInscriptionsStore(sql: Sql): InscriptionsStore {
           `;
           const row = rows[0];
           return row ? { raceDate: row.race_date, publique: row.date_course_publique === 1 } : null;
+        });
+      });
+    },
+
+    async readDefaultOrgTelephoneAssistance(): Promise<string | null> {
+      return withDb(async () => {
+        // Lecture publique pré-session, même exception documentée que les
+        // places : l'organisation par défaut est résolue hors GUC, puis la
+        // lecture est scopée.
+        const organisationId = await findOrganisationIdBySlug(sql, DEFAULT_ORGANISATION_SLUG);
+        if (!organisationId) {
+          return null;
+        }
+        return withOrg(sql, organisationId, async (tx) => {
+          const rows = await tx<{ telephone_assistance: string | null }[]>`
+            SELECT telephone_assistance
+            FROM edition
+            WHERE organisation_id = ${organisationId}
+            ORDER BY race_date DESC
+            LIMIT 1
+          `;
+          return rows[0]?.telephone_assistance ?? null;
         });
       });
     },
@@ -1035,6 +1083,30 @@ export function createInscriptionsStore(sql: Sql): InscriptionsStore {
                 titulaire_ccp = ${input.comptes.titulaireCcp},
                 compte_baridimob = ${input.comptes.baridimob},
                 titulaire_baridimob = ${input.comptes.titulaireBaridimob}
+            WHERE id = ${input.editionId}
+          `;
+        }),
+      );
+    },
+
+    async updateMessageCloture(input: UpdateMessageClotureInput): Promise<void> {
+      await withDb(() =>
+        withOrg(sql, input.organisationId, async (tx) => {
+          await tx`
+            UPDATE edition
+            SET message_cloture = ${input.message}
+            WHERE id = ${input.editionId}
+          `;
+        }),
+      );
+    },
+
+    async updateTelephoneAssistance(input: UpdateTelephoneAssistanceInput): Promise<void> {
+      await withDb(() =>
+        withOrg(sql, input.organisationId, async (tx) => {
+          await tx`
+            UPDATE edition
+            SET telephone_assistance = ${input.telephone}
             WHERE id = ${input.editionId}
           `;
         }),
@@ -2217,6 +2289,9 @@ function createUnavailableStore(): InscriptionsStore {
     enfilerRappelsPreuve: unavailable,
     updateReglagesEdition: unavailable,
     updateComptesPaiement: unavailable,
+    updateMessageCloture: unavailable,
+    updateTelephoneAssistance: unavailable,
+    readDefaultOrgTelephoneAssistance: unavailable,
     listListeAttente: unavailable,
     attribuerPlace: unavailable,
     listJournalReglages: unavailable,

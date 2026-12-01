@@ -10,7 +10,6 @@ import {
   FIELD_ORDER,
   TSHIRT_SIZES,
   deriveAgeAndCategory,
-  formatDateFrUtc,
   libelleEpreuve,
   hasFieldErrors,
   validateInscriptionInput,
@@ -235,12 +234,13 @@ export function InscriptionForm({
         <p className="surtitre">Inscription</p>
         <h1>{state.coureur ? 'Modifier mon inscription' : 'M’inscrire'}</h1>
         <p className="lead">
-          {edition.nom} — course {edition.dateCoursePhrase}. Vérifie chaque
-          information avant de valider.
+          Tout commence ici. {edition.nom} — course {edition.dateCoursePhrase}.
+          Avant les sentiers d’Aït Aïssi, quelques informations à nous confier.
+          On te guide jusqu’au dossard.
         </p>
-        <p className="hint">
-          Les inscriptions se clôturent le {formatDateFrUtc(edition.registrationClosesAt)}.
-        </p>
+        {edition.messageCloture && (
+          <p className="hint">{edition.messageCloture}</p>
+        )}
         {state.coureur && (
           <p className="hint">
             Une inscription existe déjà à ton nom : un nouvel envoi met à jour ton dossier.
@@ -620,13 +620,36 @@ export function InscriptionForm({
                   {`Je souhaite un hébergement (${hebergement.prixDa} DA)`}
                 </span>
               </label>
-              <p id={aideId('hebergement')} className="socle-champ-aide">
-                {hebergementFerme
-                  ? MESSAGE_HEBERGEMENT_TIZI_OUZOU
-                  : hebergement.complet
-                    ? 'Hébergement complet : tous les lits sont pris. Tu peux t’inscrire sans.'
-                    : `Réservé aux participants venant d’une autre wilaya que Tizi Ouzou. Il reste ${hebergement.restantes} place${hebergement.restantes > 1 ? 's' : ''} sur ${hebergement.capacite}. Le montant s’ajoute à ton versement : un seul paiement, une seule preuve.`}
-              </p>
+              <div id={aideId('hebergement')} className="socle-champ-aide hebergement-aide">
+                {hebergementFerme ? (
+                  <p className="hebergement-aide__texte">{MESSAGE_HEBERGEMENT_TIZI_OUZOU}</p>
+                ) : hebergement.complet ? (
+                  <p className="hebergement-aide__texte">
+                    Hébergement complet : tous les lits sont pris. Tu peux t’inscrire sans.
+                  </p>
+                ) : (
+                  <>
+                    <p className="hebergement-aide__texte">
+                      Des habitants du village ouvrent leur maison aux coureurs qui viennent
+                      de loin. Tu passes la nuit chez l’un d’eux, la veille du trail.
+                    </p>
+                    <ul className="hebergement-aide__liste">
+                      <li>Une nuit en hébergement collectif, chez l’habitant, au village</li>
+                      <li>Le dîner du soir</li>
+                      <li>Le petit déjeuner avant le départ</li>
+                    </ul>
+                    <p className="hebergement-aide__texte">
+                      Réservé aux participants venant d’une autre wilaya que Tizi Ouzou.{' '}
+                      <strong>
+                        {`Il reste ${hebergement.restantes} place${hebergement.restantes > 1 ? 's' : ''} sur ${hebergement.capacite}.`}
+                      </strong>
+                    </p>
+                    <p className="hebergement-aide__texte hebergement-aide__paiement">
+                      Le montant s’ajoute à ton versement : un seul paiement, une seule preuve.
+                    </p>
+                  </>
+                )}
+              </div>
               {errorFor('hebergement') !== null && (
                 <p id={errorId('hebergement')} className="field-error" role="alert">
                   {errorFor('hebergement')}

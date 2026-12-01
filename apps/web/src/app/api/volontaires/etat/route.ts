@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { nowIsoUtc } from '@azzel/shared';
 
 import { guardVolontaire, toVolontairesApiError } from '@/app/api/volontaires/guard';
-import { readAssistancePhone } from '@/lib/assistance-phone';
+import { lireTelephoneAssistance } from '@/lib/assistance-phone';
 import { getMissionsVolontaireState } from '@/modules/missions/service';
 
 // Story 3.3 — état volontaire pour la PWA : rappelé à CHAQUE ouverture en
@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
         // cache SW) : le client rejette la fiche d'un autre compte.
         accountId: guarded.session.accountId,
         editionNom: state.editionNom,
-        assistancePhone: readAssistancePhone(),
+        assistancePhone: await lireTelephoneAssistance(guarded.session.organisationId),
         mesMissions: state.mesMissions,
         missions: state.missions,
         generéA: nowIsoUtc(),
