@@ -300,7 +300,7 @@ describe('section parcours — variation possible et GPX téléchargeable (retou
       />,
     );
     expect(html).toMatch(/<a[^>]*download=""[^>]*href="\/api\/parcours\/moyenne\/gpx"/);
-    expect(html).toContain('montre ou votre application GPS');
+    expect(html).not.toContain('montre ou votre application GPS');
   });
 
   it('GPX admin https : il prime sur le GPX généré', () => {
