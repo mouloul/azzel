@@ -15,6 +15,29 @@ import '../vitrine-textes.css';
 
 const PHOTOS = '/charte/photos-2026';
 
+/**
+ * Galerie de l'édition 2026. Les photos où des enfants ou des adolescents sont
+ * le sujet principal sont écartées : la page est publique et aucune
+ * autorisation parentale n'a été recueillie.
+ */
+const GALERIE_2026: readonly { nom: string; alt: string }[] = [
+  { nom: 'ligne-depart', alt: 'Coureurs rassemblés sur la ligne de départ du trail, édition 2026' },
+  { nom: 'depart-peloton', alt: 'Le peloton s’élance sur le terrain du village, édition 2026' },
+  { nom: 'coureur-847', alt: 'Coureur en maillot rayé, dossard 847, sur le parcours, édition 2026' },
+  { nom: 'celebration-montagne', alt: 'Coureurs en célébration sur le sentier, en montagne, édition 2026' },
+  { nom: 'accueil-public', alt: 'Un coureur salue, bras ouverts, le public massé le long du parcours, édition 2026' },
+  { nom: 'accueil-village', alt: 'Femmes du village en tenue traditionnelle offrant un plat aux coureurs, édition 2026' },
+  { nom: 'fete-medaille', alt: 'Coureur médaillé fêté par les femmes du village, édition 2026' },
+  { nom: 'arrivee-groupe-medailles', alt: 'Coureurs à l’arrivée, médailles au cou, édition 2026' },
+  { nom: 'pouces-leves', alt: 'Trois coureurs souriants, pouces levés, dossards au torse, édition 2026' },
+  { nom: 'coureurs-dossards', alt: 'Cinq coureurs posent ensemble après la course, édition 2026' },
+  { nom: 'arche-village', alt: 'L’arche du trail et la foule dans le village-départ, édition 2026' },
+  { nom: 'public-arche', alt: 'Le public rassemblé sous l’arche d’arrivée, édition 2026' },
+  { nom: 'groupe-benevoles', alt: 'Grande photo de groupe des bénévoles et des participants, édition 2026' },
+  { nom: 'groupe-participants', alt: 'Participants réunis pour une photo de groupe devant les tentes, édition 2026' },
+  { nom: 'tennis-de-table', alt: 'Partie de tennis de table dans le village du week-end sportif, édition 2026' },
+];
+
 // Page dédiée (arborescence charte) — la matière 1ʳᵉ édition reste une question
 // ouverte : trailer et témoignages se dégradent proprement (blocs absents),
 // la page reste digne (intro + galerie) sans section vide ni « bientôt ».
@@ -99,30 +122,19 @@ export default async function RetourEnImagesPage() {
             <h2 className="aa-h3" id="titre-galerie">
               La galerie 2026
             </h2>
-            <div className="aa-galerie">
-              <AaPhoto
-                src={`${PHOTOS}/aitaissi-2026-ligne-depart-640.webp`}
-                srcLarge={`${PHOTOS}/aitaissi-2026-ligne-depart-1280.webp`}
-                alt="Coureurs rassemblés sur la ligne de départ du trail, édition 2026"
-                width={640}
-                height={360}
-              />
-              <AaPhoto
-                src={`${PHOTOS}/aitaissi-2026-celebration-montagne-640.webp`}
-                srcLarge={`${PHOTOS}/aitaissi-2026-celebration-montagne-1280.webp`}
-                alt="Coureurs en célébration sur le sentier, en montagne, édition 2026"
-                width={640}
-                height={360}
-              />
-              <AaPhoto
-                src={`${PHOTOS}/aitaissi-2026-arrivee-groupe-medailles-640.webp`}
-                srcLarge={`${PHOTOS}/aitaissi-2026-arrivee-groupe-medailles-1280.webp`}
-                alt="Coureurs à l’arrivée, médailles au cou, édition 2026"
-                width={640}
-                height={360}
-              />
+            <div className="aa-galerie aa-galerie--photos">
+              {GALERIE_2026.map((photo) => (
+                <AaPhoto
+                  key={photo.nom}
+                  src={`${PHOTOS}/aitaissi-2026-${photo.nom}-640.webp`}
+                  srcLarge={`${PHOTOS}/aitaissi-2026-${photo.nom}-1280.webp`}
+                  alt={photo.alt}
+                  width={640}
+                  height={360}
+                />
+              ))}
             </div>
-            <p className="aa-note">Photos officielles de l’édition 2026.</p>
+            <p className="aa-note">Photos officielles de l’édition 2026 — @rabahhouali.</p>
           </section>
 
           <p className="aa-liens-vitrine">

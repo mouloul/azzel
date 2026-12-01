@@ -86,10 +86,12 @@ describe('page /retour-en-images — rendu public', () => {
     expect(html).not.toMatch(/carousel|slick|swiper|marquee/i);
   });
 
-  it('galerie 2026 : trois photos lazy avec alt descriptifs', () => {
+  it('galerie 2026 : quinze photos lazy avec alt descriptifs et crédit', () => {
     const images = html.match(/<img[^>]*>/g) ?? [];
     const galerie = images.filter((image) => image.includes('photos-2026'));
-    expect(galerie.length).toBe(3);
+    expect(galerie.length).toBe(15);
+    expect(new Set(galerie.map((image) => image.match(/alt="([^"]*)"/)?.[1])).size).toBe(15);
+    expect(html).toContain('@rabahhouali');
     for (const image of galerie) {
       expect(image).toContain('loading="lazy"');
       expect(image).toMatch(/alt="[^"]*2026[^"]*"/);

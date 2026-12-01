@@ -1216,6 +1216,14 @@ main {
   }
 }
 
+/* Galerie de photos seules (sans carte de texte) : une troisième colonne sur
+   grand écran, sinon quinze photos font une page interminable. */
+@media (min-width: 960px) {
+  .aa-galerie--photos {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 /* Identité village — piliers, glyphes, frise, crête (story 2.2).
    Taille des glyphes : constante TAILLE_GLYPHE du composant (attributs SVG width/height). */
 .aa-piliers {

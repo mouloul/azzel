@@ -10,6 +10,18 @@ const PHOTOS = [
   'aitaissi-2026-celebration-montagne',
   'aitaissi-2026-ligne-depart',
   'aitaissi-2026-arrivee-groupe-medailles',
+  'aitaissi-2026-accueil-public',
+  'aitaissi-2026-arche-village',
+  'aitaissi-2026-pouces-leves',
+  'aitaissi-2026-accueil-village',
+  'aitaissi-2026-coureur-847',
+  'aitaissi-2026-fete-medaille',
+  'aitaissi-2026-groupe-benevoles',
+  'aitaissi-2026-public-arche',
+  'aitaissi-2026-coureurs-dossards',
+  'aitaissi-2026-depart-peloton',
+  'aitaissi-2026-tennis-de-table',
+  'aitaissi-2026-groupe-participants',
 ];
 
 function chemin(nom: string, largeur: number): string {
@@ -48,7 +60,7 @@ function lireTaillesWebP(tampon: Buffer): { largeur: number; hauteur: number } {
 }
 
 describe('photos 2026 — assets WebP 640/1280', () => {
-  it('répertoire réel : 3 photos max, aucun fichier « enfants », aucun fichier étranger', () => {
+  it('répertoire réel : uniquement les paires WebP déclarées, aucun fichier « enfants », aucun original lourd', () => {
     expect(existsSync(PHOTOS_DIR)).toBe(true);
     const fichiers = readdirSync(PHOTOS_DIR).sort();
     expect(fichiers.join(' ')).not.toMatch(/enfants/i);
