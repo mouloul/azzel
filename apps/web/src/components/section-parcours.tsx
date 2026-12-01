@@ -211,19 +211,14 @@ function PanneauEpreuve({
         </>
       )}
       {gpxUrl !== null ? (
-        <p className="aa-parcours-accueil__gpx">
-          <a
-            className="aa-lien-texte"
-            download={gpxLocal ? '' : undefined}
-            href={gpxUrl}
-            rel={gpxLocal ? undefined : 'noopener noreferrer'}
-          >
-            Télécharger le tracé GPX
-          </a>
-          <span className="aa-parcours-accueil__gpx-aide">
-            À importer dans votre montre ou votre application GPS.
-          </span>
-        </p>
+        <a
+          className="aa-lien-texte aa-parcours-accueil__gpx"
+          download={gpxLocal ? '' : undefined}
+          href={gpxUrl}
+          rel={gpxLocal ? undefined : 'noopener noreferrer'}
+        >
+          Télécharger le tracé GPX
+        </a>
       ) : null}
       {points !== null && points.length > 0 ? (
         <div className="aa-parcours-accueil__passages">

@@ -1470,8 +1470,7 @@ a.aa-partenaire__nom{color:inherit}
 .aa-parcours-accueil__ligne{display:flex;align-items:baseline;justify-content:space-between;gap:var(--az-space-4);border-bottom:1px solid var(--line);padding-bottom:var(--az-space-2)}
 .aa-parcours-accueil__ligne dt{margin:0;font-size:13px;color:var(--ink-muted)}
 .aa-parcours-accueil__ligne dd{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-variant-numeric:tabular-nums;font-weight:600;color:var(--heading);text-align:right}
-.aa-parcours-accueil__gpx{display:flex;flex-direction:column;gap:var(--az-space-1);margin-top:var(--az-space-4)}
-.aa-parcours-accueil__gpx-aide{font-size:13px;color:var(--ink-muted)}
+.aa-parcours-accueil__gpx{display:inline-block;margin-top:var(--az-space-4)}
 .aa-parcours-accueil__variation{margin-top:var(--az-space-3)}
 .aa-parcours-accueil__passages{margin:var(--az-space-5) 0 0;border-top:1px solid var(--line);padding-top:var(--az-space-4)}
 .aa-parcours-accueil__passages-titre{margin:0 0 var(--az-space-2);font-family:var(--font-display);font-weight:700;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--heading)}
