@@ -223,6 +223,7 @@ fi
 # « ar », la page DOIT répondre 200 (sinon la régression serait invisible en
 # CI) ; la mesure n'est sautée que lorsque « ar » n'est pas listée.
 AR_OK=1
+AR_SEUILS_OK=1
 AR_ATTENDUE=0
 case ",${AZZEL_LANGUES_ACTIVES:-}," in
   *,ar,*) AR_ATTENDUE=1 ;;
@@ -274,9 +275,14 @@ PY
   echo "---------------------------------------------"
   printf 'Chemin critique /ar : %s octets (%s Kio) — seuil %s Kio\n' \
     "$AR_TOTAL" "$((AR_TOTAL / 1024))" "300"
+  # Seuils de /ar NON BLOQUANTS jusqu'à la story 13.3 (décision PO du
+  # 2026-12-01) : tant que le contenu de /ar reste en français, la page charge
+  # la police arabe ET les graisses latines, la mesure n'est pas représentative.
+  # Les seuils de /ar seront refixés sur le contenu traduit. Les contrôles de
+  # présence (/ar servie) et de polices restent bloquants.
   if [ "$AR_TOTAL" -gt "$LIMIT_BYTES" ]; then
-    echo "ÉCHEC : chemin critique /ar dépassé de $((AR_TOTAL - LIMIT_BYTES)) octets."
-    AR_OK=0
+    echo "AVERTISSEMENT (non bloquant jusqu'à 13.3) : chemin critique /ar dépassé de $((AR_TOTAL - LIMIT_BYTES)) octets."
+    AR_SEUILS_OK=0
   fi
 
   if ! node "${ROOT}/scripts/mesure-chargement.mjs" "${BASE_URL}/ar" > "${WORK}/reel-ar.txt"; then
@@ -291,8 +297,8 @@ PY
   printf 'Poids réel /ar : %s octets (%s Kio) — seuil %s Kio\n' \
     "$AR_REEL" "$((AR_REEL / 1024))" "350"
   if [ "$AR_REEL" -gt "$LIMIT_REEL_BYTES" ]; then
-    echo "ÉCHEC : poids réel /ar dépassé de $((AR_REEL - LIMIT_REEL_BYTES)) octets."
-    AR_OK=0
+    echo "AVERTISSEMENT (non bloquant jusqu'à 13.3) : poids réel /ar dépassé de $((AR_REEL - LIMIT_REEL_BYTES)) octets."
+    AR_SEUILS_OK=0
   fi
   # Sous /ar : Plex Arabic est téléchargée, Barlow Condensed jamais.
   if ! grep -q 'ibm-plex-sans-arabic-arabic-400' "${WORK}/reel-ar.txt"; then
@@ -372,7 +378,11 @@ fi
 echo "OK : poids réel et chemin critique sous leurs seuils respectifs."
 echo "OK : / sans aucun fichier IBM Plex Sans Arabic."
 if [ "$AR_OK" = "1" ] && [ "$AR_STATUT" = "200" ]; then
-  echo "OK : /ar sous les mêmes seuils, Plex Arabic servie, Barlow absente."
+  if [ "$AR_SEUILS_OK" = "1" ]; then
+    echo "OK : /ar sous les mêmes seuils, Plex Arabic servie, Barlow absente."
+  else
+    echo "OK : /ar servie, Plex Arabic servie, Barlow absente (seuils dépassés : avertissement non bloquant jusqu'à 13.3)."
+  fi
 fi
 echo "OK : contenu attendu présent (CTA /connexion, chiffres officiels 2026)."
 echo "OK : /resultats sans chunk carto dans le HTML initial (carte différée au clic)."

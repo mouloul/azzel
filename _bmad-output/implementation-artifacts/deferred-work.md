@@ -374,3 +374,7 @@ Revue à 4 couches (Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance
 - source_spec: `_bmad-output/implementation-artifacts/spec-13-2-ecriture-droite-a-gauche-typographie-arabe.md`
   summary: `dir="ltr"` posé sur des conteneurs entiers (piste des ravitos, profil, cartes) qui contiendront du texte arabe (noms de ravitos, libellés, infobulles) — limiter le `ltr` à l'axe et rendre les libellés en `dir="auto"` ou dans la langue de la page.
   evidence: revue 13.2 (blind, edge-case) ; `ravitaillements-liste.tsx:47`, `profil-altimetrique.tsx:119`, `carte-parcours.tsx`, `carte-course.tsx`. À traiter en story 13.3 quand ces libellés seront traduits.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-13-2-ecriture-droite-a-gauche-typographie-arabe.md`
+  summary: Refixer les seuils de budget de `/ar` (aujourd'hui avertissement non bloquant dans `scripts/check-budget.sh`) une fois le contenu traduit, et les rendre de nouveau bloquants.
+  evidence: décision PO du 2026-12-01. Mesure 13.2 avec contenu encore français : chemin critique 322 Kio (seuil 300), poids réel 386 Kio (seuil 350) — Plex 400 préchargée à la place de Barlow 800, plus les graisses Inter des titres français. À reprendre en fin de story 13.3.
