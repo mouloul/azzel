@@ -18,6 +18,28 @@ export const dynamic = 'force-dynamic';
 
 const PHOTOS = '/charte/photos-2026';
 
+/**
+ * Distances des tracés publiés (parcours.json : 28,0 km et 13,0 km). À
+ * reprendre ici si un tracé change : la page de garde ne lit pas le GPX.
+ */
+const PROGRAMME = [
+  {
+    chiffre: '28 km',
+    nom: 'La Grande Boucle',
+    texte: 'La grande traversée : crêtes, sous-bois de la forêt de Yakouren et ruelles du village.',
+  },
+  {
+    chiffre: '13 km',
+    nom: 'La Boucle Moyenne',
+    texte: 'Le même départ, les mêmes sentiers, sur une distance plus accessible.',
+  },
+  {
+    chiffre: '2 jours',
+    nom: 'Sports à découvrir',
+    texte: 'Tout le week-end au stade, initiations et découvertes d’autres sports, pour petits et grands.',
+  },
+] as const;
+
 /** « au printemps 2027 » devient « Printemps 2027 » en surtitre. */
 function premiereMajuscule(texte: string): string {
   return texte.charAt(0).toUpperCase() + texte.slice(1);
@@ -39,7 +61,7 @@ export const metadata: Metadata = {
  * change pas. Rendu serveur complet : la date reste lisible sans JavaScript.
  *
  * Même ADN que le hero de l'accueil (photo de la ligne de départ voilée, titre
- * condensé, crête, faits clés), sans aucun lien interne : avant l'ouverture,
+ * condensé, crête, programme), sans aucun lien interne : avant l'ouverture,
  * tout mène ici. Le seul lien est `tel:` (« Appeler l'équipe »).
  */
 export default async function BientotPage() {
@@ -92,28 +114,28 @@ export default async function BientotPage() {
             Kids.
           </p>
           <p>
-            Cette fois, on vous donne rendez-vous {dateCourse.phrase} : deux trails à
-            travers les chênes et les crêtes de la forêt de Yakouren, deux jours de sport
-            et de fête, et un village entier prêt à vous accueillir.
+            Cette fois, on vous donne rendez-vous {dateCourse.phrase} : deux jours de sport
+            et de fête au départ du stade Agni Lhoudh, et un village entier prêt à vous
+            accueillir.
           </p>
         </div>
-        <dl className="page-garde__faits">
-          <div className="page-garde__fait">
-            <dt>Épreuves</dt>
-            <dd>Deux trails</dd>
-          </div>
-          <div className="page-garde__fait">
-            <dt>Départ</dt>
-            <dd>Stade Agni Lhoudh</dd>
-          </div>
-          <div className="page-garde__fait">
-            <dt>Cadre</dt>
-            <dd>Forêt de Yakouren</dd>
-          </div>
-        </dl>
+        <div className="page-garde__programme">
+          <p className="page-garde__etiquette" id="programme-garde">
+            Au programme
+          </p>
+          <ul className="page-garde__epreuves" aria-labelledby="programme-garde">
+            {PROGRAMME.map(({ chiffre, nom, texte }) => (
+              <li className="page-garde__epreuve" key={nom}>
+                <p className="page-garde__epreuve-chiffre">{chiffre}</p>
+                <h2 className="page-garde__epreuve-nom">{nom}</h2>
+                <p className="page-garde__epreuve-texte">{texte}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
         {ouverture.etat === 'valide' ? (
           <>
-            <p className="page-garde__compte-titre">Le compte à rebours est lancé</p>
+            <p className="page-garde__etiquette">Le compte à rebours est lancé</p>
             <CompteARebours
               cibleIso={ouverture.date.toISOString()}
               serveurIso={maintenant.toISOString()}

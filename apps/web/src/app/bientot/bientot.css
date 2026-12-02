@@ -121,7 +121,7 @@ body:has(.page-garde) main#contenu {
   color: var(--on-forest);
 }
 
-.page-garde__compte-titre {
+.page-garde__etiquette {
   margin: 0 0 calc(var(--az-space-2) * -1);
   font-size: 12px;
   font-weight: 600;
@@ -130,36 +130,64 @@ body:has(.page-garde) main#contenu {
   color: var(--ochre-300);
 }
 
-/* Faits clés : mêmes faits que le rail de l'accueil, en rangée. */
-.page-garde__faits {
+/* Au programme : une carte par épreuve, plus les sports à découvrir. Le
+   chiffre porte la carte, comme le rail de l'accueil. */
+.page-garde__programme {
+  display: flex;
+  flex-direction: column;
+  gap: var(--az-space-3);
+  width: 100%;
+}
+
+.page-garde__epreuves {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--az-space-4);
-  width: 100%;
+  gap: var(--az-space-3);
   margin: 0;
-  padding-block: var(--az-space-4);
-  border-block: 1px solid var(--cloison);
+  padding: 0;
+  list-style: none;
 }
 
-.page-garde__fait dt,
-.page-garde__fait dd {
-  margin: 0;
+.page-garde__epreuve {
+  display: flex;
+  flex-direction: column;
+  gap: var(--az-space-1);
+  padding: var(--az-space-4);
+  border: 1px solid var(--cloison);
+  border-radius: var(--az-radius-md);
+  background: color-mix(in srgb, var(--forest-800) 82%, transparent);
+  backdrop-filter: blur(10px);
 }
 
-.page-garde__fait dt {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
+@supports not (backdrop-filter: blur(10px)) {
+  .page-garde__epreuve {
+    background: var(--forest-800);
+  }
+}
+
+.page-garde__epreuve-chiffre {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--on-forest);
+}
+
+.page-garde__epreuve-nom {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ochre-300);
 }
 
-.page-garde__fait dd {
-  margin-top: var(--az-space-1);
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.15;
+.page-garde__epreuve-texte {
+  margin: var(--az-space-1) 0 0;
+  font-size: 14px;
+  line-height: 1.5;
   color: var(--on-forest);
 }
 
@@ -307,8 +335,8 @@ body:has(.page-garde) main#contenu {
     font-size: 18px;
   }
 
-  .page-garde__fait dd {
-    font-size: 18px;
+  .page-garde__epreuve-chiffre {
+    font-size: 34px;
   }
 
   .page-garde__unites {
@@ -329,29 +357,16 @@ body:has(.page-garde) main#contenu {
   }
 }
 
-/* Petits écrans (≤ 400 px) : les faits s'empilent (« Stade Agni Lhoudh » ne
-   tient pas dans un tiers de largeur) ; le compte à rebours garde ses quatre
-   colonnes, compactées. */
-@media (max-width: 400px) {
-  .page-garde__faits {
+/* Sous 640 px, les trois cartes s'empilent : le texte de chacune reste lisible. */
+@media (max-width: 639px) {
+  .page-garde__epreuves {
     grid-template-columns: 1fr;
-    gap: var(--az-space-3);
   }
+}
 
-  .page-garde__fait {
-    display: flex;
-    align-items: baseline;
-    gap: var(--az-space-3);
-  }
-
-  .page-garde__fait dt {
-    flex: 0 0 5.5rem;
-  }
-
-  .page-garde__fait dd {
-    margin-top: 0;
-  }
-
+/* Petits écrans (≤ 400 px) : le compte à rebours garde ses quatre colonnes,
+   compactées. */
+@media (max-width: 400px) {
   .page-garde__valeur {
     font-size: 30px;
   }

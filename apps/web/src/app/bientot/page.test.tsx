@@ -75,18 +75,26 @@ describe('page de garde /bientot', () => {
       expect(html).toContain(chiffre);
     }
     expect(html).toContain('on vous donne rendez-vous au printemps 2027 :');
-    expect(html).toContain('deux jours de sport et de fête');
+    expect(html).toContain('deux jours de sport et de fête au départ du stade Agni\u00a0Lhoudh');
   });
 
-  it('trois faits et compte à rebours annoncé', async () => {
+  it('au programme : les deux épreuves avec leur distance et les sports à découvrir', async () => {
     const html = await rendu();
-    for (const [cle, valeur] of [
-      ['Épreuves', 'Deux trails'],
-      ['Départ', 'Stade Agni Lhoudh'],
-      ['Cadre', 'Forêt de Yakouren'],
+    expect(html).toContain('Au programme');
+    for (const [chiffre, nom] of [
+      ['28\u00a0km', 'La Grande Boucle'],
+      ['13\u00a0km', 'La Boucle Moyenne'],
+      ['2\u00a0jours', 'Sports à découvrir'],
     ]) {
-      expect(html).toContain(`<dt>${cle}</dt><dd>${valeur}</dd>`);
+      expect(html).toContain(`<p class="page-garde__epreuve-chiffre">${chiffre}</p>`);
+      expect(html).toContain(`<h2 class="page-garde__epreuve-nom">${nom}</h2>`);
     }
+    expect(html).toContain('Tout le week-end au stade, initiations et découvertes d’autres sports, pour petits et grands.');
+    expect(html).not.toContain('Deux trails');
+  });
+
+  it('compte à rebours annoncé et date d’ouverture', async () => {
+    const html = await rendu();
     expect(html).toContain('Le compte à rebours est lancé');
     expect(html).toContain('Ouverture des inscriptions le');
     expect(html).not.toContain('tout s’ouvre');
