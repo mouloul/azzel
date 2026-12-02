@@ -69,7 +69,7 @@ describe('page de garde /bientot', () => {
 
   it('récit : accroche, bilan officiel 2026, rendez-vous à la date de la vitrine', async () => {
     const html = await rendu();
-    expect(html).toContain('Les sentiers de Yakouren vous ont manqué\u00a0? Nous\u00a0aussi.');
+    expect(html).toContain('Les sentiers d’Aït\u00a0Aïssi vous ont manqué\u00a0? Nous\u00a0aussi.');
     // Chiffres du bilan officiel 2026 — les mêmes que l'accueil, rien d'inventé.
     for (const chiffre of ['279\u00a0inscrits', '214\u00a0coureurs', 'dont 36\u00a0femmes', '116\u00a0enfants']) {
       expect(html).toContain(chiffre);

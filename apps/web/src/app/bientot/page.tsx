@@ -81,7 +81,7 @@ export default async function BientotPage() {
           {NOM_PAGE_GARDE}
         </h1>
         <Crete />
-        <p className="page-garde__accroche">Les sentiers de Yakouren vous ont manqué ? Nous aussi.</p>
+        <p className="page-garde__accroche">Les sentiers d’Aït Aïssi vous ont manqué ? Nous aussi.</p>
         {/* Chiffres du bilan officiel 2026, les mêmes que l'accueil : le teasing
             ne promet rien que l'édition passée n'ait montré. */}
         <div className="page-garde__recit">
