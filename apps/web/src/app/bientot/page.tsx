@@ -9,9 +9,13 @@ import { CompteARebours } from './compte-a-rebours';
 
 export const dynamic = 'force-dynamic';
 
+/** Nom affiché par la page de garde : le trail, pas le Week-end Sportif (le logo, lui, reste). */
+const NOM_PAGE_GARDE = 'Trail d’Aït Aïssi';
+
 /** `noindex` sur cette page seule : le site réel reste indexable après l'ouverture. */
 export const metadata: Metadata = {
-  title: 'Ouverture prochaine',
+  // `absolute` : échappe au gabarit « %s — Week-end Sportif Aït Aïssi » du layout.
+  title: { absolute: `${NOM_PAGE_GARDE} — Ouverture prochaine` },
   robots: { index: false, follow: false },
 };
 
@@ -34,7 +38,7 @@ export default function BientotPage() {
       <div className="page-garde__carte">
         <span className="page-garde__logo" aria-hidden="true" />
         <h1 className="page-garde__titre" id="titre-garde">
-          Week-end Sportif Aït Aïssi
+          {NOM_PAGE_GARDE}
         </h1>
         {ouverture.etat === 'valide' ? (
           <>

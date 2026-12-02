@@ -24,7 +24,8 @@ describe('page de garde /bientot', () => {
 
   it('rendu serveur complet : marque, titre, compte à rebours, date lisible sans JS', () => {
     const html = rendu();
-    expect(html).toContain('Week-end Sportif Aït Aïssi');
+    expect(html).toContain('Trail d’Aït Aïssi');
+    expect(html).not.toContain('Week-end Sportif');
     expect(html).toContain('page-garde__logo');
     // 13 j 21 h 00 min 00 s entre le 01/12 10:00Z et le 15/12 07:00Z.
     expect(html).toMatch(/>13<\/span><span class="page-garde__libelle">jours/);
@@ -47,6 +48,8 @@ describe('page de garde /bientot', () => {
   it('dynamique et noindex', () => {
     expect(dynamic).toBe('force-dynamic');
     expect(metadata.robots).toEqual({ index: false, follow: false });
+    // Titre d'onglet hors gabarit du layout : le trail, pas le Week-end Sportif.
+    expect(metadata.title).toEqual({ absolute: 'Trail d’Aït Aïssi — Ouverture prochaine' });
   });
 
   it('date illisible : page de garde sans compte à rebours', () => {
