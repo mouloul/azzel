@@ -78,7 +78,7 @@ describe('page de garde /bientot', () => {
     expect(html).toContain('deux jours de sport et de fête');
   });
 
-  it('trois faits, compte à rebours annoncé et ce qui ouvre ce jour-là', async () => {
+  it('trois faits et compte à rebours annoncé', async () => {
     const html = await rendu();
     for (const [cle, valeur] of [
       ['Épreuves', 'Deux trails'],
@@ -89,10 +89,7 @@ describe('page de garde /bientot', () => {
     }
     expect(html).toContain('Le compte à rebours est lancé');
     expect(html).toContain('Ouverture des inscriptions le');
-    expect(html).toContain(
-      'Ce jour-là, tout s’ouvre : l’inscription en ligne, les parcours en détail et votre e‑dossard.',
-    );
-    expect(html).toContain('Les dossards sont limités, alors notez bien la date.');
+    expect(html).not.toContain('tout s’ouvre');
   });
 
   it('la date exacte de la course reste celle de la vitrine (libellé de repli, sans fuite)', async () => {
@@ -149,7 +146,6 @@ describe('page de garde /bientot', () => {
     process.env.AZZEL_OUVERTURE = 'demain';
     const html = await rendu();
     expect(html).toContain('Ouverture prochainement.');
-    expect(html).toContain('Dès l’ouverture, tout s’ouvre');
     expect(html).not.toContain('Le compte à rebours est lancé');
     expect(html).not.toContain('page-garde__unites');
     expect(html).toContain('tel:');

@@ -60,11 +60,6 @@ export default async function BientotPage() {
     lectureBornee(getDateCourseVitrine(), DATE_COURSE_INCONNUE, 'date de course'),
   ]);
 
-  const contenuOuverture =
-    ouverture.etat === 'valide'
-      ? 'Ce jour-là, tout s’ouvre : l’inscription en ligne, les parcours en détail et votre e‑dossard.'
-      : 'Dès l’ouverture, tout s’ouvre : l’inscription en ligne, les parcours en détail et votre e‑dossard.';
-
   return (
     <section className="aa-hero page-garde" aria-labelledby="titre-garde">
       <AaPhoto
@@ -131,9 +126,6 @@ export default async function BientotPage() {
         ) : (
           <p className="page-garde__date">Ouverture prochainement.</p>
         )}
-        <p className="page-garde__apres">
-          {contenuOuverture} Les dossards sont limités, alors notez bien la date.
-        </p>
         <div className="aa-hero__actions">
           <a className="socle-action socle-action--contour" href={assistancePhoneHref(telephone)}>
             Appeler l’équipe

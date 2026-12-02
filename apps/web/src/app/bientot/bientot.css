@@ -220,13 +220,6 @@ body:has(.page-garde) main#contenu {
   color: var(--on-forest);
 }
 
-.page-garde__apres {
-  margin: calc(var(--az-space-2) * -1) 0 0;
-  font-size: 15px;
-  line-height: 1.5;
-  color: var(--on-forest);
-}
-
 /* Le bouton contour (couleurs : `.aa-hero .socle-action--contour`) ne porte pas
    de marge propre ici : l'espacement vient du `gap` de la colonne. */
 .page-garde .aa-hero__actions {
