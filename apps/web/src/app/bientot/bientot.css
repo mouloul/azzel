@@ -1,6 +1,9 @@
 /* Page de garde avec compte à rebours (portail d'ouverture).
-   Aucune couleur littérale : tokens uniquement, clair et sombre (le thème est
-   posé sur <html data-theme> par le script du layout). */
+   Hero photo plein écran, dans l'ADN du hero de l'accueil : la section porte
+   `.aa-hero` (fond forêt, texte on-forest, voile, pilule contour) de globals.css.
+   Aucune couleur littérale : tokens uniquement. Le fond est la photo voilée,
+   sombre dans les deux thèmes : les encres sont celles du hero (on-forest,
+   ochre-300), pas celles du thème. */
 
 /* L'en-tête, le pied et l'onglet « Mon trail » portent la navigation du site :
    avant l'ouverture, aucun lien ne doit mener ailleurs. */
@@ -12,57 +15,128 @@ body:has(.page-garde) .mon-trail {
 
 /* L'onglet « Mon trail » masqué, son couloir réservé en mobile (globals.css,
    `body:has(.mon-trail__onglet) main`) n'a plus lieu d'être : sans cette
-   règle, la carte est décentrée de 44 px. Sélecteur à id pour l'emporter. */
+   règle, le contenu est décalée de 44 px. Sélecteur à id pour l'emporter. */
 body:has(.page-garde) main#contenu {
   padding-inline-end: 0;
 }
 
 .page-garde {
-  display: grid;
-  place-items: center;
   min-height: 100vh;
   /* Hauteur visible réelle sous la barre d'adresse mobile (repli : 100vh). */
   min-height: 100dvh;
-  padding: var(--az-space-6) var(--az-space-gutter);
+  align-items: center;
 }
 
-.page-garde__carte {
+/* Voile : même principe que le hero de l'accueil (arrêts 80–88 %, plus denses
+   en bas où se lisent le compte à rebours et le bouton), exprimé en tokens.
+   Doublé en thème sombre pour l'emporter sur la règle globale du voile. */
+.page-garde .aa-hero__veil,
+[data-theme='dark'] .page-garde .aa-hero__veil {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--forest-800) 82%, transparent) 0%,
+    color-mix(in srgb, var(--forest-800) 76%, transparent) 35%,
+    color-mix(in srgb, var(--forest-800) 80%, transparent) 65%,
+    color-mix(in srgb, var(--forest-800) 90%, transparent) 100%
+  );
+}
+
+.page-garde__corps {
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--az-space-5);
   width: 100%;
-  max-width: 720px;
-  padding: var(--az-space-7) var(--az-space-5);
-  border: 1px solid var(--az-filet);
-  border-radius: var(--az-radius-lg);
-  background: var(--az-surface);
-  text-align: center;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding: var(--az-space-6) var(--az-space-margin-mobile);
+  text-align: left;
+}
+
+/* Le contenu reste une colonne lisible, calée à gauche sur la photo. */
+.page-garde__corps > * {
+  max-width: 640px;
 }
 
 .page-garde__logo {
   display: block;
-  height: 64px;
+  height: 56px;
   aspect-ratio: 540 / 140;
-  background-image: url('/charte/logos/aitaissi-logo.svg');
+  /* Fond toujours sombre (photo voilée) : version négative dans les deux thèmes. */
+  background-image: url('/charte/logos/aitaissi-logo-negatif.svg');
   background-repeat: no-repeat;
-  background-position: center;
+  background-position: left center;
   background-size: contain;
 }
 
-[data-theme='dark'] .page-garde__logo {
-  background-image: url('/charte/logos/aitaissi-logo-negatif.svg');
+.page-garde__surtitre {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ochre-300);
 }
 
 .page-garde__titre {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 40px;
+  font-size: clamp(44px, 11vw, 96px);
   font-weight: 800;
-  line-height: 1;
+  line-height: 0.92;
   text-transform: uppercase;
-  color: var(--heading);
+  color: var(--on-forest);
   text-wrap: balance;
+}
+
+/* Crête d'identité (.aa-crete) : plus d'espace au-dessus, déjà calée à gauche. */
+.page-garde__corps .aa-crete {
+  margin: calc(var(--az-space-2) * -1) 0 0;
+}
+
+.page-garde__accroche {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--on-forest);
+}
+
+.page-garde__accroche span {
+  display: block;
+}
+
+/* Faits clés : mêmes faits que le rail de l'accueil, en rangée. */
+.page-garde__faits {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--az-space-4);
+  width: 100%;
+  margin: 0;
+  padding-block: var(--az-space-4);
+  border-block: 1px solid var(--cloison);
+}
+
+.page-garde__fait dt,
+.page-garde__fait dd {
+  margin: 0;
+}
+
+.page-garde__fait dt {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ochre-300);
+}
+
+.page-garde__fait dd {
+  margin-top: var(--az-space-1);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--on-forest);
 }
 
 .page-garde__decompte {
@@ -72,74 +146,133 @@ body:has(.page-garde) main#contenu {
 .page-garde__unites {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--az-space-3);
+  gap: var(--az-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* Cases vitrées, comme la fiche de l'accueil (fond forêt flouté, filet de cloison). */
 .page-garde__unite {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--az-space-1);
-  padding: var(--az-space-4) var(--az-space-2);
-  border: 1px solid var(--az-filet);
+  padding: var(--az-space-3) var(--az-space-1);
+  border: 1px solid var(--cloison);
   border-radius: var(--az-radius-md);
-  background: var(--az-bg);
+  background: color-mix(in srgb, var(--forest-800) 82%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+/* Repli sans backdrop-filter : fond plein. */
+@supports not (backdrop-filter: blur(10px)) {
+  .page-garde__unite {
+    background: var(--forest-800);
+  }
 }
 
 .page-garde__valeur {
   font-family: var(--font-display);
-  font-size: 56px;
+  font-size: 36px;
   font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  color: var(--heading);
+  color: var(--on-forest);
 }
 
 .page-garde__libelle {
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--az-texte-2);
+  color: var(--ochre-300);
 }
 
 .page-garde__date {
   margin: 0;
   font-size: var(--az-font-size-body-lg);
-  color: var(--az-texte);
+  color: var(--on-forest);
 }
 
-@media (max-width: 480px) {
-  .page-garde__carte {
-    padding-inline: var(--az-space-4);
+.page-garde__apres {
+  margin: calc(var(--az-space-2) * -1) 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--on-forest);
+}
+
+/* Le bouton contour (couleurs : `.aa-hero .socle-action--contour`) ne porte pas
+   de marge propre ici : l'espacement vient du `gap` de la colonne. */
+.page-garde .aa-hero__actions {
+  margin: 0;
+}
+
+@media (min-width: 640px) {
+  .page-garde__corps {
+    padding: var(--az-space-7) var(--az-space-gutter);
   }
 
   .page-garde__logo {
-    height: 48px;
+    height: 64px;
   }
 
-  .page-garde__titre {
-    font-size: 30px;
+  .page-garde__accroche {
+    font-size: 20px;
+  }
+
+  .page-garde__fait dd {
+    font-size: 18px;
+  }
+
+  .page-garde__unites {
+    gap: var(--az-space-3);
+  }
+
+  .page-garde__unite {
+    padding: var(--az-space-4) var(--az-space-2);
   }
 
   .page-garde__valeur {
-    font-size: 36px;
+    font-size: 56px;
   }
 
   .page-garde__libelle {
-    font-size: 11px;
-    letter-spacing: 0.1em;
+    font-size: 14px;
+    letter-spacing: 0.2em;
   }
 }
 
-/* Petits écrans (320 px) : « SECONDES » ne tient plus dans un quart de
-   largeur — deux colonnes. */
-@media (max-width: 360px) {
-  .page-garde__unites {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* Petits écrans (≤ 400 px) : les faits s'empilent (« Stade Agni Lhoudh » ne
+   tient pas dans un tiers de largeur) ; le compte à rebours garde ses quatre
+   colonnes, compactées. */
+@media (max-width: 400px) {
+  .page-garde__faits {
+    grid-template-columns: 1fr;
+    gap: var(--az-space-3);
+  }
+
+  .page-garde__fait {
+    display: flex;
+    align-items: baseline;
+    gap: var(--az-space-3);
+  }
+
+  .page-garde__fait dt {
+    flex: 0 0 5.5rem;
+  }
+
+  .page-garde__fait dd {
+    margin-top: 0;
+  }
+
+  .page-garde__valeur {
+    font-size: 30px;
+  }
+
+  .page-garde__libelle {
+    font-size: 10px;
+    letter-spacing: 0.04em;
   }
 }

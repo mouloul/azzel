@@ -3,12 +3,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./bientot.css', () => ({}));
 
+// La page lit la date de course et le téléphone en base : isolés par mock, le
+// test ne dépend d'aucune base joignable.
+const lectures = vi.hoisted(() => ({
+  dateCourse: { libelle: 'printemps 2027', phrase: 'au printemps 2027' },
+  telephone: '+213 555 010 200',
+}));
+
+vi.mock('@/modules/inscriptions/service', async (importOriginal) => {
+  const reel = await importOriginal<typeof import('@/modules/inscriptions/service')>();
+  return { ...reel, getDateCourseVitrine: vi.fn(async () => lectures.dateCourse) };
+});
+
+vi.mock('@/lib/assistance-phone', () => ({
+  lireTelephoneAssistancePublic: vi.fn(async () => lectures.telephone),
+}));
+
 import BientotPage, { dynamic, metadata } from './page';
 
 const ENV_INITIAL = { ...process.env };
 
-function rendu(): string {
-  return renderToStaticMarkup(BientotPage());
+async function rendu(): Promise<string> {
+  return renderToStaticMarkup(await BientotPage());
 }
 
 describe('page de garde /bientot', () => {
@@ -22,8 +38,8 @@ describe('page de garde /bientot', () => {
     process.env = { ...ENV_INITIAL };
   });
 
-  it('rendu serveur complet : marque, titre, compte à rebours, date lisible sans JS', () => {
-    const html = rendu();
+  it('rendu serveur complet : marque, titre, compte à rebours, date lisible sans JS', async () => {
+    const html = await rendu();
     expect(html).toContain('Trail d’Aït Aïssi');
     expect(html).not.toContain('Week-end Sportif');
     expect(html).toContain('page-garde__logo');
@@ -33,13 +49,61 @@ describe('page de garde /bientot', () => {
     for (const libelle of ['jours', 'heures', 'minutes', 'secondes']) {
       expect(html).toContain(`>${libelle}</span>`);
     }
-    expect(html).toContain('Ouverture le');
+    expect(html).toContain('Inscriptions le');
     expect(html).toContain('mardi 15 décembre 2026 à 8 h');
     expect(html).toContain('dateTime="2026-12-15T07:00:00.000Z"');
   });
 
-  it('aria-live poli sur un résumé à la minute ; les chiffres défilants sont masqués', () => {
-    const html = rendu();
+  it('hero : photo de la ligne de départ, voile, surtitre de saison, crête', async () => {
+    const html = await rendu();
+    expect(html).toContain('aa-hero page-garde');
+    expect(html).toContain('aa-photo--couverture');
+    expect(html).toContain('/charte/photos-2026/aitaissi-2026-ligne-depart-640.webp');
+    expect(html).toContain('/charte/photos-2026/aitaissi-2026-ligne-depart-1280.webp');
+    expect(html).toContain('fetchPriority="high"');
+    expect(html).toContain('aa-hero__veil');
+    expect(html).toContain('2ᵉ édition · Printemps 2027');
+    expect(html).toContain('data-crete');
+    expect(html).toMatch(/<h1 class="page-garde__titre" id="titre-garde">Trail d’Aït Aïssi<\/h1>/);
+  });
+
+  it('accroche, trois faits et ligne de ce qui ouvre, jour dérivé de la date', async () => {
+    const html = await rendu();
+    expect(html).toContain('Les sentiers de la forêt de Yakouren reviennent.');
+    expect(html).toContain('Le village vous attend.');
+    for (const [cle, valeur] of [
+      ['Épreuves', 'Deux trails'],
+      ['Départ', 'Stade Agni Lhoudh'],
+      ['Cadre', 'Forêt de Yakouren'],
+    ]) {
+      expect(html).toContain(`<dt>${cle}</dt><dd>${valeur}</dd>`);
+    }
+    expect(html).toContain('Le 15 décembre : inscriptions, parcours, e‑dossard');
+
+    process.env.AZZEL_OUVERTURE = '2027-01-01T07:00:00Z';
+    expect(await rendu()).toContain('Le 1er janvier : inscriptions, parcours, e‑dossard');
+  });
+
+  it('la date exacte de la course reste celle de la vitrine (libellé de repli, sans fuite)', async () => {
+    lectures.dateCourse = { libelle: 'prochainement', phrase: 'prochainement' };
+    try {
+      const html = await rendu();
+      expect(html).toContain('2ᵉ édition · Prochainement');
+    } finally {
+      lectures.dateCourse = { libelle: 'printemps 2027', phrase: 'au printemps 2027' };
+    }
+  });
+
+  it('seul lien : « Appeler l’équipe » en tel:, aucun lien interne', async () => {
+    const html = await rendu();
+    expect(html).toContain('href="tel:+2135550102' + '00"');
+    expect(html).toContain('Appeler l’équipe');
+    const liens = [...html.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map((m) => m[1]);
+    expect(liens).toEqual(['tel:+213555010200']);
+  });
+
+  it('aria-live poli sur un résumé à la minute ; les chiffres défilants sont masqués', async () => {
+    const html = await rendu();
     expect(html).toContain('aria-live="polite"');
     expect(html).toContain('Ouverture dans 13 jours, 21 heures et 0 minute.');
     expect(html).toMatch(/<ul class="page-garde__unites" aria-hidden="true">/);
@@ -52,18 +116,20 @@ describe('page de garde /bientot', () => {
     expect(metadata.title).toEqual({ absolute: 'Trail d’Aït Aïssi — Ouverture prochaine' });
   });
 
-  it('date illisible : page de garde sans compte à rebours', () => {
+  it('date illisible : page de garde sans compte à rebours', async () => {
     process.env.AZZEL_OUVERTURE = 'demain';
-    const html = rendu();
+    const html = await rendu();
     expect(html).toContain('Ouverture prochainement.');
+    expect(html).toContain('À l’ouverture : inscriptions, parcours, e‑dossard');
     expect(html).not.toContain('page-garde__unites');
+    expect(html).toContain('tel:');
   });
 
-  it('variable absente ou heure passée : redirection vers /', () => {
+  it('variable absente ou heure passée : redirection vers /', async () => {
     delete process.env.AZZEL_OUVERTURE;
-    expect(() => rendu()).toThrow(/NEXT_REDIRECT/);
+    await expect(rendu()).rejects.toThrow(/NEXT_REDIRECT/);
     process.env.AZZEL_OUVERTURE = '2026-12-15T07:00:00Z';
     vi.setSystemTime(new Date('2026-12-15T07:00:00Z'));
-    expect(() => rendu()).toThrow(/NEXT_REDIRECT/);
+    await expect(rendu()).rejects.toThrow(/NEXT_REDIRECT/);
   });
 });
