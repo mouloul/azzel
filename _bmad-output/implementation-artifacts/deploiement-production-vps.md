@@ -49,39 +49,35 @@
 
 ## 2. Let's Encrypt sur le Traefik d'ASIREM (une seule fois)
 
-C'est le **seul** changement côté ASIREM. Il est **prêt dans le dépôt ASIREM**, branche `feat/traefik-letsencrypt` (commit `fec2255`), à fusionner dans `main` d'ASIREM : sinon le prochain `./deploy.sh` d'ASIREM l'écraserait. ASIREM garde son certificat IONOS : le résolveur ne sert qu'aux routers qui le demandent (`tls.certresolver=le`), donc seulement à Azzel.
+C'est le **seul** changement côté ASIREM. Il est **prêt dans le dépôt ASIREM**, branche `feat/traefik-letsencrypt` (commits `fec2255` et `86b3d96`), à fusionner dans `main` d'ASIREM : sinon le prochain `./deploy.sh` d'ASIREM l'écraserait.
 
-Contenu du changement (service `traefik` du `docker-compose.yml` d'ASIREM) :
+Décision du 02/12/2026 : **tout le VPS passe sur Let's Encrypt**, ASIREM compris. Le certificat statique IONOS d'ASIREM (`*.asirem-algerie.org`) a expiré le 26/09/2026. Il est retiré de Traefik, car un certificat statique qui couvre un domaine empêche Traefik de demander le certificat Let's Encrypt de ce domaine.
 
-```yaml
-    command:
-      # … options existantes, inchangées …
-      - --certificatesresolvers.le.acme.email=${ACME_EMAIL}
-      - --certificatesresolvers.le.acme.storage=/letsencrypt/acme.json
-      - --certificatesresolvers.le.acme.httpchallenge.entrypoint=web
-    volumes:
-      # … volumes existants, inchangés …
-      - /var/www/asirem/letsencrypt:/letsencrypt
-```
+Contenu du changement dans le `docker-compose.yml` d'ASIREM :
+- service `traefik` : résolveur `le` (challenge HTTP sur `web`, stockage `/letsencrypt/acme.json`), volume `/var/www/asirem/letsencrypt` ; fournisseur `file` et volumes `certs` et `tls.yml` retirés ;
+- routers `strapi` et `nextjs` : `tls.certresolver=le`.
 
 `ACME_EMAIL` est déjà écrit dans `/var/www/asirem/.env` par le `deploy.sh` d'ASIREM (`contact@asirem-algerie.org`).
 
-Mise en service : **recréer Traefik seul**, sans relancer tout le `deploy.sh` d'ASIREM (qui reconstruirait Strapi et Next.js). Procédure détaillée dans `docs/DEPLOIEMENT.md` d'ASIREM, § 4, « Mettre en service la nouvelle configuration de Traefik ». Depuis le dépôt ASIREM, sur le Mac :
+Mise en service, sans relancer tout le `deploy.sh` d'ASIREM (qui reconstruirait les images). Procédure détaillée dans `docs/DEPLOIEMENT.md` d'ASIREM, § 4, « Mettre en service la nouvelle configuration de Traefik ». Depuis le dépôt ASIREM, sur le Mac :
 
 ```bash
-ssh root@87.106.242.150 cat /var/www/asirem/docker-compose.yml | diff - docker-compose.yml   # seul le résolveur diffère
+ssh root@87.106.242.150 cat /var/www/asirem/docker-compose.yml | diff - docker-compose.yml   # seuls TLS et volumes diffèrent
 scp docker-compose.yml root@87.106.242.150:/var/www/asirem/docker-compose.yml
-ssh root@87.106.242.150 'mkdir -p /var/www/asirem/letsencrypt && cd /var/www/asirem && docker compose up -d traefik && docker compose ps'
+ssh root@87.106.242.150 'mkdir -p /var/www/asirem/letsencrypt && cd /var/www/asirem && docker compose up -d --pull never && docker compose ps'
 ```
 
-Le répertoire `letsencrypt` est indispensable : sans lui, Traefik écarte le résolveur au démarrage (`unable to get ACME account`) et Azzel n'aurait pas de certificat.
+Le répertoire `letsencrypt` est indispensable : sans lui, Traefik écarte le résolveur au démarrage (`unable to get ACME account`).
 
-Effet : **quelques secondes de coupure pour ASIREM**, Strapi et Next.js ne redémarrent pas. Choisir un moment creux. Vérifier ensuite qu'ASIREM répond comme avant :
+Effet : Traefik, Strapi et Next.js sont recréés avec les images déjà présentes (leurs labels changent). Coupure de quelques secondes, et l'API Strapi peut mettre jusqu'à 2 min à revenir. Choisir un moment creux. Vérifier ensuite qu'ASIREM répond **sans erreur de certificat** :
 
 ```bash
 curl -I https://asirem-algerie.org
 curl -I https://api.asirem-algerie.org/_health
+echo | openssl s_client -connect asirem-algerie.org:443 -servername asirem-algerie.org 2>/dev/null | openssl x509 -noout -issuer -dates
 ```
+
+DNS vérifié le 02/12/2026 : `asirem-algerie.org`, `www` et `api`, ainsi que `trail-ait-aissi.com` et `www`, pointent tous vers 87.106.242.150 sans `AAAA`, et aucun `CAA` ne bloque Let's Encrypt.
 
 La redirection globale HTTP → HTTPS du Traefik laisse passer le défi HTTP de Let's Encrypt (`/.well-known/acme-challenge/`, router interne de priorité maximale) : rien d'autre à changer.
 
