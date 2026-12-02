@@ -209,6 +209,63 @@ body:has(.page-garde) main#contenu {
   margin: 0;
 }
 
+/* « Suivez-nous » : même registre que le surtitre, puis les liens en pilules
+   contour on-forest (cible ≥ 44 px, comme .socle-action). Les trois tiennent
+   sur une ligne dès ~400 px ; en dessous, ils passent à la ligne proprement. */
+.page-garde__suivre {
+  display: flex;
+  flex-direction: column;
+  gap: var(--az-space-3);
+}
+
+.page-garde__suivre-titre {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ochre-300);
+}
+
+.reseaux-sociaux {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--az-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reseaux-sociaux__lien {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--az-space-2);
+  min-height: 44px;
+  padding: var(--az-space-2) var(--az-space-3);
+  border: 2px solid var(--on-forest);
+  border-radius: var(--az-radius-full);
+  color: var(--on-forest);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.reseaux-sociaux__lien:hover {
+  background: var(--on-forest);
+  color: var(--forest-surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reseaux-sociaux__lien {
+    transition: none;
+  }
+}
+
 @media (min-width: 640px) {
   .page-garde__corps {
     padding: var(--az-space-7) var(--az-space-gutter);

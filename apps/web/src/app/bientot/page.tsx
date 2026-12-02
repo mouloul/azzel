@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { AaPhoto } from '@/components/aa-photo';
 import { assistancePhoneHref } from '@/components/assistance-button';
 import { Crete } from '@/components/frise';
+import { ReseauxSociaux } from '@/components/reseaux-sociaux';
 import { lireTelephoneAssistancePublic } from '@/lib/assistance-phone';
 import { libelleJourOuverture, libelleOuverture } from '@/lib/delai-ouverture';
 import { lectureBornee } from '@/lib/lecture-bornee';
@@ -122,6 +123,12 @@ export default async function BientotPage() {
           <a className="socle-action socle-action--contour" href={assistancePhoneHref(telephone)}>
             Appeler l’équipe
           </a>
+        </div>
+        <div className="page-garde__suivre">
+          <p className="page-garde__suivre-titre" id="suivre-garde">
+            Suivez-nous
+          </p>
+          <ReseauxSociaux labelledBy="suivre-garde" />
         </div>
       </div>
     </section>

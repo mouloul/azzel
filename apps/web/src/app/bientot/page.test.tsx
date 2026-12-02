@@ -94,12 +94,29 @@ describe('page de garde /bientot', () => {
     }
   });
 
-  it('seul lien : « Appeler l’équipe » en tel:, aucun lien interne', async () => {
+  it('aucun lien interne : tel: et réseaux sociaux seulement, en nouvel onglet', async () => {
     const html = await rendu();
-    expect(html).toContain('href="tel:+2135550102' + '00"');
+    const balises = html.match(/<a\b[^>]*>/g) ?? [];
+    const hrefs = balises.map((b) => b.match(/href="([^"]*)"/)?.[1] ?? '');
+    for (const href of hrefs) {
+      expect(href.startsWith('/'), href).toBe(false);
+      expect(href.startsWith('#'), href).toBe(false);
+    }
     expect(html).toContain('Appeler l’équipe');
-    const liens = [...html.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map((m) => m[1]);
-    expect(liens).toEqual(['tel:+213555010200']);
+    expect(hrefs).toContain('tel:+213555010200');
+    const exterieurs = [
+      'https://www.facebook.com/people/Weekend-Sportif-Ait-Aissi/61578660363827/',
+      'https://www.instagram.com/weekendsportifait/',
+      'https://www.tiktok.com/@weekend.sportif.a',
+    ];
+    for (const url of exterieurs) {
+      const balise = balises.find((b) => b.includes(`href="${url}"`));
+      expect(balise, url).toBeDefined();
+      expect(balise).toContain('target="_blank"');
+      expect(balise).toContain('rel="noopener noreferrer"');
+    }
+    expect(hrefs).toHaveLength(4);
+    expect(html).toContain('Suivez-nous');
   });
 
   it('aria-live poli sur un résumé à la minute ; les chiffres défilants sont masqués', async () => {
