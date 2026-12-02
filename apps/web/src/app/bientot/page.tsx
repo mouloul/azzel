@@ -6,7 +6,7 @@ import { assistancePhoneHref } from '@/components/assistance-button';
 import { Crete } from '@/components/frise';
 import { ReseauxSociaux } from '@/components/reseaux-sociaux';
 import { lireTelephoneAssistancePublic } from '@/lib/assistance-phone';
-import { libelleJourOuverture, libelleOuverture } from '@/lib/delai-ouverture';
+import { libelleOuverture } from '@/lib/delai-ouverture';
 import { lectureBornee } from '@/lib/lecture-bornee';
 import { lireOuverture, OUVERTURE_ENV } from '@/lib/portail-ouverture';
 import { DATE_COURSE_INCONNUE, getDateCourseVitrine } from '@/modules/inscriptions/service';
@@ -62,8 +62,8 @@ export default async function BientotPage() {
 
   const contenuOuverture =
     ouverture.etat === 'valide'
-      ? `Le ${libelleJourOuverture(ouverture.date)} : inscriptions, parcours, e‑dossard`
-      : 'À l’ouverture : inscriptions, parcours, e‑dossard';
+      ? 'Ce jour-là, tout s’ouvre : l’inscription en ligne, les parcours en détail et votre e‑dossard.'
+      : 'Dès l’ouverture, tout s’ouvre : l’inscription en ligne, les parcours en détail et votre e‑dossard.';
 
   return (
     <section className="aa-hero page-garde" aria-labelledby="titre-garde">
@@ -86,10 +86,22 @@ export default async function BientotPage() {
           {NOM_PAGE_GARDE}
         </h1>
         <Crete />
-        <p className="page-garde__accroche">
-          <span>Les sentiers de la forêt de Yakouren reviennent.</span>
-          <span>Le village vous attend.</span>
-        </p>
+        <p className="page-garde__accroche">Les sentiers de Yakouren vous ont manqué ? Nous aussi.</p>
+        {/* Chiffres du bilan officiel 2026, les mêmes que l'accueil : le teasing
+            ne promet rien que l'édition passée n'ait montré. */}
+        <div className="page-garde__recit">
+          <p>
+            En 2026, pour sa toute première édition, le trail a réuni 279 inscrits.
+            214 coureurs, dont 36 femmes, ont franchi l’arrivée sous les chants et le
+            bendir de tout un village, et 116 enfants ont pris le départ de la Course
+            Kids.
+          </p>
+          <p>
+            Cette fois, on vous donne rendez-vous {dateCourse.phrase} : deux trails à
+            travers les chênes et les crêtes de la forêt de Yakouren, deux jours de sport
+            et de fête, et un village entier prêt à vous accueillir.
+          </p>
+        </div>
         <dl className="page-garde__faits">
           <div className="page-garde__fait">
             <dt>Épreuves</dt>
@@ -106,19 +118,22 @@ export default async function BientotPage() {
         </dl>
         {ouverture.etat === 'valide' ? (
           <>
+            <p className="page-garde__compte-titre">Le compte à rebours est lancé</p>
             <CompteARebours
               cibleIso={ouverture.date.toISOString()}
               serveurIso={maintenant.toISOString()}
             />
             <p className="page-garde__date">
-              Inscriptions le{' '}
+              Ouverture des inscriptions le{' '}
               <time dateTime={ouverture.date.toISOString()}>{libelleOuverture(ouverture.date)}</time>
             </p>
           </>
         ) : (
           <p className="page-garde__date">Ouverture prochainement.</p>
         )}
-        <p className="page-garde__apres">{contenuOuverture}</p>
+        <p className="page-garde__apres">
+          {contenuOuverture} Les dossards sont limités, alors notez bien la date.
+        </p>
         <div className="aa-hero__actions">
           <a className="socle-action socle-action--contour" href={assistancePhoneHref(telephone)}>
             Appeler l’équipe
@@ -126,7 +141,11 @@ export default async function BientotPage() {
         </div>
         <div className="page-garde__suivre">
           <p className="page-garde__suivre-titre" id="suivre-garde">
-            Suivez-nous
+            Suivez l’aventure en attendant
+          </p>
+          <p className="page-garde__suivre-texte">
+            Photos de la première édition, coulisses de la préparation, dernières
+            nouvelles : tout se passe sur nos réseaux.
           </p>
           <ReseauxSociaux labelledBy="suivre-garde" />
         </div>

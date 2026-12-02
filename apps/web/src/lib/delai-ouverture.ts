@@ -24,18 +24,6 @@ export function libelleOuverture(date: Date): string {
   return `${jour} à ${heure}`;
 }
 
-/** « 15 décembre » (heure d'Alger) : le jour seul, sans année ni heure — « 1er » le premier du mois. */
-export function libelleJourOuverture(date: Date): string {
-  const parties = new Intl.DateTimeFormat('fr-FR', {
-    timeZone: FUSEAU_AFFICHAGE,
-    day: 'numeric',
-    month: 'long',
-  }).formatToParts(date);
-  const jour = parties.find((p) => p.type === 'day')?.value ?? '';
-  const mois = parties.find((p) => p.type === 'month')?.value ?? '';
-  return `${jour === '1' ? '1er' : jour} ${mois}`;
-}
-
 export interface Delai {
   jours: number;
   heures: number;

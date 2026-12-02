@@ -49,7 +49,7 @@ describe('page de garde /bientot', () => {
     for (const libelle of ['jours', 'heures', 'minutes', 'secondes']) {
       expect(html).toContain(`>${libelle}</span>`);
     }
-    expect(html).toContain('Inscriptions le');
+    expect(html).toContain('Ouverture des inscriptions le');
     expect(html).toContain('mardi 15 décembre 2026 à 8 h');
     expect(html).toContain('dateTime="2026-12-15T07:00:00.000Z"');
   });
@@ -67,10 +67,19 @@ describe('page de garde /bientot', () => {
     expect(html).toMatch(/<h1 class="page-garde__titre" id="titre-garde">Trail d’Aït Aïssi<\/h1>/);
   });
 
-  it('accroche, trois faits et ligne de ce qui ouvre, jour dérivé de la date', async () => {
+  it('récit : accroche, bilan officiel 2026, rendez-vous à la date de la vitrine', async () => {
     const html = await rendu();
-    expect(html).toContain('Les sentiers de la forêt de Yakouren reviennent.');
-    expect(html).toContain('Le village vous attend.');
+    expect(html).toContain('Les sentiers de Yakouren vous ont manqué\u00a0? Nous\u00a0aussi.');
+    // Chiffres du bilan officiel 2026 — les mêmes que l'accueil, rien d'inventé.
+    for (const chiffre of ['279\u00a0inscrits', '214\u00a0coureurs', 'dont 36\u00a0femmes', '116\u00a0enfants']) {
+      expect(html).toContain(chiffre);
+    }
+    expect(html).toContain('on vous donne rendez-vous au printemps 2027 :');
+    expect(html).toContain('deux jours de sport et de fête');
+  });
+
+  it('trois faits, compte à rebours annoncé et ce qui ouvre ce jour-là', async () => {
+    const html = await rendu();
     for (const [cle, valeur] of [
       ['Épreuves', 'Deux trails'],
       ['Départ', 'Stade Agni Lhoudh'],
@@ -78,10 +87,12 @@ describe('page de garde /bientot', () => {
     ]) {
       expect(html).toContain(`<dt>${cle}</dt><dd>${valeur}</dd>`);
     }
-    expect(html).toContain('Le 15 décembre : inscriptions, parcours, e‑dossard');
-
-    process.env.AZZEL_OUVERTURE = '2027-01-01T07:00:00Z';
-    expect(await rendu()).toContain('Le 1er janvier : inscriptions, parcours, e‑dossard');
+    expect(html).toContain('Le compte à rebours est lancé');
+    expect(html).toContain('Ouverture des inscriptions le');
+    expect(html).toContain(
+      'Ce jour-là, tout s’ouvre : l’inscription en ligne, les parcours en détail et votre e‑dossard.',
+    );
+    expect(html).toContain('Les dossards sont limités, alors notez bien la date.');
   });
 
   it('la date exacte de la course reste celle de la vitrine (libellé de repli, sans fuite)', async () => {
@@ -116,7 +127,8 @@ describe('page de garde /bientot', () => {
       expect(balise).toContain('rel="noopener noreferrer"');
     }
     expect(hrefs).toHaveLength(4);
-    expect(html).toContain('Suivez-nous');
+    expect(html).toContain('Suivez l’aventure en attendant');
+    expect(html).toContain('tout se passe sur nos réseaux');
   });
 
   it('aria-live poli sur un résumé à la minute ; les chiffres défilants sont masqués', async () => {
@@ -137,7 +149,8 @@ describe('page de garde /bientot', () => {
     process.env.AZZEL_OUVERTURE = 'demain';
     const html = await rendu();
     expect(html).toContain('Ouverture prochainement.');
-    expect(html).toContain('À l’ouverture : inscriptions, parcours, e‑dossard');
+    expect(html).toContain('Dès l’ouverture, tout s’ouvre');
+    expect(html).not.toContain('Le compte à rebours est lancé');
     expect(html).not.toContain('page-garde__unites');
     expect(html).toContain('tel:');
   });

@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { decomposerDelai, libelleJourOuverture, libelleOuverture, resumeALaMinute } from './delai-ouverture';
-
-describe('libelleJourOuverture', () => {
-  it('le jour et le mois seuls, « 1er » le premier du mois, fuseau d’Alger', () => {
-    expect(libelleJourOuverture(new Date('2026-12-15T07:00:00Z'))).toBe('15 décembre');
-    expect(libelleJourOuverture(new Date('2027-01-01T07:00:00Z'))).toBe('1er janvier');
-    // 23:30 UTC = 00:30 le lendemain à Alger.
-    expect(libelleJourOuverture(new Date('2026-12-14T23:30:00Z'))).toBe('15 décembre');
-  });
-});
+import { decomposerDelai, libelleOuverture, resumeALaMinute } from './delai-ouverture';
 
 describe('libelleOuverture', () => {
   it('« mardi 15 décembre 2026 à 8 h » pour 07:00 UTC (heure d’Alger)', () => {

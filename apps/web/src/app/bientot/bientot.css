@@ -97,13 +97,37 @@ body:has(.page-garde) main#contenu {
 
 .page-garde__accroche {
   margin: 0;
-  font-size: 17px;
-  line-height: 1.5;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--on-forest);
+  text-wrap: balance;
+}
+
+/* Le récit : ton de conversation, lignes courtes pour rester lisible sur la photo. */
+.page-garde__recit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--az-space-3);
+  margin-top: calc(var(--az-space-2) * -1);
+}
+
+.page-garde__recit p {
+  margin: 0;
+  text-wrap: pretty;
+  font-size: 16px;
+  line-height: 1.6;
   color: var(--on-forest);
 }
 
-.page-garde__accroche span {
-  display: block;
+.page-garde__compte-titre {
+  margin: 0 0 calc(var(--az-space-2) * -1);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ochre-300);
 }
 
 /* Faits clés : mêmes faits que le rail de l'accueil, en rangée. */
@@ -227,6 +251,13 @@ body:has(.page-garde) main#contenu {
   color: var(--ochre-300);
 }
 
+.page-garde__suivre-texte {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--on-forest);
+}
+
 .reseaux-sociaux {
   display: flex;
   flex-wrap: wrap;
@@ -276,7 +307,11 @@ body:has(.page-garde) main#contenu {
   }
 
   .page-garde__accroche {
-    font-size: 20px;
+    font-size: 32px;
+  }
+
+  .page-garde__recit p {
+    font-size: 18px;
   }
 
   .page-garde__fait dd {
