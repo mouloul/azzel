@@ -143,11 +143,20 @@ describe('page de garde /bientot', () => {
     expect(html).toMatch(/<ul class="page-garde__unites" aria-hidden="true">/);
   });
 
-  it('dynamique et noindex', () => {
+  it('dynamique, indexable, canonique / et aperçu de partage', () => {
     expect(dynamic).toBe('force-dynamic');
-    expect(metadata.robots).toEqual({ index: false, follow: false });
+    // Servie sous toutes les URL jusqu'à l'ouverture : un noindex sortirait le domaine des moteurs.
+    expect(metadata.robots).toBeUndefined();
     // Titre d'onglet hors gabarit du layout : le trail, pas le Week-end Sportif.
-    expect(metadata.title).toEqual({ absolute: 'Trail d’Aït Aïssi — Ouverture prochaine' });
+    expect(metadata.title).toEqual({ absolute: 'Trail d’Aït Aïssi — Inscriptions bientôt ouvertes' });
+    expect(metadata.description).toContain('28 km et 13 km');
+    expect(metadata.alternates).toEqual({ canonical: '/' });
+    expect(metadata.openGraph).toMatchObject({
+      url: '/',
+      title: 'Trail d’Aït Aïssi — Inscriptions bientôt ouvertes',
+      images: [expect.objectContaining({ width: 1200, height: 630 })],
+    });
+    expect(metadata.twitter).toMatchObject({ card: 'summary_large_image' });
   });
 
   it('date illisible : page de garde sans compte à rebours', async () => {

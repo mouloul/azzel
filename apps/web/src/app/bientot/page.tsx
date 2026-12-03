@@ -9,6 +9,7 @@ import { lireTelephoneAssistancePublic } from '@/lib/assistance-phone';
 import { libelleOuverture } from '@/lib/delai-ouverture';
 import { lectureBornee } from '@/lib/lecture-bornee';
 import { lireOuverture, OUVERTURE_ENV } from '@/lib/portail-ouverture';
+import { partage } from '@/lib/seo';
 import { DATE_COURSE_INCONNUE, getDateCourseVitrine } from '@/modules/inscriptions/service';
 
 import './bientot.css';
@@ -48,11 +49,21 @@ function premiereMajuscule(texte: string): string {
 /** Nom affiché par la page de garde : le trail, pas le Week-end Sportif (le logo, lui, reste). */
 const NOM_PAGE_GARDE = 'Trail d’Aït Aïssi';
 
-/** `noindex` sur cette page seule : le site réel reste indexable après l'ouverture. */
+const TITRE_GARDE = `${NOM_PAGE_GARDE} — Inscriptions bientôt ouvertes`;
+const DESCRIPTION_GARDE =
+  'Le Trail d’Aït Aïssi revient pour sa 2ᵉ édition : 28 km et 13 km sur les sentiers d’Aït Aïssi et dans la forêt de Yakouren, deux jours de sport et de fête. Ouverture des inscriptions très bientôt.';
+
+/**
+ * Indexable : le portail sert cette page sous TOUTES les URL de la vitrine
+ * jusqu'à l'ouverture. Un `noindex` sortirait le domaine des moteurs pendant
+ * ce temps ; la canonique `/` évite les doublons, et la page de chaque URL
+ * reprend sa propre canonique à l'ouverture.
+ */
 export const metadata: Metadata = {
   // `absolute` : échappe au gabarit « %s — Week-end Sportif Aït Aïssi » du layout.
-  title: { absolute: `${NOM_PAGE_GARDE} — Ouverture prochaine` },
-  robots: { index: false, follow: false },
+  title: { absolute: TITRE_GARDE },
+  description: DESCRIPTION_GARDE,
+  ...partage({ titre: TITRE_GARDE, description: DESCRIPTION_GARDE, chemin: '/' }),
 };
 
 /**

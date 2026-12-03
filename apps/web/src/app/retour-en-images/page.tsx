@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { AaPhoto } from '@/components/aa-photo';
 import { Crete, Frise } from '@/components/frise';
 import { lectureBornee } from '@/lib/lecture-bornee';
+import { partage } from '@/lib/seo';
 import {
   RETOUR_IMAGES_PAGE_VIDE,
   type RetourImagesPageView,
@@ -43,10 +44,17 @@ const GALERIE_2026: readonly { nom: string; alt: string }[] = [
 // la page reste digne (intro + galerie) sans section vide ni « bientôt ».
 export const dynamic = 'force-dynamic';
 
+const DESCRIPTION =
+  'Vidéo de la première édition, témoignages des coureurs et photos du Week-end Sportif Aït Aïssi 2026.';
+
 export const metadata = {
   title: 'Retour en images',
-  description:
-    'Vidéo de la première édition, témoignages des coureurs et photos du Week-end Sportif Aït Aïssi 2026.',
+  description: DESCRIPTION,
+  ...partage({
+    titre: 'Retour en images — Trail d’Aït Aïssi',
+    description: DESCRIPTION,
+    chemin: '/retour-en-images',
+  }),
 };
 
 export default async function RetourEnImagesPage() {

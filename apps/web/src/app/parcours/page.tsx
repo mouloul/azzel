@@ -5,6 +5,7 @@ import { PRESENTATIONS_EPREUVES } from '@/components/presentations-epreuves';
 import { RavitaillementsListe } from '@/components/ravitaillements-liste';
 import { SectionParcours } from '@/components/section-parcours';
 import { lectureBornee } from '@/lib/lecture-bornee';
+import { partage } from '@/lib/seo';
 import { getParcoursDoc } from '@/modules/contenus/parcours/lecture';
 import { getSectionParcours, SECTION_PARCOURS_VIDE } from '@/modules/contenus/section-parcours';
 
@@ -16,10 +17,13 @@ const CHAPEAU =
 
 export const dynamic = 'force-dynamic';
 
+const DESCRIPTION =
+  'Parcours, dénivelés, horaires et ravitaillements des deux trails du Week-end Sportif Aït Aïssi — édition 2027.';
+
 export const metadata = {
   title: 'Parcours',
-  description:
-    'Parcours, dénivelés, horaires et ravitaillements des deux trails du Week-end Sportif Aït Aïssi — édition 2027.',
+  description: DESCRIPTION,
+  ...partage({ titre: 'Parcours — Trail d’Aït Aïssi', description: DESCRIPTION, chemin: '/parcours' }),
 };
 
 export default async function ParcoursPage() {

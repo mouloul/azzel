@@ -16,6 +16,7 @@ import { SectionParcours } from '@/components/section-parcours';
 import { TrailerBloc } from '@/components/trailer-bloc';
 import { lireTelephoneAssistancePublic } from '@/lib/assistance-phone';
 import { lectureBornee } from '@/lib/lecture-bornee';
+import { partage } from '@/lib/seo';
 import { getParcoursDoc } from '@/modules/contenus/parcours/lecture';
 import { getSectionParcours } from '@/modules/contenus/section-parcours';
 import { RETOUR_IMAGES_PAGE_VIDE, resolveTrailerPlayer } from '@/modules/retour-images/domain';
@@ -86,10 +87,15 @@ const PILIERS = [
 
 import './vue-parcours.css';
 
+const TITRE = 'Trail d’Aït Aïssi — Week-end Sportif Aït Aïssi';
+const DESCRIPTION =
+  'Deux trails, 28 km et 13 km, au départ du stade Agni Lhoudh, au village d’Aït Aïssi (Yakouren). Dates, épreuves, parcours et informations pratiques de l’édition 2027.';
+
 export const metadata = {
-  title: 'Week-end Sportif Aït Aïssi',
-  description:
-    'Deux trails au départ du stade Agni Lhoudh, au village d’Aït Aïssi. Dates, épreuves, parcours et informations pratiques de l’édition 2027.',
+  // `absolute` : le gabarit du layout doublerait « Week-end Sportif Aït Aïssi ».
+  title: { absolute: TITRE },
+  description: DESCRIPTION,
+  ...partage({ titre: TITRE, description: DESCRIPTION, chemin: '/' }),
 };
 
 // Section partenaires lue en base (bascule A/B « sans dev », FR-22). La page
