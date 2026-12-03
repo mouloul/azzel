@@ -159,6 +159,19 @@ describe('page de garde /bientot', () => {
     expect(metadata.twitter).toMatchObject({ card: 'summary_large_image' });
   });
 
+  it('JSON-LD SportsEvent seulement quand la date exacte est publique', async () => {
+    expect(await rendu()).not.toContain('SportsEvent');
+    lectures.dateCourse = { libelle: '26 mars 2027', phrase: 'le 26 mars 2027', iso: '2027-03-26' } as never;
+    try {
+      const html = await rendu();
+      expect(html).toContain('<script type="application/ld+json">');
+      expect(html).toContain('"@type":"SportsEvent"');
+      expect(html).toContain('"startDate":"2027-03-26"');
+    } finally {
+      lectures.dateCourse = { libelle: 'printemps 2027', phrase: 'au printemps 2027' };
+    }
+  });
+
   it('date illisible : page de garde sans compte à rebours', async () => {
     process.env.AZZEL_OUVERTURE = 'demain';
     const html = await rendu();

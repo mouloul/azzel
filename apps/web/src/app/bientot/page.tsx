@@ -9,6 +9,7 @@ import { lireTelephoneAssistancePublic } from '@/lib/assistance-phone';
 import { libelleOuverture } from '@/lib/delai-ouverture';
 import { lectureBornee } from '@/lib/lecture-bornee';
 import { lireOuverture, OUVERTURE_ENV } from '@/lib/portail-ouverture';
+import { JsonLd, jsonLdEvenement } from '@/lib/json-ld';
 import { partage } from '@/lib/seo';
 import { DATE_COURSE_INCONNUE, getDateCourseVitrine } from '@/modules/inscriptions/service';
 
@@ -93,8 +94,12 @@ export default async function BientotPage() {
     lectureBornee(getDateCourseVitrine(), DATE_COURSE_INCONNUE, 'date de course'),
   ]);
 
+  const evenement = jsonLdEvenement(dateCourse.iso);
+
   return (
     <section className="aa-hero page-garde" aria-labelledby="titre-garde">
+      {/* L'événement (schema.org) : Google le lit dès maintenant, sous toutes les URL. */}
+      {evenement && <JsonLd donnees={evenement} />}
       <AaPhoto
         variant="couverture"
         priority

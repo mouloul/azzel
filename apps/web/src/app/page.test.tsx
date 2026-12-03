@@ -105,6 +105,19 @@ describe('accueil vitrine — date de course pilotée depuis l’administration'
     }
   }
 
+  it('JSON-LD SportsEvent : absent avec une saison, présent avec la date publiée', async () => {
+    expect(await rendreAvec('printemps 2027', 'au printemps 2027')).not.toContain('SportsEvent');
+    const avant = dateCourseMock.date;
+    dateCourseMock.date = { libelle: '26 mars 2027', phrase: 'le 26 mars 2027', iso: '2027-03-26' } as typeof avant;
+    try {
+      const html = await renduAccueil();
+      expect(html).toContain('"@type":"SportsEvent"');
+      expect(html).toContain('"startDate":"2027-03-26"');
+    } finally {
+      dateCourseMock.date = avant;
+    }
+  });
+
   it('date cachée : la saison partout, jamais le jour', async () => {
     const html = await rendreAvec('printemps 2027', 'au printemps 2027');
     expect(html).toContain('revient au printemps 2027');

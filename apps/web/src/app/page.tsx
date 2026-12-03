@@ -16,6 +16,7 @@ import { SectionParcours } from '@/components/section-parcours';
 import { TrailerBloc } from '@/components/trailer-bloc';
 import { lireTelephoneAssistancePublic } from '@/lib/assistance-phone';
 import { lectureBornee } from '@/lib/lecture-bornee';
+import { JsonLd, jsonLdEvenement } from '@/lib/json-ld';
 import { partage } from '@/lib/seo';
 import { getParcoursDoc } from '@/modules/contenus/parcours/lecture';
 import { getSectionParcours } from '@/modules/contenus/section-parcours';
@@ -120,9 +121,11 @@ export default async function HomePage() {
   // La vidéo de l'admin prime ; sans elle, le teaser provisoire. Le bloc ne
   // charge rien avant le clic : le budget de premier chargement est intact.
   const teaser = retourImages.trailer ?? resolveTrailerPlayer(TEASER_PROVISOIRE);
+  const evenement = jsonLdEvenement(dateCourse.iso);
 
   return (
     <>
+      {evenement && <JsonLd donnees={evenement} />}
       <Frise />
       {/* Hero plein écran (story 9.2) : photo de la ligne de départ 2026
           conservée (LCP), en-tête du site posé dessus (body:has(.aa-hero--plein),

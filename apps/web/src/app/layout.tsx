@@ -5,6 +5,7 @@ import { AdminHeaderLink } from '@/components/admin-header-link';
 import { MonTrail } from '@/components/mon-trail';
 import { NavVitrine } from '@/components/nav-vitrine';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { JsonLd, jsonLdSite } from '@/lib/json-ld';
 import { NOM_SITE, partage, SITE_URL } from '@/lib/seo';
 import { buildThemeInitScript } from '@/lib/theme';
 import './globals.css';
@@ -86,6 +87,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </header>
         {/* Onglet « Mon trail » (bord droit) : session lue côté client, à
             l'ouverture de l'encart seulement — le layout reste statique. */}
+        {/* Organisation et site (schema.org) : toutes les pages, garde comprise. */}
+        <JsonLd donnees={jsonLdSite()} />
         <MonTrail />
         <main id="contenu">{children}</main>
         <footer className="site-footer">
