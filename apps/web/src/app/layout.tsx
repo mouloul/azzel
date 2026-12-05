@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { AdminHeaderLink } from '@/components/admin-header-link';
 import { MonTrail } from '@/components/mon-trail';
 import { NavVitrine } from '@/components/nav-vitrine';
+import { StatsUmami } from '@/components/stats-umami';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { JsonLd, jsonLdSite } from '@/lib/json-ld';
 import { NOM_SITE, partage, SITE_URL } from '@/lib/seo';
@@ -100,6 +101,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <p className="meta">Plateforme Azzel</p>
           </div>
         </footer>
+        {/* Mesure d'audience Umami : sans cookie ni donnée personnelle, donc
+            aucun bandeau de consentement. Inerte sans configuration. */}
+        <StatsUmami />
       </body>
     </html>
   );

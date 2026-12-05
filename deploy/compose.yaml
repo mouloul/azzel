@@ -10,12 +10,15 @@
 #     (`strapi` et `nextjs` sont pris) ;
 #   - projet Compose nommé `azzel` : le `--remove-orphans` d'ASIREM ne nous
 #     touche pas, et inversement.
-# Pas de base Postgres ici : la base de production reste Supabase.
+# Pas de base Postgres ici : la base de production reste Supabase, et la mesure
+# d'audience (Umami, `stats`) a son propre projet Supabase, séparé.
 #
 # Fichiers attendus à côté (dans /var/www/azzel) :
 #   .env      écrit par deploy.sh : GITHUB_USERNAME, TAG (interpolation Compose)
 #   .env.app  posé à la main, mode 600 : variables de l'application (modèle :
 #             deploy/env.app.example)
+#   .env.stats posé à la main, mode 600 : variables d'Umami
+#             (modèle : deploy/env.stats.example)
 
 name: azzel
 
@@ -65,6 +68,43 @@ services:
     logging: *journaux
     volumes:
       - preuves:/data/preuves
+
+  # Mesure d'audience Umami, auto-hébergée : sans cookie ni donnée personnelle,
+  # donc sans bandeau de consentement. Sous-domaine à part pour que l'application
+  # n'ait aucune règle Traefik à partager avec lui ; pas de redirection www, ce
+  # sous-domaine n'a pas de variante www.
+  stats:
+    # Tag sans « v » : les images v3 d'Umami sont publiées en `3.5.1`, `3.5`, `3`
+    # (le préfixe `v` n'existait que sur les tags `postgresql-v2.x`).
+    image: ghcr.io/umami-software/umami:3.5.1
+    env_file: .env.stats
+    init: true
+    restart: unless-stopped
+    logging: *journaux
+    # Aucune base de données ici : celle d'Umami est un projet Supabase DÉDIÉ
+    # aux stats (DATABASE_URL dans .env.stats), distinct de la base de la course.
+    # `proxy` pour que Traefik l'atteigne ; `default` pour la sortie Internet
+    # vers Supabase (comme le service `outils`).
+    networks:
+      - proxy
+      - default
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:3000/api/heartbeat || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      # Au tout premier démarrage, Umami applique ses migrations Prisma sur la
+      # base Supabase (par Internet) avant de répondre : sans ce délai de grâce,
+      # le conteneur serait déclaré « unhealthy » alors qu'il travaille.
+      start_period: 120s
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+      - "traefik.http.routers.azzel-stats.rule=Host(`stats.trail-ait-aissi.com`)"
+      - traefik.http.routers.azzel-stats.entrypoints=websecure
+      - traefik.http.routers.azzel-stats.tls=true
+      - traefik.http.routers.azzel-stats.tls.certresolver=le
+      - traefik.http.services.azzel-stats.loadbalancer.server.port=3000
 
 networks:
   proxy:
