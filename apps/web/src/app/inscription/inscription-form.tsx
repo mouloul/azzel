@@ -1,9 +1,10 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 
 import { AssistanceButton } from '@/components/assistance-button';
+import { suivreEvenement } from '@/lib/stats-evenement';
 
 import {
   AGE_CATEGORY_LABELS,
@@ -106,6 +107,10 @@ export function InscriptionForm({
   const [serverError, setServerError] = useState<{ message: string; action: string } | null>(null);
   const [reconnect, setReconnect] = useState(false);
   const [pending, setPending] = useState(false);
+  // Mesure : « inscription démarrée » ne part qu'une fois par montage. Un
+  // ref (pas un useEffect : le mode Strict le doublerait) posé AVANT le
+  // retour anticipé ci-dessous, sinon l'ordre des hooks changerait.
+  const demarreeSignalee = useRef(false);
 
   if (!edition) {
     return null;
@@ -118,6 +123,10 @@ export function InscriptionForm({
   const chosenEpreuve = state.epreuves.find((epreuve) => epreuve.slug === values.epreuve);
 
   function update(key: keyof InscriptionFormInput, value: string): void {
+    if (!demarreeSignalee.current) {
+      demarreeSignalee.current = true;
+      suivreEvenement('inscription-demarree');
+    }
     setValues((previous) => ({ ...previous, [key]: value }));
     setFieldErrors((previous) => {
       if (previous && typeof previous[key] === 'string') {
@@ -130,6 +139,10 @@ export function InscriptionForm({
   // Choisir une wilaya touche trois champs (pays, hébergement) : leurs
   // erreurs affichées deviennent caduques en même temps.
   function updateWilaya(wilaya: string): void {
+    if (!demarreeSignalee.current) {
+      demarreeSignalee.current = true;
+      suivreEvenement('inscription-demarree');
+    }
     setValues((previous) => choisirWilaya(previous, wilaya));
     setFieldErrors((previous) =>
       previous
@@ -204,6 +217,15 @@ export function InscriptionForm({
         }
         return;
       }
+      // Mesure : avant la navigation, qui démonte la page. Aucune donnée
+      // personnelle : épreuve, distance, provenance étrangère ou non, mise à
+      // jour d'un dossier existant ou création.
+      suivreEvenement('inscription-envoyee', {
+        epreuve: values.epreuve,
+        distanceKm: chosenEpreuve?.distanceKm ?? 0,
+        etranger,
+        modification: state.coureur !== null,
+      });
       // Le serveur dit où aller : la première pièce non faite du dossier.
       // Chemin interne uniquement — une valeur inattendue ne doit pas servir
       // de redirection.

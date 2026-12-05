@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent, type ReactNode } from 'react';
 
 import { AssistanceButton } from '@/components/assistance-button';
+import { suivreEvenement } from '@/lib/stats-evenement';
 
 import type { AcceptancesState, DocumentSummary } from '@/modules/inscriptions/service';
 
@@ -127,6 +128,8 @@ export function AcceptancesForm({
         }
         return;
       }
+      // Mesure : avant la navigation, qui démonte la page.
+      suivreEvenement('acceptations-signees');
       // Le serveur indique la pièce suivante ; chemin interne uniquement.
       let suite = '/espace-coureur';
       try {
