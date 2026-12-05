@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 
 import { AssistanceButton } from '@/components/assistance-button';
+import { suivreEvenement } from '@/lib/stats-evenement';
 
 import {
   ACCEPTED_PROOF_FORMATS_LABEL,
@@ -291,6 +292,7 @@ export function PreuveForm({
         typeof (candidate as PreuveSummary).format === 'string'
       ) {
         setRecue(candidate as PreuveSummary);
+        suivreEvenement('preuve-envoyee');
         setPreview(null);
         // Pas de router.refresh() : le dossier est passé en validation, la page
         // serveur rendrait désormais sa vue en lecture seule et démonterait ce

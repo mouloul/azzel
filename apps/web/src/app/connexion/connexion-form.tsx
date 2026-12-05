@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { AssistanceButton } from '@/components/assistance-button';
+import { suivreEvenement } from '@/lib/stats-evenement';
 import {
   CODE_TTL_MINUTES,
   COUREUR_HOME_PATH,
@@ -145,6 +146,13 @@ export function ConnexionForm({
         return;
       }
       setStep('code');
+      // Mesure : seulement le parcours d'inscription (le même formulaire sert
+      // à la connexion). requestCode sert aussi au RENVOI du code : au premier
+      // envoi `step` vaut encore 'email' à ce stade, sur un renvoi il vaut déjà
+      // 'code' — on ne compte donc qu'une fois.
+      if (parcours === 'inscription' && step === 'email') {
+        suivreEvenement('inscription-email-envoye');
+      }
       setCode('');
       setResendIn(RESEND_COOLDOWN_SEC);
     } catch {
@@ -174,6 +182,11 @@ export function ConnexionForm({
       if (!result.ok) {
         setError(toErrorPayload(result.payload));
         return;
+      }
+      // Mesure : avant la navigation, qui démonte la page. Parcours
+      // d'inscription uniquement.
+      if (parcours === 'inscription') {
+        suivreEvenement('inscription-compte-verifie');
       }
       // Chaque rôle a son espace : l'organisateur allait dans l'espace
       // coureur, où rien ne le renvoyait vers l'administration.
