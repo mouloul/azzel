@@ -125,7 +125,7 @@ L'ordre compte : Umami doit exister avant que le site puisse y envoyer des visit
 
 **1. DNS.** Créer l'enregistrement **A** `stats` → `87.106.242.150` chez IONOS (§ 1), puis vérifier : `dig +short stats.trail-ait-aissi.com` → `87.106.242.150`. Sans lui, Let's Encrypt ne délivre pas de certificat.
 
-**2. Créer le projet Supabase des stats.** Sur supabase.com, créer un **nouveau projet**, région UE, **distinct** de celui de la course (§ 0) : nom `azzel-stats`, mot de passe de base généré et noté. Puis récupérer la chaîne de connexion : *Connect* → *Session pooler* (pooler en **mode SESSION, port 5432**). Elle ressemble à `postgresql://postgres.<ref>:<mot de passe>@aws-0-eu-west-1.pooler.supabase.com:5432/postgres`. Y **ajouter `?sslmode=require` à la fin** (le TLS est exigé). Ne jamais prendre le port 6543 (mode transaction) : il bloque les clients qui envoient plusieurs requêtes à la fois, et Umami (Prisma) y a besoin de réglages supplémentaires. Ne pas prendre non plus la connexion *directe* (`db.<ref>.supabase.co`) : sur le plan gratuit, elle ne répond qu'en IPv6, et le VPS sort en IPv4 — seul le pooler est joignable. Le rôle `postgres` du projet convient : Umami crée lui-même ses tables dans le schéma `public` au premier démarrage, il lui faut donc le droit d'y créer des tables.
+**2. Créer le projet Supabase des stats.** Sur supabase.com, créer un **nouveau projet**, région UE, **distinct** de celui de la course (§ 0) : nom `azzel-stats`, mot de passe de base généré et noté. Puis récupérer la chaîne de connexion : *Connect* → *Session pooler* (pooler en **mode SESSION, port 5432**). Elle ressemble à `postgresql://postgres.<ref>:<mot de passe>@aws-0-eu-west-1.pooler.supabase.com:5432/postgres`. Y **ajouter `?uselibpqcompat=true&sslmode=require` à la fin**. Les deux paramètres comptent : avec `sslmode=require` seul, le client pg d'Umami v3 exige une chaîne de certificats validable, refuse celle du pooler (« self-signed certificate in certificate chain ») et le conteneur redémarre en boucle. `uselibpqcompat=true` rend à `require` son sens habituel — chiffré, chaîne non vérifiée, comme tous les clients Postgres face à Supabase. (L'application Azzel, elle, utilise un autre client et se contente de `sslmode=require` : les deux chaînes diffèrent légitimement.) Ne jamais prendre le port 6543 (mode transaction) : il bloque les clients qui envoient plusieurs requêtes à la fois, et Umami (Prisma) y a besoin de réglages supplémentaires. Ne pas prendre non plus la connexion *directe* (`db.<ref>.supabase.co`) : sur le plan gratuit, elle ne répond qu'en IPv6, et le VPS sort en IPv4 — seul le pooler est joignable. Le rôle `postgres` du projet convient : Umami crée lui-même ses tables dans le schéma `public` au premier démarrage, il lui faut donc le droit d'y créer des tables.
 
 **3. Poser `.env.stats` sur le VPS** (obligatoire : `deploy.sh` s'arrête sans lui). Depuis le Mac :
 
@@ -140,7 +140,7 @@ nano .env.stats
 
 Dans `.env.stats`, renseigner :
 
-- `DATABASE_URL` : la chaîne du pooler session de l'étape 2, avec `?sslmode=require`. Mot de passe contenant `$` : entourer toute la valeur d'apostrophes simples (§ 4).
+- `DATABASE_URL` : la chaîne du pooler session de l'étape 2, avec `?uselibpqcompat=true&sslmode=require`. Mot de passe contenant `$` : entourer toute la valeur d'apostrophes simples (§ 4). Mot de passe contenant `@`, `/`, `:`, `?`, `#` ou `'` : le régénérer en alphanumérique chez Supabase plutôt que de l'encoder.
 - `APP_SECRET` : le premier secret. Umami ne démarre pas sans lui.
 - `TWO_FACTOR_ENCRYPTION_KEY` : le second (64 caractères hexadécimaux).
 - Laisser le reste tel quel. `TRACKER_SCRIPT_NAME=mesure.js` et `COLLECT_API_ENDPOINT=/api/relai` évitent les noms que les bloqueurs de publicité connaissent ; ne pas les changer sans adapter `AZZEL_STATS_SCRIPT_URL` plus bas.
@@ -154,7 +154,15 @@ cd /var/www/azzel && docker compose ps    # stats : « Up (healthy) »
 curl -fsS https://stats.trail-ait-aissi.com/api/heartbeat    # réponse courte, et surtout code 200
 ```
 
-Si `stats` redémarre en boucle : `docker compose logs stats --tail=50`. Causes habituelles : `APP_SECRET` vide, `?sslmode=require` oublié, port 6543 au lieu de 5432, mot de passe de base erroné, rôle sans droit de créer des tables dans `public`. Après correction de `.env.stats` : `docker compose up -d stats`.
+Si `stats` redémarre en boucle : `docker compose logs stats --tail=50`. Causes habituelles, et ce que disent les journaux :
+
+| Message | Cause |
+|---|---|
+| `self-signed certificate in certificate chain` après `✓ Database connection successful` | `uselibpqcompat=true` manquant dans `DATABASE_URL` |
+| `✗ DATABASE_URL is defined` absent, ou authentification refusée | mot de passe erroné, ou caractère spécial non encodé |
+| connexion qui n'aboutit pas du tout | port 6543 au lieu de 5432, ou connexion directe (IPv6) au lieu du pooler |
+| refus au démarrage avant toute connexion | `APP_SECRET` vide |
+| erreur de création de table | rôle sans droit sur le schéma `public` | Après correction de `.env.stats` : `docker compose up -d stats`.
 
 **5. Première connexion.** Ouvrir `https://stats.trail-ait-aissi.com` et se connecter avec l'identifiant `admin` et le mot de passe `umami` (valeurs par défaut, connues de tous). **Changer le mot de passe immédiatement** : *Settings* (Paramètres) → *Profile* (Profil) → *Change password*. Choisir un mot de passe long et propre à ce service.
 
