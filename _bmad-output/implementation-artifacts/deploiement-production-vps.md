@@ -42,8 +42,9 @@
 ## 1. DNS (IONOS)
 
 - Enregistrement **A** `@` → `87.106.242.150` ; enregistrement **A** `www` → même IP.
+- Enregistrement **A** `stats` → `87.106.242.150` (sous-domaine de la mesure d'audience, § 5 bis).
 - Pas d'AAAA tant que l'IPv6 du VPS n'est pas servie par Traefik.
-- **À faire en premier** : Let's Encrypt (§ 2) valide le domaine en appelant le VPS ; sans DNS, pas de certificat. Vérifier : `dig +short trail-ait-aissi.com www.trail-ait-aissi.com` → l'IP du VPS deux fois.
+- **À faire en premier** : Let's Encrypt (§ 2) valide le domaine en appelant le VPS ; sans DNS, pas de certificat. Vérifier : `dig +short trail-ait-aissi.com www.trail-ait-aissi.com stats.trail-ait-aissi.com` → l'IP du VPS trois fois.
 - SPF/DKIM/DMARC : voir `deploiement-recette.md` § 5 (un seul TXT SPF).
 - Pare-feu IONOS : rien à ouvrir, 80 et 443 le sont déjà pour ASIREM.
 
@@ -116,6 +117,72 @@ DATABASE_OWNER_URL='postgres://postgres.<ref>:<mdp>@aws-0-eu-west-1.pooler.supab
   pnpm -F @azzel/web db:migrate
 ```
 
+## 5 bis. Mesure d'audience (Umami)
+
+Umami compte les visites (pages vues, provenance, appareils) **sans cookie ni donnée personnelle** : aucun bandeau de consentement n'est nécessaire. Il tourne sur le VPS dans le projet `azzel` et s'affiche sur `https://stats.trail-ait-aissi.com`. Sa base de données est un **projet Supabase dédié aux stats** : ce projet ne contient que des mesures d'audience, jamais de donnée de coureur, et il est séparé du projet de production de la course. Tant que les variables `AZZEL_STATS_*` ne sont pas posées dans `.env.app`, le site ne charge aucun script de mesure.
+
+L'ordre compte : Umami doit exister avant que le site puisse y envoyer des visites, et son identifiant de site n'est connu qu'après sa première connexion. D'où deux déploiements.
+
+**1. DNS.** Créer l'enregistrement **A** `stats` → `87.106.242.150` chez IONOS (§ 1), puis vérifier : `dig +short stats.trail-ait-aissi.com` → `87.106.242.150`. Sans lui, Let's Encrypt ne délivre pas de certificat.
+
+**2. Créer le projet Supabase des stats.** Sur supabase.com, créer un **nouveau projet**, région UE, **distinct** de celui de la course (§ 0) : nom `azzel-stats`, mot de passe de base généré et noté. Puis récupérer la chaîne de connexion : *Connect* → *Session pooler* (pooler en **mode SESSION, port 5432**). Elle ressemble à `postgresql://postgres.<ref>:<mot de passe>@aws-0-eu-west-1.pooler.supabase.com:5432/postgres`. Y **ajouter `?sslmode=require` à la fin** (le TLS est exigé). Ne jamais prendre le port 6543 (mode transaction) : il bloque les clients qui envoient plusieurs requêtes à la fois, et Umami (Prisma) y a besoin de réglages supplémentaires. Ne pas prendre non plus la connexion *directe* (`db.<ref>.supabase.co`) : sur le plan gratuit, elle ne répond qu'en IPv6, et le VPS sort en IPv4 — seul le pooler est joignable. Le rôle `postgres` du projet convient : Umami crée lui-même ses tables dans le schéma `public` au premier démarrage, il lui faut donc le droit d'y créer des tables.
+
+**3. Poser `.env.stats` sur le VPS** (obligatoire : `deploy.sh` s'arrête sans lui). Depuis le Mac :
+
+```bash
+scp deploy/env.stats.example root@87.106.242.150:/var/www/azzel/.env.stats
+ssh root@87.106.242.150
+cd /var/www/azzel && chmod 600 .env.stats
+# Générer deux secrets (un par ligne) : APP_SECRET, clé 2FA
+openssl rand -hex 32; openssl rand -hex 32
+nano .env.stats
+```
+
+Dans `.env.stats`, renseigner :
+
+- `DATABASE_URL` : la chaîne du pooler session de l'étape 2, avec `?sslmode=require`. Mot de passe contenant `$` : entourer toute la valeur d'apostrophes simples (§ 4).
+- `APP_SECRET` : le premier secret. Umami ne démarre pas sans lui.
+- `TWO_FACTOR_ENCRYPTION_KEY` : le second (64 caractères hexadécimaux).
+- Laisser le reste tel quel. `TRACKER_SCRIPT_NAME=mesure.js` et `COLLECT_API_ENDPOINT=/api/relai` évitent les noms que les bloqueurs de publicité connaissent ; ne pas les changer sans adapter `AZZEL_STATS_SCRIPT_URL` plus bas.
+- `TRUSTED_PROXIES` : à renseigner, sinon un visiteur peut annoncer l'adresse IP qu'il veut (pays faux dans les statistiques, `IGNORE_IP` contournable), parce que Traefik ajoute la sienne derrière celle du client. Relever le sous-réseau sur le VPS et le recopier : `docker network inspect proxy -f '{{(index .IPAM.Config 0).Subnet}}'`.
+- Facultatif : `IGNORE_IP=` avec vos propres adresses IP, pour ne pas compter les visites de l'équipe.
+
+**4. Premier démarrage.** Depuis le Mac : `deploy/deploy.sh` (§ 6). Il télécharge Umami et démarre son conteneur ; Umami applique ses migrations (création des tables dans Supabase, une à deux minutes la première fois) et Traefik demande le certificat de `stats.trail-ait-aissi.com`. Sur le VPS :
+
+```bash
+cd /var/www/azzel && docker compose ps    # stats : « Up (healthy) »
+curl -fsS https://stats.trail-ait-aissi.com/api/heartbeat    # réponse courte, et surtout code 200
+```
+
+Si `stats` redémarre en boucle : `docker compose logs stats --tail=50`. Causes habituelles : `APP_SECRET` vide, `?sslmode=require` oublié, port 6543 au lieu de 5432, mot de passe de base erroné, rôle sans droit de créer des tables dans `public`. Après correction de `.env.stats` : `docker compose up -d stats`.
+
+**5. Première connexion.** Ouvrir `https://stats.trail-ait-aissi.com` et se connecter avec l'identifiant `admin` et le mot de passe `umami` (valeurs par défaut, connues de tous). **Changer le mot de passe immédiatement** : *Settings* (Paramètres) → *Profile* (Profil) → *Change password*. Choisir un mot de passe long et propre à ce service.
+
+**6. Créer le site et récupérer son identifiant.** *Settings* → *Websites* → *Add website*. Nom : `Trail d'Aït Aïssi` ; domaine : `trail-ait-aissi.com`. Une fois créé, ouvrir le site (*Edit*) : l'**identifiant du site** (*Website ID*) est un UUID du type `3f2b8c1e-9a4d-4e6f-8b2a-1c3d5e7f9a0b`. Le copier.
+
+**7. Le reporter dans `.env.app`** (sur le VPS, `nano /var/www/azzel/.env.app`) :
+
+```text
+AZZEL_STATS_SCRIPT_URL=https://stats.trail-ait-aissi.com/mesure.js
+AZZEL_STATS_SITE_ID=<l'UUID copié>
+AZZEL_STATS_DOMAINES=trail-ait-aissi.com
+```
+
+`AZZEL_STATS_DOMAINES` est facultatif : la mesure reste alors muette sur tout autre domaine (aperçus, essais). Ces variables sont lues par le serveur à l'exécution : elles n'entrent pas au build.
+
+**8. Redéployer.** Sur le VPS, `cd /var/www/azzel && docker compose up -d` suffit (le conteneur `web` est recréé avec les nouvelles variables, quelques secondes) ; un `deploy/deploy.sh` complet marche aussi.
+
+**9. Vérifier.**
+
+```bash
+curl -I https://stats.trail-ait-aissi.com/mesure.js           # 200, type JavaScript
+curl -s https://trail-ait-aissi.com/connexion | grep -o 'mesure.js'    # « mesure.js » présent
+```
+
+Puis ouvrir `https://trail-ait-aissi.com` dans une fenêtre de navigation privée **avec le lien d'aperçu** (§ 8) tant que le site n'est pas ouvert, naviguer sur deux ou trois pages, et regarder le tableau de bord Umami, rubrique *Realtime* : la visite apparaît en quelques secondes. Si la page d'accueil ne contient pas encore le script, patienter une minute (elle se régénère toutes les 60 s) et recharger. Si rien n'apparaît : désactiver le bloqueur de publicité du navigateur de test, puis contrôler que `AZZEL_STATS_SCRIPT_URL` est bien en `https://` et que l'UUID est exact (`docker compose logs web --tail=50`).
+
+Sauvegarde : les statistiques vivent dans le projet Supabase des stats, hors de la sauvegarde de la course (`docs/exploitation-sauvegardes.md`). Perdre ce projet fait perdre l'historique de fréquentation, pas le site.
+
 ## 6. Déployer
 
 Depuis le worktree ou le dépôt Azzel, sur le Mac :
@@ -127,11 +194,11 @@ deploy/deploy.sh v1.0.0     # « latest » + tag versionné (permet le retour ar
 
 | # | Étape | Détail |
 |---|---|---|
-| 0 | Contrôle du VPS | `.env.app` présent, réseau `proxy` présent ; sinon arrêt avant le build |
+| 0 | Contrôle du VPS | `.env.app` et `.env.stats` présents, réseau `proxy` présent ; sinon arrêt avant le build |
 | 1 | ghcr.io | `docker login` avec le jeton |
 | 2 | Build + push | `docker buildx build --platform linux/amd64 --push` (plusieurs minutes : émulation x86 sur Mac ARM) |
 | 3 | Configuration | `scp` du compose et de la crontab vers `/var/www/azzel`, écriture de `.env` (`TAG`) |
-| 4 | Mise à jour | `docker compose pull web` puis `up -d --remove-orphans` **dans `/var/www/azzel` seulement**, puis `image prune -f` (images sans tag : sans effet sur ASIREM) |
+| 4 | Mise à jour | `docker compose pull web stats` puis `up -d --remove-orphans` **dans `/var/www/azzel` seulement**, puis `image prune -f` (images sans tag : sans effet sur ASIREM) |
 
 Le premier déploiement déclenche l'émission du certificat Let's Encrypt (quelques secondes). Si les journaux de Traefik montrent une erreur ACME, vérifier le DNS (§ 1).
 

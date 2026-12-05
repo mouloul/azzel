@@ -11,7 +11,8 @@
 #   deploy/deploy.sh v1.0.0     → idem, et pousse aussi le tag v1.0.0
 #
 # Prérequis : docker (buildx), clé SSH du VPS, jeton GitHub `write:packages`
-# dans GITHUB_TOKEN ou ~/.github_token ; /var/www/azzel/.env.app sur le VPS.
+# dans GITHUB_TOKEN ou ~/.github_token ; /var/www/azzel/.env.app et .env.stats
+# sur le VPS.
 # Clé ArcGIS (facultative, entre AU BUILD) : NEXT_PUBLIC_ARCGIS_API_KEY dans
 # l'environnement ou dans apps/web/.env.production.
 # ─────────────────────────────────────────────────────────────────────────────
@@ -44,6 +45,8 @@ CIBLE="$VPS_USER@$VPS_HOST"
 log "Vérification du VPS ($VPS_HOST)..."
 ssh "${SSH_OPTS[@]}" "$CIBLE" "test -f '$VPS_DIR/.env.app'" \
   || fail "$VPS_DIR/.env.app absent sur le VPS (modèle : deploy/env.app.example)"
+ssh "${SSH_OPTS[@]}" "$CIBLE" "test -f '$VPS_DIR/.env.stats'" \
+  || fail "$VPS_DIR/.env.stats absent sur le VPS (modèle : deploy/env.stats.example)"
 ssh "${SSH_OPTS[@]}" "$CIBLE" "docker network inspect proxy >/dev/null" \
   || fail "réseau Docker « proxy » absent : le Traefik d'ASIREM tourne-t-il ?"
 ok "VPS prêt"
@@ -92,7 +95,7 @@ printf '%s' "$JETON" | ssh "${SSH_OPTS[@]}" "$CIBLE" \
 ssh "${SSH_OPTS[@]}" "$CIBLE" bash <<REMOTE
   set -e
   cd "$VPS_DIR"
-  docker compose pull web
+  docker compose pull web stats
   docker compose up -d --remove-orphans
   # Images sans tag seulement : sans effet sur les images d'ASIREM.
   docker image prune -f >/dev/null
@@ -102,4 +105,5 @@ REMOTE
 ok "Déploiement terminé"
 echo "  Image : $IMAGE:$TAG${VERSION:+ (+ $VERSION)}"
 echo "  Site  : $SITE_URL"
+echo "  Stats : https://stats.trail-ait-aissi.com"
 echo "  Vérifier ASIREM aussi : curl -I https://asirem-algerie.org"
