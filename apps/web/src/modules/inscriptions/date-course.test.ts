@@ -79,6 +79,7 @@ describe('getDateCourseVitrine — la date lue par l’accueil, sans session', (
     });
     expect(date.libelle).toBe('printemps 2027');
     expect(date.phrase).toBe('au printemps 2027');
+    expect(date.iso).toBeUndefined();
   });
 
   it('date publiée par l’organisation : le jour exact', async () => {
@@ -86,6 +87,8 @@ describe('getDateCourseVitrine — la date lue par l’accueil, sans session', (
       store: magasin({ raceDate: '2027-03-26', publique: true }),
     });
     expect(date.libelle).toBe('26 mars 2027');
+    // Date machine pour le JSON-LD (événement Google) : seulement si publiée.
+    expect(date.iso).toBe('2027-03-26');
   });
 
   it('aucune édition : « prochainement », jamais une date inventée', async () => {

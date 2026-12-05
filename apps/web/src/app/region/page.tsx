@@ -3,16 +3,20 @@ import Link from 'next/link';
 import { CorpsContenu } from '@/components/corps-contenu';
 import { Crete, Frise } from '@/components/frise';
 import { lectureBornee } from '@/lib/lecture-bornee';
+import { partage } from '@/lib/seo';
 import { getRegionPage, REGION_PAGE_VIDE } from '@/modules/contenus/service';
 
 import '../vitrine-textes.css';
 
 export const dynamic = 'force-dynamic';
 
+const DESCRIPTION =
+  'Hébergement, restauration, événements annexes et consignes de sécurité pour venir courir à Aït Aïssi, au pied du Jurjura.';
+
 export const metadata = {
   title: 'La région',
-  description:
-    'Hébergement, restauration, événements annexes et consignes de sécurité pour venir courir à Aït Aïssi, au pied du Jurjura.',
+  description: DESCRIPTION,
+  ...partage({ titre: 'La région — Trail d’Aït Aïssi', description: DESCRIPTION, chemin: '/region' }),
 };
 
 export default async function RegionPage() {

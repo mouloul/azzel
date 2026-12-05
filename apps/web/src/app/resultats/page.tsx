@@ -5,6 +5,7 @@ import { Crete, Frise } from '@/components/frise';
 import { assistancePhoneHref } from '@/components/assistance-button';
 import { DEFAULT_ASSISTANCE_PHONE, lireTelephoneAssistancePublic } from '@/lib/assistance-phone';
 import { lectureBorneeOuIndisponible } from '@/lib/lecture-bornee';
+import { partage } from '@/lib/seo';
 import { compterVisitePartage, getResultatsPublic } from '@/modules/chrono/service';
 
 import { CarteCourse } from './carte-course';
@@ -30,11 +31,12 @@ export const metadata: Metadata = {
   // SEO sobre : la page n'expose que des numéros de dossard — jamais indexée.
   robots: { index: false },
   // Aperçus de partage (URL ?partage=1 collée partout le jour J).
-  openGraph: {
-    title: 'Résultats — Week-end Sportif Aït Aïssi',
+  ...partage({
+    titre: 'Résultats — Week-end Sportif Aït Aïssi',
     description:
       'Classement provisoire par épreuve et derniers arrivés, mis à jour au fil de la course.',
-  },
+    chemin: '/resultats',
+  }),
 };
 
 export default async function ResultatsPage({

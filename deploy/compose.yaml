@@ -1,0 +1,75 @@
+# Pile de production Azzel sur le VPS PARTAGÉ avec ASIREM.
+# Déposé par deploy/deploy.sh dans /var/www/azzel/docker-compose.yml.
+# Mode opératoire : _bmad-output/implementation-artifacts/deploiement-production-vps.md
+#
+# Règles de cohabitation (docs/DEPLOIEMENT.md d'ASIREM, § 4) :
+#   - AUCUN reverse proxy ici : le Traefik d'ASIREM tient les ports 80/443 ;
+#     l'application le rejoint sur le réseau Docker externe `proxy` ;
+#   - aucun `ports:` publié ;
+#   - noms de routers / services / middlewares Traefik préfixés `azzel-`
+#     (`strapi` et `nextjs` sont pris) ;
+#   - projet Compose nommé `azzel` : le `--remove-orphans` d'ASIREM ne nous
+#     touche pas, et inversement.
+# Pas de base Postgres ici : la base de production reste Supabase.
+#
+# Fichiers attendus à côté (dans /var/www/azzel) :
+#   .env      écrit par deploy.sh : GITHUB_USERNAME, TAG (interpolation Compose)
+#   .env.app  posé à la main, mode 600 : variables de l'application (modèle :
+#             deploy/env.app.example)
+
+name: azzel
+
+services:
+  web:
+    image: ghcr.io/${GITHUB_USERNAME:-mouloul}/azzel-web:${TAG:-latest}
+    env_file: .env.app
+    restart: unless-stopped
+    # pnpm lance Next en processus fils : un init relaie SIGTERM (arrêt propre).
+    init: true
+    logging: &journaux
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    volumes:
+      - preuves:/data/preuves
+    networks:
+      - proxy
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+      - "traefik.http.routers.azzel-web.rule=Host(`trail-ait-aissi.com`) || Host(`www.trail-ait-aissi.com`)"
+      - traefik.http.routers.azzel-web.entrypoints=websecure
+      - traefik.http.routers.azzel-web.tls=true
+      # Résolveur Let's Encrypt `le`, ajouté au Traefik d'ASIREM (mode opératoire, § 2).
+      - traefik.http.routers.azzel-web.tls.certresolver=le
+      - traefik.http.routers.azzel-web.middlewares=azzel-www
+      # www → apex (301 : redirection permanente de Traefik).
+      # Port toléré dans l'URL (essais locaux sur un port décalé) ; sans effet en production.
+      - "traefik.http.middlewares.azzel-www.redirectregex.regex=^https?://www\\.trail-ait-aissi\\.com(?::[0-9]+)?/(.*)"
+      - "traefik.http.middlewares.azzel-www.redirectregex.replacement=https://trail-ait-aissi.com/$${1}"
+      - traefik.http.middlewares.azzel-www.redirectregex.permanent=true
+      - traefik.http.services.azzel-web.loadbalancer.server.port=3000
+
+  # Crons et commandes ponctuelles : même image que l'application, à la demande.
+  #   docker compose run --rm -T outils pnpm -F @azzel/web emails:send
+  # Les migrations, elles, se lancent depuis un poste (rôle propriétaire, jamais
+  # dans .env.app) : voir le mode opératoire, § 5.
+  # Réseau par défaut du projet (sortie Internet vers Supabase et le SMTP),
+  # PAS le réseau `proxy` : Traefik n'a rien à router vers ce conteneur.
+  outils:
+    profiles: ["outils"]
+    image: ghcr.io/${GITHUB_USERNAME:-mouloul}/azzel-web:${TAG:-latest}
+    env_file: .env.app
+    init: true
+    logging: *journaux
+    volumes:
+      - preuves:/data/preuves
+
+networks:
+  proxy:
+    external: true
+
+volumes:
+  # Stockage disque des preuves (repli quand PROOF_STORAGE_DRIVER n'est pas « objet »).
+  preuves:

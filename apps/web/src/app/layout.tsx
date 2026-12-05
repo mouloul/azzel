@@ -5,18 +5,30 @@ import { AdminHeaderLink } from '@/components/admin-header-link';
 import { MonTrail } from '@/components/mon-trail';
 import { NavVitrine } from '@/components/nav-vitrine';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { JsonLd, jsonLdSite } from '@/lib/json-ld';
+import { NOM_SITE, partage, SITE_URL } from '@/lib/seo';
 import { buildThemeInitScript } from '@/lib/theme';
 import './globals.css';
 import './socle.css';
 import './tokens-synchronises.css';
 
+const DESCRIPTION =
+  'Inscriptions, e-dossard et gestion de course pour le Trail d’Aït Aïssi et le Week-end Sportif Aït Aïssi — Sport, Santé et Citoyenneté, au village d’Aït Aïssi (Yakouren).';
+
+// Aperçu de partage par défaut, sans URL canonique : chaque page publique
+// déclare la sienne (lib/seo), les autres n'en ont pas.
+const { openGraph, twitter } = partage({ titre: NOM_SITE, description: DESCRIPTION, chemin: '/' });
+
 export const metadata: Metadata = {
+  // Base des URL absolues (og:image, canonique) : le domaine de prod.
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: 'Azzel',
+    default: `${NOM_SITE} — Week-end Sportif Aït Aïssi`,
     template: '%s — Week-end Sportif Aït Aïssi',
   },
-  description:
-    'Inscriptions, e-dossard et gestion de course pour le Week-end Sportif Aït Aïssi — Sport, Santé et Citoyenneté, au village d’Aït Aïssi (Yakouren).',
+  description: DESCRIPTION,
+  openGraph: { ...openGraph, url: undefined },
+  twitter,
 };
 
 const themeInitScript = buildThemeInitScript();
@@ -75,6 +87,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </header>
         {/* Onglet « Mon trail » (bord droit) : session lue côté client, à
             l'ouverture de l'encart seulement — le layout reste statique. */}
+        {/* Organisation et site (schema.org) : toutes les pages, garde comprise. */}
+        <JsonLd donnees={jsonLdSite()} />
         <MonTrail />
         <main id="contenu">{children}</main>
         <footer className="site-footer">

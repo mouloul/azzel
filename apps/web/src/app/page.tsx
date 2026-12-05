@@ -16,6 +16,8 @@ import { SectionParcours } from '@/components/section-parcours';
 import { TrailerBloc } from '@/components/trailer-bloc';
 import { lireTelephoneAssistancePublic } from '@/lib/assistance-phone';
 import { lectureBornee } from '@/lib/lecture-bornee';
+import { JsonLd, jsonLdEvenement } from '@/lib/json-ld';
+import { partage } from '@/lib/seo';
 import { getParcoursDoc } from '@/modules/contenus/parcours/lecture';
 import { getSectionParcours } from '@/modules/contenus/section-parcours';
 import { RETOUR_IMAGES_PAGE_VIDE, resolveTrailerPlayer } from '@/modules/retour-images/domain';
@@ -86,10 +88,15 @@ const PILIERS = [
 
 import './vue-parcours.css';
 
+const TITRE = 'Trail d’Aït Aïssi — Week-end Sportif Aït Aïssi';
+const DESCRIPTION =
+  'Deux trails, 28 km et 13 km, au départ du stade Agni Lhoudh, au village d’Aït Aïssi (Yakouren). Dates, épreuves, parcours et informations pratiques de l’édition 2027.';
+
 export const metadata = {
-  title: 'Week-end Sportif Aït Aïssi',
-  description:
-    'Deux trails au départ du stade Agni Lhoudh, au village d’Aït Aïssi. Dates, épreuves, parcours et informations pratiques de l’édition 2027.',
+  // `absolute` : le gabarit du layout doublerait « Week-end Sportif Aït Aïssi ».
+  title: { absolute: TITRE },
+  description: DESCRIPTION,
+  ...partage({ titre: TITRE, description: DESCRIPTION, chemin: '/' }),
 };
 
 // Section partenaires lue en base (bascule A/B « sans dev », FR-22). La page
@@ -114,9 +121,11 @@ export default async function HomePage() {
   // La vidéo de l'admin prime ; sans elle, le teaser provisoire. Le bloc ne
   // charge rien avant le clic : le budget de premier chargement est intact.
   const teaser = retourImages.trailer ?? resolveTrailerPlayer(TEASER_PROVISOIRE);
+  const evenement = jsonLdEvenement(dateCourse.iso);
 
   return (
     <>
+      {evenement && <JsonLd donnees={evenement} />}
       <Frise />
       {/* Hero plein écran (story 9.2) : photo de la ligne de départ 2026
           conservée (LCP), en-tête du site posé dessus (body:has(.aa-hero--plein),

@@ -376,6 +376,8 @@ export interface DateCourseAffichee {
   libelle: string;
   /** « au printemps 2027 » ou « le 26 mars 2027 » : utilisable dans une phrase. */
   phrase: string;
+  /** « 2027-03-26 » : seulement si la date est publique (JSON-LD de l'événement). */
+  iso?: string;
 }
 
 type Saison = 'printemps' | 'été' | 'automne' | 'hiver';
@@ -418,7 +420,7 @@ export function dateCourseAffichee(raceDate: string, publique: boolean): DateCou
   }
   if (publique) {
     const lisible = formatDateFrUtc(`${iso}T00:00:00Z`);
-    return { libelle: lisible, phrase: `le ${lisible}` };
+    return { libelle: lisible, phrase: `le ${lisible}`, iso };
   }
   const [annee, mois, jour] = iso.split('-').map(Number) as [number, number, number];
   const saison = saisonDe(mois, jour);
