@@ -74,7 +74,9 @@ services:
   # n'ait aucune règle Traefik à partager avec lui ; pas de redirection www, ce
   # sous-domaine n'a pas de variante www.
   stats:
-    image: ghcr.io/umami-software/umami:v3.5.1
+    # Tag sans « v » : les images v3 d'Umami sont publiées en `3.5.1`, `3.5`, `3`
+    # (le préfixe `v` n'existait que sur les tags `postgresql-v2.x`).
+    image: ghcr.io/umami-software/umami:3.5.1
     env_file: .env.stats
     init: true
     restart: unless-stopped
