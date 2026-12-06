@@ -23,12 +23,7 @@ import {
   type InscriptionFormInput,
   type TshirtSize,
 } from '@/modules/inscriptions/domain';
-import {
-  PAYS,
-  WILAYAS,
-  WILAYA_ETRANGER,
-  libelleProvenance,
-} from '@/modules/inscriptions/provenance';
+import { WILAYAS, libelleProvenance } from '@/modules/inscriptions/provenance';
 
 import type { HebergementState, InscriptionState } from '@/modules/inscriptions/service';
 
@@ -152,7 +147,6 @@ export function InscriptionForm({
   }
 
   const hebergementFerme = !hebergementOuvertA(values.wilaya);
-  const etranger = values.wilaya === WILAYA_ETRANGER;
 
   const errorFor = (key: keyof InscriptionFormInput): string | null => {
     const message = fieldErrors?.[key];
@@ -218,12 +212,11 @@ export function InscriptionForm({
         return;
       }
       // Mesure : avant la navigation, qui démonte la page. Aucune donnée
-      // personnelle : épreuve, distance, provenance étrangère ou non, mise à
-      // jour d'un dossier existant ou création.
+      // personnelle : épreuve, distance, mise à jour d'un dossier existant ou
+      // création.
       suivreEvenement('inscription-envoyee', {
         epreuve: values.epreuve,
         distanceKm: chosenEpreuve?.distanceKm ?? 0,
-        etranger,
         modification: state.coureur !== null,
       });
       // Le serveur dit où aller : la première pièce non faite du dossier.
@@ -421,11 +414,7 @@ export function InscriptionForm({
                   value={values.wilaya}
                   onChange={(event) => updateWilaya(event.target.value)}
                   aria-invalid={errorFor('wilaya') !== null || undefined}
-                  aria-describedby={
-                    [aideId('wilaya'), errorFor('wilaya') !== null ? errorId('wilaya') : null]
-                      .filter(Boolean)
-                      .join(' ') || undefined
-                  }
+                  aria-describedby={errorFor('wilaya') !== null ? errorId('wilaya') : undefined}
                 >
                   <option value="">Choisir ta wilaya</option>
                   {WILAYAS.map((wilaya) => (
@@ -433,45 +422,13 @@ export function InscriptionForm({
                       {`${wilaya.code} — ${wilaya.nom}`}
                     </option>
                   ))}
-                  <option value={WILAYA_ETRANGER}>Étranger</option>
                 </select>
-                <p id={aideId('wilaya')} className="socle-champ-aide">
-                  Là où tu résides. Tu vis hors d’Algérie : choisis « Étranger ».
-                </p>
                 {errorFor('wilaya') !== null && (
                   <p id={errorId('wilaya')} className="field-error">
                     {errorFor('wilaya')}
                   </p>
                 )}
               </div>
-              {etranger && (
-                <div className="socle-champ">
-                  <label className="socle-etiquette" htmlFor={fieldId('pays')}>
-                    Pays de résidence{OBLIGATOIRE}
-                  </label>
-                  <select
-                    id={fieldId('pays')}
-                    name="pays"
-                    required
-                    value={values.pays}
-                    onChange={(event) => update('pays', event.target.value)}
-                    aria-invalid={errorFor('pays') !== null || undefined}
-                    aria-describedby={errorFor('pays') !== null ? errorId('pays') : undefined}
-                  >
-                    <option value="">Choisir ton pays</option>
-                    {PAYS.map((pays) => (
-                      <option key={pays.code} value={pays.code}>
-                        {pays.nom}
-                      </option>
-                    ))}
-                  </select>
-                  {errorFor('pays') !== null && (
-                    <p id={errorId('pays')} className="field-error">
-                      {errorFor('pays')}
-                    </p>
-                  )}
-                </div>
-              )}
             </fieldset>
 
             <fieldset className="fieldset">

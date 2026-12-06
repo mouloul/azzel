@@ -173,7 +173,7 @@ describe('/inscription — formulaire refondu (story 9.4)', () => {
       coureur: null,
     });
     const html = await rendu();
-    // Le pays n'est demandé (et compté) que pour « Étranger ».
+    // Édition nationale : jamais de pays demandé.
     expect((html.match(/\(obligatoire\)/g) ?? []).length).toBe(10);
     // Revue 9 (M9) : assertion ciblée sur les LABELS — l’obligation se lit
     // en texte dans l’étiquette, jamais par un astérisque (où qu’il soit
@@ -212,7 +212,7 @@ describe('/inscription — formulaire refondu (story 9.4)', () => {
     expect(recap).toBeGreaterThan(finFormulaire);
   });
 
-  it('wilaya : liste obligatoire après le téléphone, 69 wilayas puis « Étranger », sans pays', async () => {
+  it('wilaya : liste obligatoire après le téléphone, 69 wilayas sans « Étranger », sans pays', async () => {
     inscriptionsServiceMock.getInscriptionState.mockResolvedValue({
       edition: EDITION,
       epreuves: EPREUVES,
@@ -224,10 +224,11 @@ describe('/inscription — formulaire refondu (story 9.4)', () => {
       html.indexOf('id="inscription-wilaya"'),
     );
     const select = html.match(/<select[^>]*id="inscription-wilaya"[\s\S]*?<\/select>/)?.[0] ?? '';
-    expect((select.match(/<option/g) ?? []).length).toBe(1 + 69 + 1);
+    expect((select.match(/<option/g) ?? []).length).toBe(1 + 69);
     expect(select).toContain('15 — Tizi Ouzou');
     expect(select).toContain('69 — Messaad');
-    expect(select).toContain('value="ETR"');
+    expect(select).not.toContain('value="ETR"');
+    expect(select).not.toContain('Étranger');
     expect(html).not.toContain('id="inscription-pays"');
   });
 
@@ -259,19 +260,19 @@ describe('/inscription — formulaire refondu (story 9.4)', () => {
     expect(html).toContain('Réservé aux participants venant d’une autre wilaya que Tizi Ouzou.');
   });
 
-  it('étranger : liste des pays affichée, obligatoire, sans l’Algérie ; provenance au récapitulatif', async () => {
+  it('dossier « Étranger » antérieur : pas de liste des pays, wilaya à choisir avant le récapitulatif', async () => {
     inscriptionsServiceMock.getInscriptionState.mockResolvedValue({
       edition: EDITION,
       epreuves: EPREUVES,
       coureur: coureurModifiable({ wilaya: 'ETR', pays: 'FR' }),
     });
     const html = (await rendu()).replaceAll('<!-- -->', '');
-    const select = html.match(/<select[^>]*id="inscription-pays"[\s\S]*?<\/select>/)?.[0] ?? '';
-    expect(select).not.toBe('');
-    expect(select).toContain('value="FR"');
-    expect(select).not.toContain('value="DZ"');
-    expect((html.match(/\(obligatoire\)/g) ?? []).length).toBe(11);
-    expect(html).toContain('Provenance : Étranger — France');
+    expect(html).not.toContain('id="inscription-pays"');
+    expect((html.match(/\(obligatoire\)/g) ?? []).length).toBe(10);
+    // Édition nationale : « Étranger » n'est plus une réponse — le dossier
+    // reste incomplet tant qu'une wilaya n'est pas choisie.
+    expect(html).not.toContain('Provenance :');
+    expect(html).toContain('Le récapitulatif apparaît quand tous les champs obligatoires sont remplis.');
   });
 
   it('dossier antérieur sans wilaya : liste vide, pas de récapitulatif tant qu’elle n’est pas choisie', async () => {

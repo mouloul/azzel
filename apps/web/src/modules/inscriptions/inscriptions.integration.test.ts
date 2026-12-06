@@ -846,10 +846,16 @@ describe.skipIf(testUrls === null)('inscriptions — intégration Postgres (base
       expect(await provenanceDe(session)).toEqual({ wilaya: '15', pays: null, hebergement: false });
     });
 
-    it('étranger avec pays : pays enregistré', async () => {
+    it('« Étranger » (ETR) : refus nommé sur wilaya, aucun coureur créé (édition nationale)', async () => {
       const session = await createSession();
-      await submitInscription(session, validInput({ wilaya: 'ETR', pays: 'FR' }), { store });
-      expect(await provenanceDe(session)).toEqual({ wilaya: 'ETR', pays: 'FR', hebergement: false });
+      const error = await submitInscription(
+        session,
+        validInput({ wilaya: 'ETR', pays: 'FR' }),
+        { store },
+      ).catch((caught: unknown) => caught);
+      expect(error).toBeInstanceOf(InvalidFieldsError);
+      expect(Object.keys((error as InvalidFieldsError).fields)).toEqual(['wilaya']);
+      expect(await provenanceDe(session)).toBeNull();
     });
 
     it('pays envoyé hors étranger : inscrit, pays NULL', async () => {
@@ -858,9 +864,11 @@ describe.skipIf(testUrls === null)('inscriptions — intégration Postgres (base
       expect(await provenanceDe(session)).toEqual({ wilaya: '16', pays: null, hebergement: false });
     });
 
-    it('quitter « Étranger » à la modification efface le pays', async () => {
+    it('dossier « Étranger » antérieur : choisir une wilaya à la modification efface le pays', async () => {
       const session = await createSession();
-      await submitInscription(session, validInput({ wilaya: 'ETR', pays: 'CA' }), { store });
+      await submitInscription(session, validInput({ wilaya: '06' }), { store });
+      // Dossier saisi quand « Étranger » était encore proposé.
+      await sql`UPDATE coureur SET wilaya = 'ETR', pays = 'CA' WHERE account_id = ${session.accountId}`;
       await submitInscription(session, validInput({ wilaya: '06', pays: 'CA' }), { store });
       expect(await provenanceDe(session)).toEqual({ wilaya: '06', pays: null, hebergement: false });
     });
