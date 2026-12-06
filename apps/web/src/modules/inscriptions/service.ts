@@ -906,6 +906,9 @@ export interface AcceptanceSummary {
 export interface AcceptancesState {
   edition: EditionSummary | null;
   coureurStatus: string | null;
+  /** Échéance de dépôt de la preuve (ISO UTC), comme sur InscriptionState ;
+   *  n'alimente que l'encart d'échéance. */
+  preuveDueAt: string | null;
   documents: DocumentSummary[];
   acceptances: {
     decharge: AcceptanceSummary | null;
@@ -937,6 +940,7 @@ export async function getAcceptancesState(
     return {
       edition: null,
       coureurStatus: null,
+      preuveDueAt: null,
       documents: [],
       acceptances: { decharge: null, reglement: null },
     };
@@ -948,6 +952,7 @@ export async function getAcceptancesState(
   return {
     edition: toEditionSummary(edition),
     coureurStatus: coureur ? coureur.status : null,
+    preuveDueAt: coureur?.preuveDueAt?.toISOString() ?? null,
     documents: documents.map((document) => ({
       slug: document.slug,
       titre: documentTitle(document.slug),

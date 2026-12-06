@@ -7,12 +7,10 @@ import { lireTelephoneAssistance, readAssistancePhone } from '@/lib/assistance-p
 import { lectureBornee, lectureBorneeOuIndisponible } from '@/lib/lecture-bornee';
 
 import {
-  COUREUR_STATUS_EN_CONSTITUTION,
   COUREUR_STATUS_EN_VALIDATION,
   COUREUR_STATUS_EXPIREE,
   COUREUR_STATUS_LISTE_ATTENTE,
   COUREUR_STATUS_REFUSE,
-  FUSEAU_COURSE,
   estModifiable,
   formatDateFrUtc,
 } from '@/modules/inscriptions/domain';
@@ -26,6 +24,7 @@ import {
   type InscriptionState,
 } from '@/modules/inscriptions/service';
 import { CompteurPlaces } from '@/components/compteur-places';
+import { EncartEcheance } from '@/components/encart-echeance';
 
 import { InscriptionForm } from './inscription-form';
 import '../dossier.css';
@@ -167,23 +166,14 @@ export default async function InscriptionPage() {
   const enAttente = state.coureur?.status === COUREUR_STATUS_LISTE_ATTENTE;
   const refuse = state.coureur?.status === COUREUR_STATUS_REFUSE;
   const expiree = state.coureur?.status === COUREUR_STATUS_EXPIREE;
-  // Échéance rendue à l'heure de la course : l'instant est stocké en UTC,
-  // mais le coureur vit à Alger — lui afficher 22h59 le ferait rater d'une heure.
-  // Seul un dossier en constitution a une échéance VIVANTE : celle d'un
-  // dossier refusé ou expiré est passée, la lui annoncer serait faux.
-  const echeance =
-    state.coureur?.status === COUREUR_STATUS_EN_CONSTITUTION && state.coureur.preuveDueAt != null
-      ? new Intl.DateTimeFormat('fr-FR', {
-          dateStyle: 'full',
-          timeStyle: 'short',
-          timeZone: FUSEAU_COURSE,
-        }).format(new Date(state.coureur.preuveDueAt))
-      : null;
-
   return (
     <InscriptionForm state={state} assistancePhone={assistancePhone} hebergement={hebergement}>
       <FilEtapes etapes={etapesInscription(state.coureur)} />
       <CompteurPlaces places={places} />
+      <EncartEcheance
+        preuveDueAt={state.coureur?.preuveDueAt}
+        status={state.coureur?.status}
+      />
       {refuse ? (
         <div role="alert" aria-live="assertive" className="error-box">
           <p className="error-message">Ton dossier a été refusé.</p>
@@ -204,13 +194,6 @@ export default async function InscriptionPage() {
           et ta place a été rendue. Enregistre de nouveau ton inscription pour la reprendre :
           s’il reste une place, elle t’est réservée avec un nouveau délai ; sinon, tu passes
           en liste d’attente.
-        </p>
-      ) : null}
-      {echeance !== null ? (
-        <p className="encart-echeance" role="status">
-          Ta place est réservée. Dépose ta preuve de paiement avant le
-          <strong> {echeance}</strong> : passé ce délai, l’inscription expire et
-          la place repart aux autres coureurs.
         </p>
       ) : null}
       {enAttente ? (

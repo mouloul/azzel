@@ -1,6 +1,7 @@
 import { formatLocalDateTime } from '@azzel/shared';
 
 import { AssistanceButton } from '@/components/assistance-button';
+import { EncartEcheance } from '@/components/encart-echeance';
 import { FilEtapes, etapesPreuve } from '@/components/fil-etapes';
 import { lireTelephoneAssistance } from '@/lib/assistance-phone';
 import { lectureBornee, lectureBorneeOuIndisponible } from '@/lib/lecture-bornee';
@@ -237,6 +238,7 @@ export default async function PreuvePage() {
         <article className="card">
           <p className="surtitre">Preuve de paiement</p>
           <FilEtapes etapes={etapesPreuve(state.coureurStatus, state.documentsAcceptes)} />
+          <EncartEcheance preuveDueAt={state.preuveDueAt} status={state.coureurStatus} />
           <h1>Accepte d’abord la décharge et le règlement</h1>
           <p className="lead">
             Ta preuve de paiement se dépose une fois la décharge de bonne santé et le règlement
@@ -259,6 +261,7 @@ export default async function PreuvePage() {
         <FilEtapes
           etapes={etapesPreuve(state.coureurStatus, state.documentsAcceptes)}
         />
+        <EncartEcheance preuveDueAt={state.preuveDueAt} status={state.coureurStatus} />
         {montant !== null ? (
           <p className="encart-montant" role="status">
             Montant à verser :{' '}

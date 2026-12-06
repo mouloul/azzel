@@ -2101,7 +2101,7 @@ body:has(.aa-hero--plein) .site-header .theme-switch__option:has(input:focus-vis
     padding: var(--space-3) 0;
     font-size: 12px;
     letter-spacing: 0.1em;
-    box-shadow: 0 1px 4px rgba(15, 36, 26, 0.2);
+    box-shadow: var(--shadow-card);
   }
 
   .mon-trail__encart {

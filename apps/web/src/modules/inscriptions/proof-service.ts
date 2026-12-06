@@ -35,6 +35,9 @@ export interface PreuveState {
   edition: EditionSummary | null;
   coureurStatus: string | null;
   refusalReason: string | null;
+  /** Échéance de dépôt (ISO UTC), lue sur le même enregistrement coureur que
+   *  inscription ; null hors délai ouvert. N'alimente que l'encart d'échéance. */
+  preuveDueAt: string | null;
   preuve: PreuveSummary | null;
   /** Story 9.4 (fil d'étapes) : les DEUX documents (décharge + règlement)
    *  sont acceptés — lu sur le même enregistrement coureur, aucune requête
@@ -92,6 +95,7 @@ export async function getPreuveState(
       edition: null,
       coureurStatus: null,
       refusalReason: null,
+      preuveDueAt: null,
       preuve: null,
       documentsAcceptes: false,
     };
@@ -108,6 +112,7 @@ export async function getPreuveState(
     edition: toEditionSummary(edition),
     coureurStatus: coureur ? coureur.status : null,
     refusalReason: coureur ? coureur.refusalReason : null,
+    preuveDueAt: coureur?.preuveDueAt?.toISOString() ?? null,
     preuve: preuve ? toPreuveSummary(preuve) : null,
     documentsAcceptes:
       coureur !== null &&
