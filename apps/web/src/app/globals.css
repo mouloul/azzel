@@ -401,6 +401,35 @@ main {
   color: var(--az-texte-2);
 }
 
+/* Accompagnement téléphonique : sous la suite du parcours, même voix, numéros
+   cliquables (tel:) pour un appel direct depuis le téléphone. */
+.guide-inscription__aide {
+  margin: var(--az-space-4) 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--az-texte-2);
+}
+
+.guide-inscription__aide p {
+  margin: 0;
+}
+
+.guide-inscription__aide-titre {
+  font-weight: 700;
+  color: var(--az-texte);
+}
+
+.guide-inscription__contacts {
+  margin: var(--az-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-inscription__contacts a {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 /* Étapes à venir : même texte, moins d'appui — jamais la couleur seule,
    l'état est écrit. */
 .guide-etape:not(.guide-etape--courante):not(.guide-etape--faite) .guide-etape__titre {

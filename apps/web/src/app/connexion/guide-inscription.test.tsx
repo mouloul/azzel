@@ -62,6 +62,13 @@ describe('guide du parcours d’inscription (recette du 04/11/2026)', () => {
     expect(html).toContain('étape 2 sur 2, en cours');
   });
 
+  it('propose un accompagnement téléphonique, numéros cliquables', async () => {
+    const html = (await rendreGuide('email')).replaceAll('<!-- -->', '');
+    expect(html).toContain('Besoin d’aide pour vous inscrire ?');
+    expect(html).toContain('Anis : <a href="tel:0669325625">0669325625</a>');
+    expect(html).toContain('Yanis : <a href="tel:0553114473">0553114473</a>');
+  });
+
   it('absent du parcours « connexion » : on y revient, on connaît le chemin', async () => {
     const html = await rendre();
     expect(html).not.toContain('Comment ça se passe');

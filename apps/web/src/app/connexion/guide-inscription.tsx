@@ -33,6 +33,11 @@ const ETAPES: readonly { titre: string; texte: string }[] = [
   },
 ];
 
+const CONTACTS_ACCOMPAGNEMENT: readonly { nom: string; telephone: string }[] = [
+  { nom: 'Anis', telephone: '0669325625' },
+  { nom: 'Yanis', telephone: '0553114473' },
+];
+
 export function GuideInscription({ etape }: { etape: EtapeGuide }) {
   const indexCourante = etape === 'email' ? 0 : 1;
 
@@ -84,6 +89,19 @@ export function GuideInscription({ etape }: { etape: EtapeGuide }) {
         épreuve, décharge et règlement, puis preuve de paiement. Un fil d’étapes vous
         y accompagne jusqu’à la validation de votre dossard.
       </p>
+      {/* Accompagnement par téléphone (demande PO, 06/12/2026) : des bénévoles
+          aident les coureurs peu à l'aise avec le formulaire. */}
+      <div className="guide-inscription__aide">
+        <p className="guide-inscription__aide-titre">Besoin d’aide pour vous inscrire ?</p>
+        <p>Appelez-nous, nous vous accompagnons pas à pas :</p>
+        <ul className="guide-inscription__contacts">
+          {CONTACTS_ACCOMPAGNEMENT.map((contact) => (
+            <li key={contact.telephone}>
+              {contact.nom} : <a href={`tel:${contact.telephone}`}>{contact.telephone}</a>
+            </li>
+          ))}
+        </ul>
+      </div>
     </aside>
   );
 }
