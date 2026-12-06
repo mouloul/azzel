@@ -428,7 +428,7 @@ export function InscriptionForm({
                   ))}
                 </select>
                 <p id={aideId('wilaya')} className="socle-champ-aide">
-                  Là où tu résides. Cette édition est ouverte aux résidents d’Algérie.
+                  Ta wilaya de résidence, ou ta wilaya d’origine si tu vis hors d’Algérie.
                 </p>
                 {errorFor('wilaya') !== null && (
                   <p id={errorId('wilaya')} className="field-error">

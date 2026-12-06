@@ -766,7 +766,8 @@ export function validateInscriptionInput(
     errors.genre = 'Indique si tu cours en femme ou en homme.';
   }
 
-  // Édition réservée aux résidents d'Algérie (décision PO, 06/12/2026) :
+  // Édition nationale (décision PO, 06/12/2026) : chacun indique une wilaya —
+  // celle de résidence, ou d'origine pour un Algérien vivant à l'étranger.
   // « Étranger » (ETR) n'est plus accepté. Les dossiers ETR déjà saisis restent
   // lisibles (libelleProvenance), mais une modification exige une wilaya.
   if (!estWilayaConnue(input.wilaya)) {
