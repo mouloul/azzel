@@ -39,8 +39,8 @@ describe('TutoPaiement — structure', () => {
       expect(ouverture).toContain('class="tuto-canal"');
       expect(ouverture).not.toContain('open');
     }
-    expect(html).toContain('Payer avec BaridiMob (virement CCP à CCP)');
-    expect(html).toContain('Verser au guichet d’un bureau de poste');
+    expect(html).toContain('Payer avec BaridiMob (virement compte à compte)');
+    expect(html).toContain('Verser au guichet d’un bureau de poste (virement CCP)');
   });
 
   it('BaridiMob : infographie à deux compositions, lien plein écran, 9 étapes en texte', async () => {
