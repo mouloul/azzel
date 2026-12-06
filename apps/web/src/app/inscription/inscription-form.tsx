@@ -414,11 +414,7 @@ export function InscriptionForm({
                   value={values.wilaya}
                   onChange={(event) => updateWilaya(event.target.value)}
                   aria-invalid={errorFor('wilaya') !== null || undefined}
-                  aria-describedby={
-                    [aideId('wilaya'), errorFor('wilaya') !== null ? errorId('wilaya') : null]
-                      .filter(Boolean)
-                      .join(' ') || undefined
-                  }
+                  aria-describedby={errorFor('wilaya') !== null ? errorId('wilaya') : undefined}
                 >
                   <option value="">Choisir ta wilaya</option>
                   {WILAYAS.map((wilaya) => (
@@ -427,9 +423,6 @@ export function InscriptionForm({
                     </option>
                   ))}
                 </select>
-                <p id={aideId('wilaya')} className="socle-champ-aide">
-                  Ta wilaya de résidence, ou ta wilaya d’origine si tu vis hors d’Algérie.
-                </p>
                 {errorFor('wilaya') !== null && (
                   <p id={errorId('wilaya')} className="field-error">
                     {errorFor('wilaya')}
