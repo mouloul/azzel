@@ -1110,8 +1110,7 @@ main {
   background: var(--ochre-300);
 }
 
-/* Mobile : la vidéo prend les gouttières de la section (bord à bord à gauche,
-   jusqu'au couloir « Mon trail » à droite). */
+/* Mobile : la vidéo prend les gouttières de la section, bord à bord. */
 @media (max-width: 640px) {
   .aa-bilan__teaser {
     margin-inline: calc(-1 * var(--az-space-4));
@@ -2089,32 +2088,20 @@ body:has(.aa-hero--plein) .site-header .theme-switch__option:has(input:focus-vis
   cursor: not-allowed;
 }
 
-/* Mobile : l'onglet a son couloir réservé (il ne masque jamais le contenu) et
-   l'encart s'ouvre en pleine largeur, en bas d'écran. Le hero et les bandes à
-   fond plein (bande forêt, frise) débordent sous le couloir pour rester
-   pleine largeur ; leur contenu garde le couloir libre. */
+/* Mobile : l'encart s'ouvre en pleine largeur, en bas d'écran.
+   Recette du 06/12/2026 : l'onglet n'a plus de couloir réservé — il flotte
+   par-dessus le contenu, qui reprend toute la largeur et redevient centré. */
 @media (max-width: 640px) {
-  body:has(.mon-trail__onglet) main,
-  body:has(.mon-trail__onglet) .site-footer {
-    padding-inline-end: var(--mon-trail-largeur);
-  }
-
-  body:has(.mon-trail__onglet) .aa-hero--plein {
-    margin-inline-end: calc(-1 * var(--mon-trail-largeur));
-  }
-
-  body:has(.mon-trail__onglet) .aa-hero--plein .aa-hero__body {
-    padding-inline-end: calc(var(--space-4) + var(--mon-trail-largeur));
-  }
-
-  body:has(.mon-trail__onglet) .vitrine-bande--foret {
-    margin-inline-end: calc(-1 * var(--mon-trail-largeur));
-    padding-inline-end: var(--mon-trail-largeur);
-  }
-
-  body:has(.mon-trail__onglet) main > .aa-frise {
-    width: calc(100% + var(--mon-trail-largeur));
-    margin-inline-end: calc(-1 * var(--mon-trail-largeur));
+  /* Onglet plus discret en mobile (recette du 06/12/2026) : il flotte sur le
+     contenu, il se fait petit — plus étroit, plus court, texte réduit. La
+     cible reste ≥ 24 px de large (WCAG 2.5.8). */
+  .mon-trail__onglet {
+    width: 30px;
+    min-height: 92px;
+    padding: var(--space-3) 0;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    box-shadow: 0 1px 4px rgba(15, 36, 26, 0.2);
   }
 
   .mon-trail__encart {

@@ -13,13 +13,6 @@ body:has(.page-garde) .mon-trail {
   display: none;
 }
 
-/* L'onglet « Mon trail » masqué, son couloir réservé en mobile (globals.css,
-   `body:has(.mon-trail__onglet) main`) n'a plus lieu d'être : sans cette
-   règle, le contenu est décalée de 44 px. Sélecteur à id pour l'emporter. */
-body:has(.page-garde) main#contenu {
-  padding-inline-end: 0;
-}
-
 .page-garde {
   min-height: 100vh;
   /* Hauteur visible réelle sous la barre d'adresse mobile (repli : 100vh). */
