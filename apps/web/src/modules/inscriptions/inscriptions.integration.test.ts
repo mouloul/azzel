@@ -1221,12 +1221,13 @@ describe.skipIf(testUrls === null)('inscriptions — intégration Postgres (base
     const epreuves = await sql`
       SELECT slug, distance_km::float8 AS distance_km FROM epreuve ORDER BY distance_km DESC
     `;
-    // Migration 0040 : la longue s'aligne sur le relevé GPX (28,0 km) et les
-    // noms ne portent plus la distance. La moyenne garde sa distance annoncée
-    // tant que son tracé court n'est pas défini.
+    // Migrations 0040 et 0052 : chaque épreuve s'aligne sur SON relevé GPX —
+    // la longue 28,0 km, la moyenne 13,0 km depuis qu'elle a son propre tracé
+    // (0040 l'avait laissée à 12,0, faute de relevé court). Les noms ne portent
+    // plus la distance.
     expect(epreuves).toEqual([
       { slug: 'longue', distance_km: 28 },
-      { slug: 'moyenne', distance_km: 12 },
+      { slug: 'moyenne', distance_km: 13 },
     ]);
 
     const documents = await sql`
