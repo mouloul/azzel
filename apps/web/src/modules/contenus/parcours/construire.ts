@@ -67,7 +67,7 @@ export interface ConfigEpreuve {
    * Début emprunté à la base (seulement avec `source`) : l'épreuve part du
    * départ de la base et la suit jusqu'à `aM` mètres, où son relevé propre
    * prend le relais. Pour un relevé dont l'enregistrement a commencé en
-   * retard — la montre de la Boucle Moyenne s'est connectée 286 m après le
+   * retard — la montre du 13 km s'est connectée 286 m après le
    * stade, sur le tracé commun aux deux épreuves. Le départ de l'épreuve est
    * alors celui de la base, plus la borne de début du relevé propre.
    */

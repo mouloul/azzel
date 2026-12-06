@@ -294,7 +294,7 @@ export function VueParcours({
                 Afficher la carte du relief
               </button>
             ) : (
-              <p>{etat === 'chargement' ? `Chargement de la carte de ${nom}…` : 'La carte du relief se charge à l’affichage de cette section.'}</p>
+              <p>{etat === 'chargement' ? `Chargement de la carte — ${nom}…` : 'La carte du relief se charge à l’affichage de cette section.'}</p>
             )}
           </div>
         ) : null}

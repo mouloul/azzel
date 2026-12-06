@@ -46,11 +46,11 @@ function epreuves(): EpreuveParcoursRecord[] {
     {
       id: 'e1',
       slug: 'longue',
-      nom: 'La Grande Boucle',
+      nom: 'Le 28 km',
       distanceKm: 28,
       gpxUrl: 'https://files.exemple.dz/longue.gpx',
     },
-    { id: 'e2', slug: 'moyenne', nom: 'La Boucle Moyenne', distanceKm: 12, gpxUrl: null },
+    { id: 'e2', slug: 'moyenne', nom: 'Le 13 km', distanceKm: 12, gpxUrl: null },
   ];
 }
 
@@ -129,7 +129,7 @@ describe('section parcours — fusion parcours.json (story 11.1)', () => {
     expect(moyenne?.pointsDePassage).not.toBeNull();
     expect(moyenne?.profil).not.toBeNull();
     // Le nom vient de la base et ne porte plus de distance (migration 0040).
-    expect(moyenne?.nom).toBe('La Boucle Moyenne');
+    expect(moyenne?.nom).toBe('Le 13 km');
     // Distance de SON tracé (13,0 km : 286 m de base + son relevé), pas celle
     // de la base éditoriale : la fiche reste cohérente avec son profil.
     expect(moyenne?.distanceKm).toBeCloseTo(13.01, 2);

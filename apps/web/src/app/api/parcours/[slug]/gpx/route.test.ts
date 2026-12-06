@@ -10,8 +10,8 @@ function appeler(slug: string) {
 
 describe('GET /api/parcours/[slug]/gpx — tracé téléchargeable', () => {
   it.each([
-    ['longue', 'grand-trail-ait-aissi.gpx'],
-    ['moyenne', 'boucle-moyenne-ait-aissi.gpx'],
+    ['longue', 'trail-28-km-ait-aissi.gpx'],
+    ['moyenne', 'trail-13-km-ait-aissi.gpx'],
   ])('%s : fichier GPX en pièce jointe', async (slug, fichier) => {
     const reponse = await appeler(slug);
     expect(reponse.status).toBe(200);

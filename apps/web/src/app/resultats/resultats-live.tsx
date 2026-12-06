@@ -165,7 +165,7 @@ function TableauClassement({
       className="resultats-defile"
       role="region"
       tabIndex={0}
-      aria-label={`Classement de ${nomCourtEpreuve(epreuveNom)}`}
+      aria-label={`Classement — ${nomCourtEpreuve(epreuveNom)}`}
     >
       <table className="socle-table resultats-table" aria-labelledby={idTitre}>
         <thead>

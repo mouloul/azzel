@@ -14,16 +14,16 @@ import { reperesEpreuve } from './reperes';
 
 /** Avertissement repris sur le site et dans le fichier : même message partout. */
 export const AVERTISSEMENT_VARIATION_PARCOURS =
-  'Le parcours définitif peut varier légèrement (état des sentiers, météo, autorisations ou sécurité des coureurs). Le tracé définitif sera confirmé avant la course.';
+  'Tracés, distances et dénivelés sont communiqués à titre indicatif. L’organisation se réserve le droit de les modifier, jusqu’au jour de la course, pour s’adapter aux conditions météorologiques, à l’état des sentiers ou à la sécurité des coureurs.';
 
 const NOMS_FICHIER: Readonly<Record<string, string>> = {
-  longue: 'grand-trail-ait-aissi',
-  moyenne: 'boucle-moyenne-ait-aissi',
+  longue: 'trail-28-km-ait-aissi',
+  moyenne: 'trail-13-km-ait-aissi',
 };
 
 const NOMS_TRACE: Readonly<Record<string, string>> = {
   longue: 'Le Grand Trail d’Aït Aïssi',
-  moyenne: 'La Boucle Moyenne · Aït Aïssi',
+  moyenne: 'Le 13 km · Aït Aïssi',
 };
 
 export function nomFichierGpx(slug: string): string {

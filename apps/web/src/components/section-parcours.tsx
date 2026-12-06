@@ -42,6 +42,14 @@ function nomCourt(nom: string): string {
   return nom.split(' — ')[0] ?? nom;
 }
 
+/** « Le 28 km » porte déjà sa distance : pas de « Le 28 km · 28 km ». */
+function surtitreEpreuve(epreuve: EpreuveSectionParcours): string {
+  const nom = nomCourt(epreuve.nom);
+  const distance = `${formatKm.format(epreuve.distanceKm)}${NBSP}km`;
+  const dejaDit = new RegExp(`(?<![\\d,])${formatKm.format(epreuve.distanceKm)}\\s*km`, 'i');
+  return dejaDit.test(nom.replace(NBSP, ' ')) ? nom : `${nom} · ${distance}`;
+}
+
 /** Lignes de synthèse : seules les valeurs connues produisent une ligne. */
 function lignesSynthese(epreuve: EpreuveSectionParcours): [label: string, valeur: string][] {
   const lignes: [string, string][] = [['Distance', `${formatKm.format(epreuve.distanceKm)}${NBSP}km`]];
@@ -137,10 +145,7 @@ function PanneauEpreuve({
           {presentation?.phare === true ? (
             <span className="aa-chip aa-chip--phare">Épreuve phare</span>
           ) : null}
-          <span>
-            {nomCourt(epreuve.nom)} · {formatKm.format(epreuve.distanceKm)}
-            {NBSP}km
-          </span>
+          <span>{surtitreEpreuve(epreuve)}</span>
         </p>
         <h3 className="aa-parcours-accueil__titre">{presentation?.titre ?? epreuve.nom}</h3>
         {presentation !== undefined ? (
@@ -211,14 +216,19 @@ function PanneauEpreuve({
         </>
       )}
       {gpxUrl !== null ? (
-        <a
-          className="aa-lien-texte aa-parcours-accueil__gpx"
-          download={gpxLocal ? '' : undefined}
-          href={gpxUrl}
-          rel={gpxLocal ? undefined : 'noopener noreferrer'}
-        >
-          Télécharger le tracé GPX
-        </a>
+        <div className="aa-parcours-accueil__telechargement">
+          <a
+            className="aa-lien-texte aa-parcours-accueil__gpx"
+            download={gpxLocal ? '' : undefined}
+            href={gpxUrl}
+            rel={gpxLocal ? undefined : 'noopener noreferrer'}
+          >
+            Télécharger le tracé GPX
+          </a>
+          {/* Le fichier part sur une montre : la réserve doit suivre le lien,
+              pas seulement l'en-tête de section. */}
+          <p className="aa-note aa-parcours-accueil__gpx-note" role="note">{AVERTISSEMENT_VARIATION_PARCOURS}</p>
+        </div>
       ) : null}
       {points !== null && points.length > 0 ? (
         <div className="aa-parcours-accueil__passages">
@@ -289,11 +299,6 @@ export function SectionParcours({
           {entete?.chapeau ??
             'Choisissez une épreuve : la fiche affichée la suit entièrement, du kilométrage au tracé GPX.'}
         </p>
-        {epreuves.length > 0 ? (
-          <p className="aa-note aa-parcours-accueil__variation" role="note">
-            {AVERTISSEMENT_VARIATION_PARCOURS}
-          </p>
-        ) : null}
         {epreuves.length === 0 ? (
           <p className="aa-note">
             Les fiches des épreuves sont publiées sur la{' '}

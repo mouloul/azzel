@@ -133,7 +133,7 @@ export function CarteParcours({
 
       {etat === 'chargement' ? (
         <p className="aa-carte__annonce" role="status">
-          Chargement de la carte de {nomEpreuve}…
+          Chargement de la carte — {nomEpreuve}…
         </p>
       ) : null}
 

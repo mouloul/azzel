@@ -62,7 +62,7 @@ const VUE_PARCOURS_ACCUEIL = {
   epreuves: [
     {
       slug: 'longue',
-      nom: 'La Grande Boucle',
+      nom: 'Le 28 km',
       distanceKm: 28,
       gpxUrl: 'https://files.exemple.dz/longue.gpx',
       metriques: null,
@@ -70,7 +70,7 @@ const VUE_PARCOURS_ACCUEIL = {
     },
     {
       slug: 'moyenne',
-      nom: 'La Boucle Moyenne',
+      nom: 'Le 13 km',
       distanceKm: 28,
       gpxUrl: null,
       metriques: null,
@@ -208,7 +208,7 @@ describe('accueil vitrine — rendu statique', () => {
     expect(html).toContain('Épreuve phare');
     expect(html.match(/Épreuve phare/g)).toHaveLength(1);
     expect(html).toContain('Le Grand Trail d’Aït Aïssi');
-    expect(html).toContain('La Boucle Moyenne');
+    expect(html).toContain('Le 13 km');
     expect(html).toContain('Une boucle au départ du stade Agni Lhoudh');
     expect(html).toContain('Le même départ et les mêmes sentiers');
     expect(html).not.toContain('Trail long — 35 km');
@@ -399,8 +399,8 @@ describe('accueil vitrine — section parcours (story 9.3)', () => {
       expect(radio).toContain('name="epreuve-parcours-accueil"');
     }
     expect(radios[0]).toContain('checked');
-    expect(section).toContain('La Grande Boucle');
-    expect(section).toContain('La Boucle Moyenne');
+    expect(section).toContain('Le 28 km');
+    expect(section).toContain('Le 13 km');
     expect(section).toContain('href="https://files.exemple.dz/longue.gpx"');
   });
 
