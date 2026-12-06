@@ -26,7 +26,7 @@ export function TutoPaiement({ comptes, montantDa }: TutoPaiementProps) {
       </p>
 
       <details className="tuto-canal">
-        <summary className="tuto-canal__titre">Payer avec BaridiMob (virement CCP à CCP)</summary>
+        <summary className="tuto-canal__titre">Payer avec BaridiMob (virement compte à compte)</summary>
         <div className="tuto-canal__corps">
           {/* Deux compositions de la même infographie : sous 640 px, une étape
               par ligne pour que les légendes restent lisibles au téléphone. */}
@@ -95,7 +95,7 @@ export function TutoPaiement({ comptes, montantDa }: TutoPaiementProps) {
       </details>
 
       <details className="tuto-canal">
-        <summary className="tuto-canal__titre">Verser au guichet d’un bureau de poste</summary>
+        <summary className="tuto-canal__titre">Verser au guichet d’un bureau de poste (virement CCP)</summary>
         <ol className="tuto-etapes" role="list">
           <li className="tuto-etape">
             <p className="tuto-etape__texte">
