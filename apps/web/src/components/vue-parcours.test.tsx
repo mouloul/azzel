@@ -25,7 +25,7 @@ const STATS = {
 function rendre() {
   if (PROFIL === null) throw new Error('parcours.json absent');
   return renderToStaticMarkup(
-    <VueParcours nom="La Grande Boucle" profil={PROFIL} slug="longue" stats={STATS} version={2} />,
+    <VueParcours nom="Le 28 km" profil={PROFIL} slug="longue" stats={STATS} version={2} />,
   );
 }
 
@@ -33,7 +33,7 @@ describe('VueParcours — ce que le serveur sert', () => {
   const html = rendre();
 
   it('le nom de l’épreuve n’est écrit qu’une fois : le titre du panneau, pas un second dans la vue', () => {
-    expect(html).toContain('aria-label="Parcours — La Grande Boucle"');
+    expect(html).toContain('aria-label="Parcours — Le 28 km"');
     expect(html).not.toContain('<h4');
   });
 
@@ -124,7 +124,7 @@ describe('SectionParcours — l’accueil fusionné, avec la vraie vue', () => {
           epreuves: [
             {
               slug: 'longue',
-              nom: 'La Grande Boucle',
+              nom: 'Le 28 km',
               distanceKm: 28,
               gpxUrl: null,
               metriques: {
@@ -140,7 +140,7 @@ describe('SectionParcours — l’accueil fusionné, avec la vraie vue', () => {
             },
             {
               slug: 'moyenne',
-              nom: 'La Boucle Moyenne',
+              nom: 'Le 13 km',
               distanceKm: 12,
               gpxUrl: null,
               metriques: null,
@@ -180,7 +180,7 @@ describe('SectionParcours — l’accueil fusionné, avec la vraie vue', () => {
           epreuves: [
             {
               slug: 'longue',
-              nom: 'La Grande Boucle',
+              nom: 'Le 28 km',
               distanceKm: 28,
               gpxUrl: null,
               metriques: null,

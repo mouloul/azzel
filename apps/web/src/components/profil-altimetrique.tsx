@@ -123,7 +123,7 @@ export function ProfilAltimetrique({
             focusable="false"
           >
             <title id={idTitre}>
-              {`Profil altimétrique de ${nomEpreuve} : ${synthese}`}
+              {`Profil altimétrique — ${nomEpreuve} : ${synthese}`}
             </title>
             {/* Décor (grille, axes) : aria-hidden, le nom accessible porte tout. */}
             <g className="aa-profil__decor" aria-hidden="true">

@@ -36,7 +36,7 @@ describe('gpxEpreuve — GPX téléchargeable pour montres et applications', () 
   });
 
   it('nom de fichier lisible par épreuve', () => {
-    expect(nomFichierGpx('longue')).toBe('grand-trail-ait-aissi.gpx');
-    expect(nomFichierGpx('moyenne')).toBe('boucle-moyenne-ait-aissi.gpx');
+    expect(nomFichierGpx('longue')).toBe('trail-28-km-ait-aissi.gpx');
+    expect(nomFichierGpx('moyenne')).toBe('trail-13-km-ait-aissi.gpx');
   });
 });

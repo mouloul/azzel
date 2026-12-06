@@ -82,8 +82,8 @@ describe('page de garde /bientot', () => {
     const html = await rendu();
     expect(html).toContain('Au programme');
     for (const [chiffre, nom] of [
-      ['28\u00a0km', 'La Grande Boucle'],
-      ['13\u00a0km', 'La Boucle Moyenne'],
+      ['28\u00a0km', 'Le 28 km'],
+      ['13\u00a0km', 'Le 13 km'],
       ['2\u00a0jours', 'Sports à découvrir'],
     ]) {
       expect(html).toContain(`<p class="page-garde__epreuve-chiffre">${chiffre}</p>`);

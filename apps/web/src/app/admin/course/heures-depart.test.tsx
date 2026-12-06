@@ -11,13 +11,13 @@ import { HeuresDepart } from './heures-depart';
 const EPREUVES = [
   {
     epreuveId: 'ep-longue',
-    epreuveNom: 'La Grande Boucle — 35 km',
+    epreuveNom: 'Le 28 km — 35 km',
     distanceKm: 35,
     heureDepart: '2027-05-16T08:00:00.000Z',
   },
   {
     epreuveId: 'ep-moyenne',
-    epreuveNom: 'La Boucle Moyenne — 12 km',
+    epreuveNom: 'Le 13 km — 12 km',
     distanceKm: 12,
     heureDepart: null,
   },

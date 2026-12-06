@@ -27,12 +27,12 @@ const PHOTOS = '/charte/photos-2026';
 const PROGRAMME = [
   {
     chiffre: '28 km',
-    nom: 'La Grande Boucle',
+    nom: 'Le 28 km',
     texte: 'La grande traversée : crêtes, sous-bois de la forêt de Yakouren et ruelles du village.',
   },
   {
     chiffre: '13 km',
-    nom: 'La Boucle Moyenne',
+    nom: 'Le 13 km',
     texte: 'Le même départ, les mêmes sentiers, sur une distance plus accessible.',
   },
   {

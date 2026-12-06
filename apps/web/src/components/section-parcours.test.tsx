@@ -21,7 +21,7 @@ const GROUPE_FR = new Intl.NumberFormat('fr-FR');
 function epreuveActuelle(overrides: Partial<EpreuveSectionParcours> = {}): EpreuveSectionParcours {
   return {
     slug: 'longue',
-    nom: 'La Grande Boucle — 35 km',
+    nom: 'Le 28 km — 35 km',
     distanceKm: 35,
     gpxUrl: 'https://files.exemple.dz/longue.gpx',
     metriques: null,
@@ -35,7 +35,7 @@ const VUE_ACTUELLE: SectionParcoursView = {
     epreuveActuelle(),
     epreuveActuelle({
       slug: 'moyenne',
-      nom: 'La Boucle Moyenne — 12 km',
+      nom: 'Le 13 km — 12 km',
       distanceKm: 12,
       gpxUrl: null,
     }),
@@ -69,7 +69,7 @@ const VUE_EPOPEE_11: SectionParcoursView = {
     }),
     epreuveActuelle({
       slug: 'moyenne',
-      nom: 'La Boucle Moyenne — 12 km',
+      nom: 'Le 13 km — 12 km',
       distanceKm: 12,
       gpxUrl: null,
       metriques: {
@@ -139,8 +139,8 @@ describe('section parcours accueil — sélecteur sans JavaScript (story 9.3)', 
     );
     // Chaque panneau porte la fiche ENTIÈRE de son épreuve : nom + synthèse
     // dans le même article — jamais un kilométrage orphelin.
-    expect(panneau(html, 0)).toContain('La Grande Boucle — 35 km');
-    expect(panneau(html, 1)).toContain('La Boucle Moyenne — 12 km');
+    expect(panneau(html, 0)).toContain('Le 28 km — 35 km');
+    expect(panneau(html, 1)).toContain('Le 13 km — 12 km');
   });
 
   it('données réelles seulement : nom, distance, GPX https — rien de plus', () => {
@@ -229,7 +229,7 @@ describe('section parcours — détail des points de passage (retour comité 202
         epreuves: [
           {
             slug: 'longue',
-            nom: 'La Grande Boucle',
+            nom: 'Le 28 km',
             distanceKm: 28,
             gpxUrl: null,
             metriques: null,
@@ -267,9 +267,11 @@ describe('section parcours — détail des points de passage (retour comité 202
 describe('section parcours — variation possible et GPX téléchargeable (retour comité)', () => {
   const echapper = (texte: string) => texte.replace(/'/g, '&#x27;');
 
-  it('avertit que le parcours définitif peut varier légèrement', () => {
+  it('avertit que tracés et chiffres sont indicatifs et modifiables par l’organisation', () => {
     const html = renderToStaticMarkup(<SectionParcours view={VUE_ACTUELLE} />);
     expect(html).toContain(echapper(AVERTISSEMENT_VARIATION_PARCOURS));
+    // À côté du lien GPX : la réserve suit le fichier téléchargé.
+    expect(html).toMatch(/Télécharger le tracé GPX<\/a><p class="aa-note aa-parcours-accueil__gpx-note"/);
     expect(html).not.toContain('Tracé provisoire');
   });
 
@@ -288,7 +290,7 @@ describe('section parcours — variation possible et GPX téléchargeable (retou
           epreuves: [
             {
               slug: 'moyenne',
-              nom: 'La Boucle Moyenne',
+              nom: 'Le 13 km',
               distanceKm: 13,
               gpxUrl: null,
               metriques: null,
