@@ -379,7 +379,7 @@ main {
    par-dessus le titre. */
 .aa-hero--plein .compteur-places {
   grid-area: compteur;
-  margin-top: var(--space-6);
+  margin: var(--space-6) 0 0;
   color: var(--on-forest);
 }
 
@@ -1072,19 +1072,59 @@ main {
   margin: var(--space-12) 0 0;
 }
 
-/* Les quatre chiffres en rangée sous la vidéo ; ils se replient d'eux-mêmes
-   en deux puis une colonne sur les petits écrans. */
+/* Recette du 06/12/2026 : les chiffres tombaient en liste nue sur une colonne.
+   Tuiles vitrées (même fiche que le rail du hero) : 2 × 2 en mobile, rangée de
+   quatre dès 900 px. Le fond, plus sombre que --forest, garde la paire testée
+   (ochre-300 / forest, on-forest / forest) comme proxy pessimiste. */
 .aa-bilan__rail {
   display: grid;
-  gap: var(--space-6) var(--space-4);
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: var(--space-6) 0 0;
+}
+
+@media (min-width: 900px) {
+  .aa-bilan__rail {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
 }
 
 .aa-bilan__stat {
   display: grid;
+  align-content: start;
   justify-items: start;
-  padding-block: var(--space-2);
+  padding: var(--az-space-4);
+  border: 1px solid var(--cloison);
+  border-radius: var(--az-rayon-md);
+  background: color-mix(in srgb, var(--forest-800) 70%, transparent);
+}
+
+/* Crête ocre sous le chiffre : rappel du rail du hero, non textuel (3:1). */
+.aa-bilan__stat::after {
+  content: '';
+  grid-row: 2;
+  width: 32px;
+  height: 3px;
+  margin-top: var(--az-space-3);
+  background: var(--ochre-300);
+}
+
+/* Mobile : la vidéo prend les gouttières de la section (bord à bord à gauche,
+   jusqu'au couloir « Mon trail » à droite). */
+@media (max-width: 640px) {
+  .aa-bilan__teaser {
+    margin-inline: calc(-1 * var(--az-space-4));
+  }
+
+  .aa-bilan__teaser .aa-trailer__poster,
+  .aa-bilan__teaser .aa-trailer__lecteur {
+    border-radius: 0;
+  }
+
+  .aa-bilan__stat {
+    padding: var(--az-space-3);
+  }
 }
 
 .aa-bilan__stat > dt,
@@ -1103,7 +1143,7 @@ main {
 }
 
 .aa-bilan__stat > dt {
-  grid-row: 2;
+  grid-row: 3;
   margin-top: var(--az-space-2);
   font-size: 14px;
   line-height: 1.3;
@@ -1111,7 +1151,7 @@ main {
 }
 
 .aa-bilan__stat > dd + dd {
-  grid-row: 3;
+  grid-row: 4;
   margin-top: 2px;
   font-family: var(--font-body);
   font-weight: 400;
@@ -1783,6 +1823,9 @@ body:has(.aa-hero--plein) .site-header .theme-switch__option:has(input:focus-vis
 .aa-hero--plein .aa-hero__actions {
   grid-area: actions;
   align-self: start;
+  /* Recette du 06/12/2026 : sans compteur de places, les pilules collaient à
+     la fiche en mobile. L'écart vit sur les actions, plus sur le compteur. */
+  margin-top: var(--space-6);
 }
 
 /* Pilules du socle (9.1) sur fond photo voilée : la variante contour passe
