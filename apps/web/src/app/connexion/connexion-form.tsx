@@ -146,12 +146,14 @@ export function ConnexionForm({
         return;
       }
       setStep('code');
-      // Mesure : seulement le parcours d'inscription (le même formulaire sert
-      // à la connexion). requestCode sert aussi au RENVOI du code : au premier
+      // Mesure : le même formulaire sert aux deux parcours, chacun son
+      // entonnoir. requestCode sert aussi au RENVOI du code : au premier
       // envoi `step` vaut encore 'email' à ce stade, sur un renvoi il vaut déjà
       // 'code' — on ne compte donc qu'une fois.
-      if (parcours === 'inscription' && step === 'email') {
-        suivreEvenement('inscription-email-envoye');
+      if (step === 'email') {
+        suivreEvenement(
+          parcours === 'inscription' ? 'inscription-email-envoye' : 'connexion-email-envoye',
+        );
       }
       setCode('');
       setResendIn(RESEND_COOLDOWN_SEC);
@@ -183,14 +185,17 @@ export function ConnexionForm({
         setError(toErrorPayload(result.payload));
         return;
       }
-      // Mesure : avant la navigation, qui démonte la page. Parcours
-      // d'inscription uniquement.
-      if (parcours === 'inscription') {
-        suivreEvenement('inscription-compte-verifie');
-      }
       // Chaque rôle a son espace : l'organisateur allait dans l'espace
       // coureur, où rien ne le renvoyait vers l'administration.
-      router.replace(destinationApresConnexion(result.payload));
+      const destination = destinationApresConnexion(result.payload);
+      // Mesure : avant la navigation, qui démonte la page. `espace` sépare les
+      // retours de coureurs des connexions de l'organisation — c'est un rôle,
+      // pas une identité.
+      suivreEvenement(
+        parcours === 'inscription' ? 'inscription-compte-verifie' : 'connexion-reussie',
+        { espace: destination.startsWith('/admin') ? 'admin' : 'coureur' },
+      );
+      router.replace(destination);
     } catch {
       setError(NETWORK_ERROR);
     } finally {
