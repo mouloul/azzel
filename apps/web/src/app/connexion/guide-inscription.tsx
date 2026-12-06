@@ -38,6 +38,11 @@ const CONTACTS_ACCOMPAGNEMENT: readonly { nom: string; telephone: string }[] = [
   { nom: 'Yanis', telephone: '0553114473' },
 ];
 
+/** « 0669325625 » → « 0669 32 56 25 » : groupement usuel d'un mobile algérien. */
+function numeroLisible(telephone: string): string {
+  return telephone.replace(/^(\d{4})(\d{2})(\d{2})(\d{2})$/, '$1 $2 $3 $4');
+}
+
 export function GuideInscription({ etape }: { etape: EtapeGuide }) {
   const indexCourante = etape === 'email' ? 0 : 1;
 
@@ -93,11 +98,31 @@ export function GuideInscription({ etape }: { etape: EtapeGuide }) {
           aident les coureurs peu à l'aise avec le formulaire. */}
       <div className="guide-inscription__aide">
         <p className="guide-inscription__aide-titre">Besoin d’aide pour vous inscrire ?</p>
-        <p>Appelez-nous, nous vous accompagnons pas à pas :</p>
+        <p>Appelez-nous, nous vous accompagnons pas à pas.</p>
         <ul className="guide-inscription__contacts">
           {CONTACTS_ACCOMPAGNEMENT.map((contact) => (
             <li key={contact.telephone}>
-              {contact.nom} : <a href={`tel:${contact.telephone}`}>{contact.telephone}</a>
+              <a className="guide-inscription__contact" href={`tel:${contact.telephone}`}>
+                <svg
+                  className="guide-inscription__contact-icone"
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" />
+                </svg>
+                <span className="guide-inscription__contact-nom">{contact.nom}</span>
+                <span className="guide-inscription__contact-numero">
+                  {numeroLisible(contact.telephone)}
+                </span>
+              </a>
             </li>
           ))}
         </ul>

@@ -401,8 +401,9 @@ main {
   color: var(--az-texte-2);
 }
 
-/* Accompagnement téléphonique : sous la suite du parcours, même voix, numéros
-   cliquables (tel:) pour un appel direct depuis le téléphone. */
+/* Accompagnement téléphonique : sous la suite du parcours, même voix. Chaque
+   contact est une petite carte cliquable (tel:) aux couleurs de la charte —
+   cible tactile ≥ 44 px, numéro groupé pour se lire d'un coup d'œil. */
 .guide-inscription__aide {
   margin: var(--az-space-4) 0 0;
   font-size: 15px;
@@ -420,14 +421,50 @@ main {
 }
 
 .guide-inscription__contacts {
-  margin: var(--az-space-2) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--az-space-2);
+  margin: var(--az-space-3) 0 0;
   padding: 0;
   list-style: none;
 }
 
-.guide-inscription__contacts a {
-  font-weight: 700;
+.guide-inscription__contact {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--az-space-2);
+  min-height: 44px;
+  padding: var(--az-space-2) var(--az-space-4);
+  border: 1px solid var(--az-filet-controle);
+  border-radius: var(--az-radius-md);
+  background: var(--az-surface);
+  color: var(--az-texte);
+  text-decoration: none;
   white-space: nowrap;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.guide-inscription__contact:hover {
+  border-color: var(--az-action);
+}
+
+.guide-inscription__contact:focus-visible {
+  outline: 3px solid var(--az-focus);
+  outline-offset: 2px;
+}
+
+.guide-inscription__contact-icone {
+  flex: none;
+  color: var(--az-action);
+}
+
+.guide-inscription__contact-nom {
+  font-weight: 700;
+}
+
+.guide-inscription__contact-numero {
+  font-variant-numeric: tabular-nums;
+  color: var(--az-texte-2);
 }
 
 /* Étapes à venir : même texte, moins d'appui — jamais la couleur seule,
