@@ -1,18 +1,22 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { NOMS_LANGUES, type Langue } from '@azzel/shared';
+
 import { estErreurDelai, fetchAvecDelai } from '@/lib/fetch-delai';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 
 import {
   MAX_CORPS_LENGTH,
   MAX_GPX_URL_LENGTH,
+  LOCALES_TRADUITES,
   MAX_TITRE_LENGTH,
   type ContenuField,
   type ContenuFieldErrors,
   type ContenuSlug,
+  type LocaleTraduite,
 } from '@/modules/contenus/domain';
-import type { ContenuBlocAdmin } from '@/modules/contenus/service';
+import type { ContenuBlocAdmin, TraductionAdmin } from '@/modules/contenus/service';
 
 const NETWORK_ERROR = {
   message: 'Connexion au serveur impossible.',
@@ -290,6 +294,269 @@ function BlocForm({ bloc, onTermine }: { bloc: ContenuBlocAdmin; onTermine: () =
   );
 }
 
+/**
+ * Édition de la traduction d'un bloc (story 13.7). Titre et corps sont tous
+ * deux obligatoires : une traduction est complète ou absente. Le verrou
+ * optimiste suit la version de la traduction (null tant qu'elle n'existe pas).
+ */
+function TraductionForm({
+  slug,
+  locale,
+  traduction,
+  onTermine,
+}: {
+  slug: ContenuSlug;
+  locale: LocaleTraduite;
+  traduction: TraductionAdmin | null;
+  onTermine: () => void;
+}) {
+  const prefix = `contenu-${slug}-${locale}`;
+  const [values, setValues] = useState({
+    titre: traduction?.titre ?? '',
+    corps: traduction?.corps ?? '',
+  });
+  const [version, setVersion] = useState<string | null>(traduction?.updatedAt ?? null);
+  useEffect(() => {
+    setVersion(traduction?.updatedAt ?? null);
+  }, [traduction?.updatedAt]);
+  const [fieldErrors, setFieldErrors] = useState<ContenuFieldErrors | null>(null);
+  const [serverError, setServerError] = useState<{ message: string; action: string } | null>(
+    null,
+  );
+  const [reconnect, setReconnect] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const rtl = locale === 'ar';
+  const url = `/api/admin/contenus/${slug}/traductions/${locale}`;
+
+  const errorFor = (key: 'titre' | 'corps'): string | null => {
+    const texte = fieldErrors?.[key];
+    return typeof texte === 'string' ? texte : null;
+  };
+
+  function update(key: 'titre' | 'corps', value: string): void {
+    setValues((previous) => ({ ...previous, [key]: value }));
+    setFieldErrors((previous) => (previous ? { ...previous, [key]: undefined } : previous));
+  }
+
+  async function echec(response: Response): Promise<void> {
+    if (response.status === 401 || response.status === 403) {
+      setReconnect(true);
+    }
+    if (response.status === 409) {
+      onTermine();
+    }
+    const erreur = await lireErreur(response);
+    if (erreur !== null) {
+      setServerError({ message: erreur.message, action: erreur.action });
+      if (erreur.fields !== undefined) {
+        setFieldErrors(erreur.fields);
+      }
+    } else {
+      setServerError(NETWORK_ERROR);
+    }
+  }
+
+  async function envoyer(requete: () => Promise<Response>, apres: (r: Response) => Promise<void>) {
+    if (pending) {
+      return;
+    }
+    setServerError(null);
+    setReconnect(false);
+    setMessage(null);
+    setPending(true);
+    try {
+      const response = await requete();
+      if (!response.ok) {
+        await echec(response);
+        return;
+      }
+      await apres(response);
+      onTermine();
+    } catch (error) {
+      setServerError(estErreurDelai(error) ? TIMEOUT_ERROR : NETWORK_ERROR);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    await envoyer(
+      () =>
+        fetchAvecDelai(url, {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            titre: values.titre,
+            corps: values.corps,
+            // Absent tant que la traduction n'existe pas (création).
+            ...(version !== null ? { updatedAt: version } : {}),
+          }),
+        }),
+      async (response) => {
+        const payload = (await response.json()) as { traduction?: { updatedAt?: unknown } };
+        if (typeof payload.traduction?.updatedAt === 'string') {
+          setVersion(payload.traduction.updatedAt);
+        }
+        setMessage('Enregistré — visible sur le site public au rechargement.');
+      },
+    );
+  }
+
+  async function onSupprimer(): Promise<void> {
+    if (version === null) {
+      return;
+    }
+    if (!window.confirm('Supprimer cette traduction ? La page affichera le français à la place.')) {
+      return;
+    }
+    await envoyer(
+      () =>
+        fetchAvecDelai(`${url}?updatedAt=${encodeURIComponent(version)}`, { method: 'DELETE' }),
+      async () => {
+        setVersion(null);
+        setValues({ titre: '', corps: '' });
+        setFieldErrors(null);
+        setMessage('Traduction supprimée — la page affiche le français.');
+      },
+    );
+  }
+
+  const langueAttributs = { lang: locale, dir: rtl ? ('rtl' as const) : ('ltr' as const) };
+
+  return (
+    <form onSubmit={onSubmit} noValidate>
+      <p className="hint">
+        {traduction === null && version === null
+          ? 'Pas de traduction : la page affiche le français. Renseigne le titre ET le contenu pour la créer.'
+          : 'Traduction en place : elle remplace le français sur la page dans cette langue.'}
+      </p>
+      <div className="field">
+        <label htmlFor={`${prefix}-titre`}>Titre ({NOMS_LANGUES[locale]})</label>
+        <input
+          id={`${prefix}-titre`}
+          name="titre"
+          type="text"
+          value={values.titre}
+          maxLength={MAX_TITRE_LENGTH}
+          onChange={(event) => update('titre', event.target.value)}
+          aria-invalid={errorFor('titre') !== null || undefined}
+          aria-describedby={errorFor('titre') !== null ? `${prefix}-titre-erreur` : undefined}
+          {...langueAttributs}
+        />
+        {errorFor('titre') !== null && (
+          <p id={`${prefix}-titre-erreur`} className="field-error">
+            {errorFor('titre')}
+          </p>
+        )}
+      </div>
+      <div className="field">
+        <label htmlFor={`${prefix}-corps`}>Contenu ({NOMS_LANGUES[locale]})</label>
+        <textarea
+          id={`${prefix}-corps`}
+          name="corps"
+          value={values.corps}
+          maxLength={MAX_CORPS_LENGTH}
+          rows={10}
+          onChange={(event) => update('corps', event.target.value)}
+          aria-invalid={errorFor('corps') !== null || undefined}
+          aria-describedby={errorFor('corps') !== null ? `${prefix}-corps-erreur` : undefined}
+          {...langueAttributs}
+        />
+        {errorFor('corps') !== null && (
+          <p id={`${prefix}-corps-erreur`} className="field-error">
+            {errorFor('corps')}
+          </p>
+        )}
+      </div>
+      <div className="sponsors-actions">
+        <button type="submit" className="btn-action" disabled={pending}>
+          {pending ? 'Enregistrement…' : 'Enregistrer la traduction'}
+        </button>
+        {version !== null && (
+          <button type="button" className="btn-lien" disabled={pending} onClick={onSupprimer}>
+            Supprimer la traduction
+          </button>
+        )}
+      </div>
+      {message !== null && (
+        <p className="hint" role="status">
+          {message}
+        </p>
+      )}
+      {serverError !== null && <ErreurServeur erreur={serverError} reconnect={reconnect} />}
+    </form>
+  );
+}
+
+/** Onglets Français / العربية / English d'un bloc, avec l'état de chaque traduction. */
+function BlocLangues({ bloc, onTermine }: { bloc: ContenuBlocAdmin; onTermine: () => void }) {
+  const [actif, setActif] = useState<Langue>('fr');
+  const onglets: Langue[] = ['fr', ...LOCALES_TRADUITES];
+  return (
+    <div className="contenu-langues">
+      <div role="tablist" aria-label="Langue du contenu" className="contenu-onglets">
+        {onglets.map((langue) => {
+          const etat =
+            langue === 'fr'
+              ? null
+              : bloc.traductions[langue as LocaleTraduite] !== null
+                ? 'traduction présente'
+                : 'traduction absente';
+          return (
+            <button
+              key={langue}
+              type="button"
+              role="tab"
+              id={`contenu-${bloc.slug}-onglet-${langue}`}
+              aria-selected={actif === langue}
+              aria-controls={`contenu-${bloc.slug}-panneau-${langue}`}
+              className="contenu-onglet"
+              onClick={() => setActif(langue)}
+              lang={langue}
+            >
+              {NOMS_LANGUES[langue]}
+              {etat !== null && (
+                <span
+                  className="contenu-langue-etat"
+                  data-etat={etat === 'traduction présente' ? 'presente' : 'absente'}
+                  lang="fr"
+                  dir="ltr"
+                >
+                  {' '}
+                  — {etat}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      {onglets.map((langue) => (
+        <div
+          key={langue}
+          role="tabpanel"
+          id={`contenu-${bloc.slug}-panneau-${langue}`}
+          aria-labelledby={`contenu-${bloc.slug}-onglet-${langue}`}
+          hidden={actif !== langue}
+        >
+          {langue === 'fr' ? (
+            <BlocForm bloc={bloc} onTermine={onTermine} />
+          ) : (
+            <TraductionForm
+              slug={bloc.slug}
+              locale={langue as LocaleTraduite}
+              traduction={bloc.traductions[langue as LocaleTraduite]}
+              onTermine={onTermine}
+            />
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function ContenusManager({ blocs }: { blocs: ContenuBlocAdmin[] }) {
   const router = useRouter();
 
@@ -315,7 +582,7 @@ export function ContenusManager({ blocs }: { blocs: ContenuBlocAdmin[] }) {
               ) : null}
             </span>
           </summary>
-          <BlocForm bloc={bloc} onTermine={() => router.refresh()} />
+          <BlocLangues bloc={bloc} onTermine={() => router.refresh()} />
         </details>
       ))}
     </div>

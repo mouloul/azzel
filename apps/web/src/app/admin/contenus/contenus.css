@@ -10,3 +10,9 @@
 .contenu-entete h2{margin:0;font-family:var(--az-font-display-sm);font-size:var(--az-font-size-display-sm);font-weight:var(--az-font-weight-display-sm);text-transform:uppercase;color:var(--heading)}
 .contenu-meta{font-family:var(--az-font-meta);font-size:var(--az-font-size-meta);color:var(--az-texte-2)}
 .contenu-bloc .hint{margin:0}
+.contenu-onglets{display:flex;flex-wrap:wrap;gap:var(--az-space-2);margin-bottom:var(--az-space-3);border-bottom:1px solid var(--az-filet)}
+.contenu-onglet{background:none;border:0;border-bottom:3px solid transparent;padding:var(--az-space-2) var(--az-space-3);font:inherit;color:var(--az-texte-2);cursor:pointer}
+.contenu-onglet[aria-selected="true"]{border-bottom-color:var(--heading);color:var(--heading);font-weight:600}
+.contenu-langue-etat{font-family:var(--az-font-meta);font-size:var(--az-font-size-meta)}
+.contenu-langue-etat[data-etat="absente"]{color:var(--az-texte-2)}
+.contenu-bloc textarea[dir="rtl"],.contenu-bloc input[dir="rtl"]{text-align:right}

@@ -11,6 +11,7 @@ import {
   estBaliséÀConfirmer,
   isContenuSlug,
   isHttpsUrl,
+  isLocaleTraduite,
   normalizeContenuInput,
   ordonnerParSlugs,
   splitParagraphes,
@@ -22,18 +23,26 @@ import {
   ContenuNotFoundError,
   EpreuveAbsenteError,
   InvalidContenuFieldsError,
+  LocaleInvalideError,
   toContenusApiError,
 } from './errors';
 import {
+  deleteContenuTraduction,
   getContenu,
   getContenusAdminState,
   getParcoursPage,
   getRegionPage,
   updateContenu,
+  updateContenuTraduction,
 } from './service';
 import { DbUnavailableError } from '@/modules/iam/errors';
 import type { SessionRecord } from '@/modules/iam/store';
-import type { ContenuRecord, ContenusStore, EpreuveParcoursRecord } from './store';
+import type {
+  ContenuRecord,
+  ContenuTraductionRecord,
+  ContenusStore,
+  EpreuveParcoursRecord,
+} from './store';
 
 const SESSION: SessionRecord = {
   accountId: 'account-org',
@@ -74,6 +83,10 @@ function fakeStore(overrides: Partial<ContenusStore> = {}): ContenusStore {
     listContenusBySlugs: vi.fn(),
     findContenuBySlug: vi.fn(),
     saveContenu: vi.fn(),
+    listTraductionsBySlugs: vi.fn().mockResolvedValue([]),
+    findTraduction: vi.fn().mockResolvedValue(null),
+    saveTraduction: vi.fn(),
+    deleteTraduction: vi.fn(),
     listEpreuvesParcours: vi.fn(),
     readDefaultOrgPageParcours: vi.fn(),
     readDefaultOrgPageRegion: vi.fn(),
@@ -501,5 +514,240 @@ describe('contenus — enveloppes d’erreur admin', () => {
     const interne = toContenusApiError(new Error('boom'));
     expect(interne.status).toBe(500);
     expect(interne.envelope.error.message).not.toContain('boom');
+  });
+});
+
+function traduction(overrides: Partial<ContenuTraductionRecord> = {}): ContenuTraductionRecord {
+  return {
+    id: 'trad-1',
+    organisationId: 'org-1',
+    slug: 'region',
+    locale: 'ar',
+    titre: 'المنطقة',
+    corps: 'نص عربي.',
+    updatedAt: UPDATED_AT,
+    ...overrides,
+  };
+}
+
+describe('contenus — traductions (story 13.7)', () => {
+  it('isLocaleTraduite : ar et en seulement (le français n’a pas de traduction)', () => {
+    expect(isLocaleTraduite('ar')).toBe(true);
+    expect(isLocaleTraduite('en')).toBe(true);
+    expect(isLocaleTraduite('fr')).toBe(false);
+    expect(isLocaleTraduite('xx')).toBe(false);
+  });
+
+  it('getRegionPage ar : bloc traduit servi dans la langue, bloc sans traduction en français de repli', async () => {
+    const store = fakeStore({
+      readDefaultOrgPageRegion: vi.fn().mockResolvedValue({
+        contenus: [
+          contenu({ slug: 'region', titre: 'La région', corps: 'Texte fr.' }),
+          contenu({ slug: 'hebergement', titre: 'Hébergement', corps: 'Ou dormir.' }),
+        ],
+        traductions: [traduction()],
+      }),
+    });
+    const page = await getRegionPage({ store }, 'ar');
+    expect(store.readDefaultOrgPageRegion).toHaveBeenCalledWith('ar');
+    expect(page.blocs).toEqual([
+      { slug: 'region', titre: 'المنطقة', corps: 'نص عربي.', traduit: true },
+      { slug: 'hebergement', titre: 'Hébergement', corps: 'Ou dormir.', traduit: false },
+    ]);
+  });
+
+  it('getRegionPage fr (défaut) : français, jamais traduit', async () => {
+    const store = fakeStore({
+      readDefaultOrgPageRegion: vi.fn().mockResolvedValue({
+        contenus: [contenu({ slug: 'region', titre: 'La région', corps: 'Texte fr.' })],
+        // Même si le store renvoyait une traduction, le français ne la sert pas.
+        traductions: [traduction()],
+      }),
+    });
+    const page = await getRegionPage({ store });
+    expect(page.blocs).toEqual([
+      { slug: 'region', titre: 'La région', corps: 'Texte fr.', traduit: false },
+    ]);
+  });
+
+  it('getParcoursPage en : traduction anglaise appliquée, l’épreuve reste associée', async () => {
+    const store = fakeStore({
+      readDefaultOrgPageParcours: vi.fn().mockResolvedValue({
+        contenus: [contenu({ slug: 'parcours-longue', titre: 'Le 28 km' })],
+        epreuves: [epreuve()],
+        traductions: [
+          traduction({ slug: 'parcours-longue', locale: 'en', titre: 'The 28 km', corps: 'Body.' }),
+          // Traduction d'une autre langue : ignorée.
+          traduction({ slug: 'parcours-longue', locale: 'ar', titre: 'x', corps: 'y' }),
+        ],
+      }),
+    });
+    const page = await getParcoursPage({ store }, 'en');
+    expect(page.blocs[0]).toMatchObject({ titre: 'The 28 km', corps: 'Body.', traduit: true });
+    expect(page.blocs[0]?.epreuve?.slug).toBe('longue');
+  });
+
+  it('getContenusAdminState : traductions présentes par langue, null sinon', async () => {
+    const store = fakeStore({
+      listContenusBySlugs: vi.fn().mockResolvedValue([contenu({ slug: 'region' })]),
+      listEpreuvesParcours: vi.fn().mockResolvedValue([]),
+      listTraductionsBySlugs: vi.fn().mockResolvedValue([traduction()]),
+    });
+    const state = await getContenusAdminState(SESSION, { store });
+    expect(state.blocs[0]?.traductions).toEqual({
+      ar: { titre: 'المنطقة', corps: 'نص عربي.', updatedAt: UPDATED_AT_ISO },
+      en: null,
+    });
+  });
+
+  it('updateContenuTraduction : création (traduction absente, aucune version requise)', async () => {
+    const store = fakeStore({
+      findContenuBySlug: vi.fn().mockResolvedValue(contenu({ slug: 'region' })),
+      findTraduction: vi.fn().mockResolvedValue(null),
+      saveTraduction: vi.fn().mockResolvedValue(traduction()),
+    });
+    const resultat = await updateContenuTraduction(
+      SESSION,
+      'region',
+      'ar',
+      { titre: '  المنطقة  ', corps: 'نص عربي.' },
+      { store },
+    );
+    expect(store.saveTraduction).toHaveBeenCalledWith({
+      organisationId: 'org-1',
+      slug: 'region',
+      locale: 'ar',
+      titre: 'المنطقة',
+      corps: 'نص عربي.',
+      ancienUpdatedAt: null,
+    });
+    expect(resultat).toMatchObject({ slug: 'region', locale: 'ar', updatedAt: UPDATED_AT_ISO });
+  });
+
+  it('updateContenuTraduction : traduction existante, version à jour → écrite avec le verrou', async () => {
+    const store = fakeStore({
+      findContenuBySlug: vi.fn().mockResolvedValue(contenu({ slug: 'region' })),
+      findTraduction: vi.fn().mockResolvedValue(traduction()),
+      saveTraduction: vi.fn().mockResolvedValue(traduction({ titre: 'Nouveau' })),
+    });
+    await updateContenuTraduction(
+      SESSION,
+      'region',
+      'ar',
+      { titre: 'Nouveau', corps: 'C', updatedAt: UPDATED_AT_ISO },
+      { store },
+    );
+    expect(store.saveTraduction).toHaveBeenCalledWith(
+      expect.objectContaining({ ancienUpdatedAt: UPDATED_AT }),
+    );
+  });
+
+  it('updateContenuTraduction : version absente ou périmée → 409, rien d’écrit', async () => {
+    const store = fakeStore({
+      findContenuBySlug: vi.fn().mockResolvedValue(contenu({ slug: 'region' })),
+      findTraduction: vi.fn().mockResolvedValue(traduction()),
+    });
+    for (const updatedAt of [undefined, '2026-01-01T00:00:00.000Z', 42]) {
+      await expect(
+        updateContenuTraduction(SESSION, 'region', 'ar', { titre: 'T', corps: 'C', updatedAt }, { store }),
+      ).rejects.toBeInstanceOf(ContenuConflitError);
+    }
+    expect(store.saveTraduction).not.toHaveBeenCalled();
+  });
+
+  it('updateContenuTraduction : course concurrente (store → null) → 409', async () => {
+    const store = fakeStore({
+      findContenuBySlug: vi.fn().mockResolvedValue(contenu({ slug: 'region' })),
+      findTraduction: vi.fn().mockResolvedValue(null),
+      saveTraduction: vi.fn().mockResolvedValue(null),
+    });
+    await expect(
+      updateContenuTraduction(SESSION, 'region', 'en', { titre: 'T', corps: 'C' }, { store }),
+    ).rejects.toBeInstanceOf(ContenuConflitError);
+  });
+
+  it('updateContenuTraduction : titre ET corps obligatoires, mêmes bornes que le français', async () => {
+    const store = fakeStore({
+      findContenuBySlug: vi.fn().mockResolvedValue(contenu({ slug: 'region' })),
+      findTraduction: vi.fn().mockResolvedValue(null),
+    });
+    const erreur = await updateContenuTraduction(SESSION, 'region', 'ar', { titre: 'T' }, { store }).catch(
+      (e: unknown) => e,
+    );
+    expect(erreur).toBeInstanceOf(InvalidContenuFieldsError);
+    expect((erreur as InvalidContenuFieldsError).fields.corps).toContain('obligatoire');
+    await expect(
+      updateContenuTraduction(
+        SESSION,
+        'region',
+        'ar',
+        { titre: 'x'.repeat(MAX_TITRE_LENGTH + 1), corps: 'C' },
+        { store },
+      ),
+    ).rejects.toBeInstanceOf(InvalidContenuFieldsError);
+    await expect(
+      updateContenuTraduction(SESSION, 'region', 'ar', { titre: 42, corps: 'C' }, { store }),
+    ).rejects.toBeInstanceOf(InvalidContenuFieldsError);
+    expect(store.saveTraduction).not.toHaveBeenCalled();
+  });
+
+  it('updateContenuTraduction : langue fr ou inconnue → LocaleInvalideError, slug inconnu ou bloc fr absent → introuvable', async () => {
+    const store = fakeStore({
+      findContenuBySlug: vi.fn().mockResolvedValue(null),
+      findTraduction: vi.fn().mockResolvedValue(null),
+    });
+    for (const locale of ['fr', 'xx', '']) {
+      await expect(
+        updateContenuTraduction(SESSION, 'region', locale, { titre: 'T', corps: 'C' }, { store }),
+      ).rejects.toBeInstanceOf(LocaleInvalideError);
+    }
+    await expect(
+      updateContenuTraduction(SESSION, 'inconnu', 'ar', { titre: 'T', corps: 'C' }, { store }),
+    ).rejects.toBeInstanceOf(ContenuNotFoundError);
+    await expect(
+      updateContenuTraduction(SESSION, 'region', 'ar', { titre: 'T', corps: 'C' }, { store }),
+    ).rejects.toBeInstanceOf(ContenuNotFoundError);
+    expect(store.saveTraduction).not.toHaveBeenCalled();
+  });
+
+  it('deleteContenuTraduction : version à jour → supprimée ; périmée → 409 ; absente → 404 ; fr → locale invalide', async () => {
+    const store = fakeStore({
+      findTraduction: vi.fn().mockResolvedValue(traduction()),
+      deleteTraduction: vi.fn().mockResolvedValue(true),
+    });
+    await deleteContenuTraduction(SESSION, 'region', 'ar', { updatedAt: UPDATED_AT_ISO }, { store });
+    expect(store.deleteTraduction).toHaveBeenCalledWith({
+      organisationId: 'org-1',
+      slug: 'region',
+      locale: 'ar',
+      ancienUpdatedAt: UPDATED_AT,
+    });
+
+    await expect(
+      deleteContenuTraduction(SESSION, 'region', 'ar', { updatedAt: '2020-01-01T00:00:00.000Z' }, { store }),
+    ).rejects.toBeInstanceOf(ContenuConflitError);
+    await expect(deleteContenuTraduction(SESSION, 'region', 'ar', {}, { store })).rejects.toBeInstanceOf(
+      ContenuConflitError,
+    );
+
+    vi.mocked(store.deleteTraduction).mockResolvedValueOnce(false);
+    await expect(
+      deleteContenuTraduction(SESSION, 'region', 'ar', { updatedAt: UPDATED_AT_ISO }, { store }),
+    ).rejects.toBeInstanceOf(ContenuConflitError);
+
+    vi.mocked(store.findTraduction).mockResolvedValueOnce(null);
+    await expect(
+      deleteContenuTraduction(SESSION, 'region', 'ar', { updatedAt: UPDATED_AT_ISO }, { store }),
+    ).rejects.toBeInstanceOf(ContenuNotFoundError);
+
+    await expect(
+      deleteContenuTraduction(SESSION, 'region', 'fr', { updatedAt: UPDATED_AT_ISO }, { store }),
+    ).rejects.toBeInstanceOf(LocaleInvalideError);
+  });
+
+  it('enveloppe : LocaleInvalideError → 400 admin.contenus.locale_invalide', () => {
+    const apiError = toContenusApiError(new LocaleInvalideError());
+    expect(apiError.status).toBe(400);
+    expect(apiError.envelope.error.code).toBe('admin.contenus.locale_invalide');
   });
 });

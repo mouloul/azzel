@@ -64,6 +64,9 @@ export const TABLES_PURGEES = [
   'login_code_ip_request',
   'email_outbox',
   'temoignage',
+  // Traductions des contenus (13.7) : saisies dans l'admin, aucune migration
+  // ne les crée — la purge les efface, le français (contenu_vitrine) reste.
+  'contenu_vitrine_traduction',
   'vitrine_media_config',
   'sponsor',
   'vitrine_sponsors_config',
