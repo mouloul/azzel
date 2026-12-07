@@ -6,6 +6,8 @@ import {
   estLangue,
   LANGUES,
   languesActives,
+  NOMS_COURTS_LANGUES,
+  NOMS_LANGUES,
   separerLangue,
 } from './langues';
 
@@ -128,5 +130,20 @@ describe('separerLangue', () => {
         expect(separerLangue(cheminLocalise(langue, chemin))).toEqual({ langue, chemin });
       }
     }
+  });
+});
+
+describe('NOMS_COURTS_LANGUES', () => {
+  it('un code court non vide par langue, distinct du nom complet et des autres codes', () => {
+    for (const langue of LANGUES) {
+      expect(NOMS_COURTS_LANGUES[langue]).not.toBe('');
+      expect(NOMS_COURTS_LANGUES[langue]).not.toBe(NOMS_LANGUES[langue]);
+      expect(NOMS_COURTS_LANGUES[langue].length).toBeLessThan(NOMS_LANGUES[langue].length);
+    }
+    expect(new Set(LANGUES.map((l) => NOMS_COURTS_LANGUES[l])).size).toBe(LANGUES.length);
+  });
+
+  it('valeurs attendues : FR, ع, EN', () => {
+    expect(NOMS_COURTS_LANGUES).toEqual({ fr: 'FR', ar: 'ع', en: 'EN' });
   });
 });

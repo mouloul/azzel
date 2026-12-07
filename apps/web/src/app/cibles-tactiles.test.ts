@@ -45,4 +45,20 @@ describe('cibles tactiles ≥ 44 px (UX-DR-23, I6 revue épopée 10)', () => {
     expect(regleCss).toMatch(/display:\s*inline-flex/);
     expect(regleCss).toMatch(/align-items:\s*center/);
   });
+
+  it('en-tête mobile discret (< 640 px) : thème et langue gardent 44 × 44 px, sans propriété physique', () => {
+    const css = readFileSync(fileURLToPath(new URL('./globals.css', import.meta.url)), 'utf8');
+    const debut = css.indexOf('@media (max-width: 639px) {\n  .header-actions');
+    expect(debut, 'bloc mobile de l’en-tête introuvable').toBeGreaterThan(-1);
+    const bloc = css.slice(debut, css.indexOf('\n}\n', debut));
+    expect(bloc).toMatch(/\.selecteur-langue__lien \{[^}]*min-block-size: 44px;[^}]*min-inline-size: 44px/);
+    expect(bloc).toMatch(/\.selecteur-langue__nom \{\s*display: none/);
+    expect(bloc).toMatch(/\.selecteur-langue__code \{\s*display: inline/);
+    expect(bloc).toMatch(/\.theme-switch \{\s*border: 0/);
+    expect(bloc).toMatch(/\.theme-switch__option:has\(input:checked\)[^{]*\{\s*display: none/);
+    // La cible 44 × 44 px de .theme-switch__option (règle de base) n'est pas surchargée.
+    expect(bloc).not.toMatch(/\.theme-switch__option \{[^}]*(width|height)/);
+    // Pas de graisse 700 ni de nouvelle police dans le bloc.
+    expect(bloc).not.toMatch(/font-weight:\s*700|font-family/);
+  });
 });

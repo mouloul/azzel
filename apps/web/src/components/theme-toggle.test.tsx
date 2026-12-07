@@ -21,4 +21,15 @@ describe('ThemeToggle — libellés en props (13.3.1)', () => {
     expect(html).toContain(`>${libelles.sombre}</span>`);
     expect(html).not.toContain('Thème');
   });
+
+  it('deux boutons radio nommés par leur libellé, un seul groupe (clavier, lecteurs d’écran)', () => {
+    const libelles = dictionnaire('fr').chrome.theme;
+    const html = renderToStaticMarkup(<ThemeToggle libelles={libelles} />);
+    expect(html).toContain('role="radiogroup"');
+    expect((html.match(/<input type="radio" name="theme"/g) ?? []).length).toBe(2);
+    expect(html).toContain('value="light"');
+    expect(html).toContain('value="dark"');
+    // Libellé = contenu du <label> ; les icônes sont décoratives.
+    expect((html.match(/<svg[^>]*aria-hidden="true"/g) ?? []).length).toBe(2);
+  });
 });

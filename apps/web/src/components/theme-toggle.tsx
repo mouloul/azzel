@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { Dictionnaire } from '@azzel/shared';
 
@@ -58,6 +58,8 @@ function IconeSombre() {
  */
 export function ThemeToggle({ libelles }: { libelles: LibellesTheme }) {
   const [theme, setTheme] = useState<Theme | null>(null);
+  const entrees = useRef<Partial<Record<Theme, HTMLInputElement | null>>>({});
+  const focusARendre = useRef(false);
 
   useEffect(() => {
     setTheme(resolveInitialTheme(readStoredTheme(), systemePrefereSombre()));
@@ -99,7 +101,23 @@ export function ThemeToggle({ libelles }: { libelles: LibellesTheme }) {
     applyTheme(valeur);
     writeStoredTheme(valeur);
     setTheme(valeur);
+    focusARendre.current = true;
   }, []);
+
+  // Sous 640 px, le CSS masque l'option cochée : le radio qui vient d'être
+  // activé disparaît avec le focus. On le rend alors à l'autre option, la seule
+  // visible, pour que le clavier et les lecteurs d'écran ne perdent pas leur
+  // place. Au-delà, l'option activée reste visible et garde le focus.
+  useEffect(() => {
+    if (!focusARendre.current || theme === null) {
+      return;
+    }
+    focusARendre.current = false;
+    const courante = entrees.current[theme];
+    if (courante && courante.getClientRects().length === 0) {
+      entrees.current[theme === 'light' ? 'dark' : 'light']?.focus();
+    }
+  }, [theme]);
 
   const choix: readonly { valeur: Theme; libelle: string }[] = [
     { valeur: 'light', libelle: libelles.clair },
@@ -111,6 +129,9 @@ export function ThemeToggle({ libelles }: { libelles: LibellesTheme }) {
       {choix.map(({ valeur, libelle }) => (
         <label className="theme-switch__option" key={valeur}>
           <input
+            ref={(el) => {
+              entrees.current[valeur] = el;
+            }}
             type="radio"
             name="theme"
             value={valeur}
