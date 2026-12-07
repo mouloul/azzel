@@ -23,6 +23,7 @@ const BLOCS: ContenuBlocAdmin[] = [
     traductions: {
       ar: { titre: 'المنطقة', corps: 'نص عربي.', updatedAt: '2027-01-04T08:00:00.000Z' },
       en: null,
+      ta: null,
     },
     epreuve: null,
   },
@@ -32,7 +33,7 @@ const BLOCS: ContenuBlocAdmin[] = [
     corps: 'Ou dormir.',
     updatedAt: '2027-01-03T08:00:00.000Z',
     aConfirmer: false,
-    traductions: { ar: null, en: null },
+    traductions: { ar: null, en: null, ta: null },
     epreuve: null,
   },
 ];
@@ -58,19 +59,22 @@ describe('ContenusManager — chips du socle (story 10.3, épinglage M12)', () =
 });
 
 describe('ContenusManager — onglets de langue (story 13.7)', () => {
-  it('un onglet par langue et par bloc : Français, العربية, English', async () => {
+  it('un onglet par langue et par bloc : Français, العربية, English, Tamaziɣt', async () => {
     const html = await rendu();
-    expect(html.match(/role="tab"/g)).toHaveLength(BLOCS.length * 3);
+    expect(html.match(/role="tab"/g)).toHaveLength(BLOCS.length * 4);
     expect(html).toContain('Français');
     expect(html).toContain('العربية');
     expect(html).toContain('English');
+    expect(html).toContain('Tamaziɣt');
+    // L'onglet amazigh porte la balise `kab`, jamais le segment d'URL `ta`.
+    expect(html).toContain('lang="kab"');
   });
 
   it('indicateur : traduction présente pour l’arabe de la région, absente ailleurs', async () => {
     const html = await rendu();
     expect(html.match(/traduction présente/g)).toHaveLength(1);
-    // region.en, hebergement.ar, hebergement.en
-    expect(html.match(/traduction absente/g)).toHaveLength(3);
+    // region.en, region.ta, hebergement.ar, hebergement.en, hebergement.ta
+    expect(html.match(/traduction absente/g)).toHaveLength(5);
   });
 
   it('champ arabe : dir="rtl" lang="ar", rempli avec la traduction existante', async () => {

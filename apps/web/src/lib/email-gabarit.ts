@@ -1,4 +1,5 @@
 import {
+  baliseLang,
   dictionnaire,
   directionDe,
   siteColorTokens,
@@ -25,11 +26,11 @@ import { readAppUrl } from './app-url';
  *   est échappée : un prénom ne doit pas pouvoir injecter de balises.
  */
 
-/** Langue de rendu d'un e-mail : `fr`, `ar` ou `en` (story 13.8). */
-export type LangueEmail = Extract<Langue, 'fr' | 'ar' | 'en'>;
+/** Langue de rendu d'un e-mail : `fr`, `ar`, `en` (story 13.8) ou `ta` (story 13.10). */
+export type LangueEmail = Extract<Langue, 'fr' | 'ar' | 'en' | 'ta'>;
 
 export function langueEmail(langue: Langue | undefined): LangueEmail {
-  return langue === 'ar' || langue === 'en' ? langue : 'fr';
+  return langue === 'ar' || langue === 'en' || langue === 'ta' ? langue : 'fr';
 }
 
 /** Textes communs en français : les constantes historiques en dérivent. */
@@ -50,9 +51,13 @@ export const LOGO_EMAIL_PATH_AR = '/charte/logos/aitaissi-logo-email-ar.png';
 /** Même PNG avec la marque en anglais, rendu depuis `aitaissi-logo-negatif-en.svg`. */
 export const LOGO_EMAIL_PATH_EN = '/charte/logos/aitaissi-logo-email-en.png';
 
+/** Même PNG avec la marque en amazigh, rendu depuis `aitaissi-logo-negatif-ta.svg`. */
+export const LOGO_EMAIL_PATH_TA = '/charte/logos/aitaissi-logo-email-ta.png';
+
 function logoDe(langue: LangueEmail): string {
   if (langue === 'ar') return LOGO_EMAIL_PATH_AR;
   if (langue === 'en') return LOGO_EMAIL_PATH_EN;
+  if (langue === 'ta') return LOGO_EMAIL_PATH_TA;
   return LOGO_EMAIL_PATH;
 }
 
@@ -136,7 +141,7 @@ const POLICE_CODE = "ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', mo
 // Texte
 // ---------------------------------------------------------------------------
 
-/** Deux-points : espace avant en français, collé en arabe et en anglais. */
+/** Deux-points : espace avant en français, collé en arabe, en anglais et en amazigh. */
 function deuxPoints(langue: LangueEmail): string {
   return langue === 'fr' ? ' :' : ':';
 }
@@ -195,7 +200,7 @@ function texteHtml(valeur: string, langue: LangueEmail): string {
       .replace(new RegExp(`${LRI}([^${PDI}]*)${PDI}`, 'g'), '<span dir="ltr">$1</span>')
       .replace(new RegExp(`${FSI}([^${PDI}]*)${PDI}`, 'g'), '<bdi>$1</bdi>');
   }
-  if (langue === 'en') {
+  if (langue === 'en' || langue === 'ta') {
     return echappe;
   }
   return echappe.replace(/ ([:;!?%»])/g, '&nbsp;$1').replace(/« /g, '«&nbsp;');
@@ -337,7 +342,7 @@ export function rendreEmailHtml(contenu: ContenuEmail, langueDemandee?: Langue):
   );
   const corps = contenu.blocs.map((bloc) => blocEnHtml(bloc, sens)).join('\n');
   return `<!doctype html>
-<html lang="${langue}"${sens.dir}>
+<html lang="${baliseLang(langue)}"${sens.dir}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

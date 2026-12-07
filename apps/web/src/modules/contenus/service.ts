@@ -113,7 +113,7 @@ function toEpreuveView(record: EpreuveParcoursRecord): EpreuveView {
 }
 
 function toTraductionsAdmin(records: readonly ContenuTraductionRecord[]): TraductionsAdmin {
-  const traductions: TraductionsAdmin = { ar: null, en: null };
+  const traductions: TraductionsAdmin = { ar: null, en: null, ta: null };
   for (const record of records) {
     traductions[record.locale] = {
       titre: record.titre,

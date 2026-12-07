@@ -21,7 +21,7 @@ import {
 
 /**
  * Story 13.5.2 — prévisualisation des e-mails coureurs : envoie chacun des six
- * types de notification et le code de connexion, en français, en arabe et en anglais, à un
+ * types de notification et le code de connexion, en français, en arabe, en anglais et en amazigh (`ta`), à un
  * Mailpit local (`bash scripts/dev-mail.sh up`, SMTP 2525, interface 8026).
  * Aucune base ni file d'envoi : le rendu part de payloads factices.
  *
@@ -33,9 +33,9 @@ export const PREVIEW_SMTP_URL_DEFAUT = 'smtp://azzel:azzel@localhost:2525';
 
 const HOTES_LOCAUX = new Set(['localhost', '127.0.0.1', '[::1]']);
 
-type PreviewLangue = 'fr' | 'ar' | 'en';
+type PreviewLangue = 'fr' | 'ar' | 'en' | 'ta';
 
-export const PREVIEW_LANGUES: readonly PreviewLangue[] = ['fr', 'ar', 'en'];
+export const PREVIEW_LANGUES: readonly PreviewLangue[] = ['fr', 'ar', 'en', 'ta'];
 
 export const PREVIEW_TYPES: readonly Exclude<NotificationType, 'invitation_volontaire'>[] = [
   'inscription_recue',
@@ -46,12 +46,13 @@ export const PREVIEW_TYPES: readonly Exclude<NotificationType, 'invitation_volon
   'inscription_expiree',
 ];
 
-const PRENOMS: Record<PreviewLangue, string> = { fr: 'Yani', ar: 'ياني', en: 'Yani' };
+const PRENOMS: Record<PreviewLangue, string> = { fr: 'Yani', ar: 'ياني', en: 'Yani', ta: 'Yani' };
 
 const MOTIFS_REFUS: Record<PreviewLangue, string> = {
   fr: 'Reçu de paiement illisible, merci d’envoyer une photo plus nette.',
   ar: 'الإيصال غير مقروء، يرجى إرسال صورة أوضح.',
   en: 'The payment receipt is unreadable, please send a clearer photo.',
+  ta: 'Asekned n lexlaṣ ur yettwaɣri ara, ttxil-k azen-d tawlaft yettbanen mliḥ.',
 };
 
 /** Payloads réalistes, par langue : le nom d'épreuve français vient de la base, la traduction du slug. */
@@ -87,7 +88,7 @@ export interface MessageApercu {
   html: string;
 }
 
-/** Construit les 21 messages (7 e-mails × 3 langues), sans rien envoyer. */
+/** Construit les 28 messages (7 e-mails × 4 langues), sans rien envoyer. */
 export function construireApercus(): MessageApercu[] {
   const messages: MessageApercu[] = [];
   for (const langue of PREVIEW_LANGUES) {

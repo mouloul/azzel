@@ -61,7 +61,7 @@ export const BALISE_A_CONFIRMER = 'à confirmer par le comité';
  * Langues qui portent une traduction saisie en base (story 13.7). Le français
  * reste dans `contenu_vitrine` : il n'a pas de traduction.
  */
-export const LOCALES_TRADUITES = ['ar', 'en'] as const;
+export const LOCALES_TRADUITES = ['ar', 'en', 'ta'] as const;
 
 export type LocaleTraduite = (typeof LOCALES_TRADUITES)[number];
 
