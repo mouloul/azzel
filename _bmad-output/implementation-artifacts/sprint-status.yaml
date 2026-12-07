@@ -153,4 +153,6 @@ development_status:
   13-7-contenus-éditables-par-langue: review
   13-8-anglais: review
   13-9-relecture-non-régression-et-recette: in-progress
+  # 13.10 ajoutée (PO, 2026-12-07) : amazigh sous /ta et sélecteur en liste déroulante
+  13-10-amazigh: in-progress
   epic-13-retrospective: optional
