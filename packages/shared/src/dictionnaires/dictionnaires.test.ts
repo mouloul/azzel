@@ -45,7 +45,7 @@ describe('dictionnaires', () => {
 
   it('le français reste la source : textes historiques de la vitrine inchangés (13.3.2)', () => {
     const { accueil, region, retourEnImages, vitrine } = dictionnaire('fr');
-    expect(accueil.metadata.title).toBe('Week-end Sportif Aït Aïssi');
+    expect(accueil.metadata.title).toBe('Trail d’Aït Aïssi — Week-end Sportif Aït Aïssi');
     expect(accueil.hero.participer).toBe('Participer');
     expect(accueil.bilan.dontFemmes).toBe('dont 36 femmes');
     expect(accueil.valeurs.jeunesse.chiffre).toBe('116 enfants');

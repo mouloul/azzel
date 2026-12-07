@@ -329,8 +329,8 @@ describe('submitInscription — service avec store stubbé', () => {
       ...edition,
     };
     const epreuves = [
-      { id: 'ep-1', editionId: 'edition-1', slug: 'longue', nom: 'La Grande Boucle — 35 km', distanceKm: 35 },
-      { id: 'ep-2', editionId: 'edition-1', slug: 'moyenne', nom: 'La Boucle Moyenne — 12 km', distanceKm: 12 },
+      { id: 'ep-1', editionId: 'edition-1', slug: 'longue', nom: 'Le 28 km — 35 km', distanceKm: 35 },
+      { id: 'ep-2', editionId: 'edition-1', slug: 'moyenne', nom: 'Le 13 km — 12 km', distanceKm: 12 },
     ];
     const coureurRecord = (input: { epreuveId: string; age: number; categorieAge: string }): CoureurRecord => ({
       id: 'coureur-1',
@@ -339,7 +339,7 @@ describe('submitInscription — service avec store stubbé', () => {
       editionId: 'edition-1',
       epreuveId: input.epreuveId,
       epreuveSlug: 'longue',
-      epreuveNom: 'La Grande Boucle — 35 km',
+      epreuveNom: 'Le 28 km — 35 km',
       distanceKm: 35,
       prenom: 'Yani',
       nom: 'Ulahianne',
@@ -477,12 +477,16 @@ describe('submitInscription — service avec store stubbé', () => {
     );
   });
 
-  it('étranger avec pays : pays transmis au store', async () => {
+  it('« Étranger » (ETR) : refus 400 nommé sur wilaya, rien d’écrit (édition nationale)', async () => {
     const store = buildStore();
-    await submitInscription(session, validInput({ wilaya: 'ETR', pays: 'FR' }), { store });
-    expect(store.upsertCoureur).toHaveBeenCalledWith(
-      expect.objectContaining({ wilaya: 'ETR', pays: 'FR' }),
-    );
+    const error = await submitInscription(
+      session,
+      validInput({ wilaya: 'ETR', pays: 'FR' }),
+      { store },
+    ).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(InvalidFieldsError);
+    expect(toApiError(error).fields).toEqual({ wilaya: 'Choisis ta wilaya.' });
+    expect(store.upsertCoureur).not.toHaveBeenCalled();
   });
 
   it('pays envoyé hors étranger : inscrit (le store le force à NULL — voir l’intégration)', async () => {
@@ -591,8 +595,7 @@ describe('provenance — wilaya, étranger et hébergement (matrice de la spec)'
   const slugs = ['longue', 'moyenne'];
   const valider = (overrides: Partial<InscriptionFormInput>) =>
     validateInscriptionInput(validInput(overrides), slugs, RACE_DATE);
-  const MESSAGE_WILAYA = 'Choisis ta wilaya, ou « Étranger ».';
-  const MESSAGE_PAYS = 'Indique ton pays de résidence.';
+  const MESSAGE_WILAYA = 'Choisis ta wilaya.';
 
   it('hors Tizi Ouzou + hébergement : aucune erreur', () => {
     expect(valider({ wilaya: '16', hebergement: 'oui' })).toEqual({});
@@ -609,17 +612,9 @@ describe('provenance — wilaya, étranger et hébergement (matrice de la spec)'
     expect(valider({ wilaya: '15', hebergement: '' })).toEqual({});
   });
 
-  it('étranger sans pays : erreur sur pays', () => {
-    expect(valider({ wilaya: 'ETR', pays: '' })).toEqual({ pays: MESSAGE_PAYS });
-  });
-
-  it('étranger avec pays : aucune erreur', () => {
-    expect(valider({ wilaya: 'ETR', pays: 'FR' })).toEqual({});
-  });
-
-  it('pays inconnu ou Algérie : erreur sur pays', () => {
-    expect(valider({ wilaya: 'ETR', pays: 'XX' })).toEqual({ pays: MESSAGE_PAYS });
-    expect(valider({ wilaya: 'ETR', pays: 'DZ' })).toEqual({ pays: MESSAGE_PAYS });
+  it('« Étranger » (ETR) refusé, avec ou sans pays : erreur sur wilaya (édition nationale)', () => {
+    expect(valider({ wilaya: 'ETR', pays: '' })).toEqual({ wilaya: MESSAGE_WILAYA });
+    expect(valider({ wilaya: 'ETR', pays: 'FR' })).toEqual({ wilaya: MESSAGE_WILAYA });
   });
 
   it('wilaya absente : erreur sur wilaya', () => {
@@ -667,7 +662,7 @@ describe('choisirWilaya — effets du choix dans le formulaire', () => {
   it('dossier ancien sans wilaya, avec hébergement : choisir Tizi Ouzou le décoche', () => {
     const ancien = validInput({ wilaya: '', hebergement: 'oui' });
     expect(validateInscriptionInput(ancien, ['longue'], RACE_DATE)).toEqual({
-      wilaya: 'Choisis ta wilaya, ou « Étranger ».',
+      wilaya: 'Choisis ta wilaya.',
     });
     expect(choisirWilaya(ancien, '15').hebergement).toBe('');
   });
@@ -676,10 +671,9 @@ describe('choisirWilaya — effets du choix dans le formulaire', () => {
     expect(choisirWilaya(validInput({ hebergement: 'oui' }), '06').hebergement).toBe('oui');
   });
 
-  it('quitter « Étranger » efface le pays ; y rester le conserve', () => {
+  it('dossier « Étranger » antérieur : choisir une wilaya efface le pays', () => {
     const etranger = validInput({ wilaya: 'ETR', pays: 'FR' });
     expect(choisirWilaya(etranger, '16').pays).toBe('');
-    expect(choisirWilaya(etranger, 'ETR').pays).toBe('FR');
   });
 });
 
@@ -967,7 +961,7 @@ describe('decideDossier — validation d’entrée avec store stubbé', () => {
       editionId: 'edition-1',
       epreuveId: 'ep-1',
       epreuveSlug: 'longue',
-      epreuveNom: 'La Grande Boucle — 35 km',
+      epreuveNom: 'Le 28 km — 35 km',
       distanceKm: 35,
       prenom: 'Yani',
       nom: 'Ulahianne',

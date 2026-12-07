@@ -10,11 +10,12 @@ import {
   type SousEnsembleErreurs,
 } from '@azzel/shared';
 import { useRouter } from 'next/navigation';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 
 import { AssistanceButton } from '@/components/assistance-button';
 import { attributsContenuBase } from '@/lib/contenu-base';
 import { erreurAffichee, messagesChampsServeur } from '@/lib/erreur-affichee';
+import { suivreEvenement } from '@/lib/stats-evenement';
 
 import {
   FIELD_ORDER,
@@ -32,7 +33,6 @@ import {
   type TshirtSize,
 } from '@/modules/inscriptions/domain';
 import {
-  PAYS,
   type Pays,
   WILAYAS,
   WILAYA_ETRANGER,
@@ -146,6 +146,10 @@ export function InscriptionForm({
     erreurAffichee(null, { textes: textes.erreurs, langue, reseau: 'inscriptions.network_error' });
   const [reconnect, setReconnect] = useState(false);
   const [pending, setPending] = useState(false);
+  // Mesure : « inscription démarrée » ne part qu'une fois par montage. Un
+  // ref (pas un useEffect : le mode Strict le doublerait) posé AVANT le
+  // retour anticipé ci-dessous, sinon l'ordre des hooks changerait.
+  const demarreeSignalee = useRef(false);
 
   if (!edition) {
     return null;
@@ -158,6 +162,10 @@ export function InscriptionForm({
   const chosenEpreuve = state.epreuves.find((epreuve) => epreuve.slug === values.epreuve);
 
   function update(key: keyof InscriptionFormInput, value: string): void {
+    if (!demarreeSignalee.current) {
+      demarreeSignalee.current = true;
+      suivreEvenement('inscription-demarree');
+    }
     setValues((previous) => ({ ...previous, [key]: value }));
     setFieldErrors((previous) => {
       if (previous && typeof previous[key] === 'string') {
@@ -170,6 +178,10 @@ export function InscriptionForm({
   // Choisir une wilaya touche trois champs (pays, hébergement) : leurs
   // erreurs affichées deviennent caduques en même temps.
   function updateWilaya(wilaya: string): void {
+    if (!demarreeSignalee.current) {
+      demarreeSignalee.current = true;
+      suivreEvenement('inscription-demarree');
+    }
     setValues((previous) => choisirWilaya(previous, wilaya));
     setFieldErrors((previous) =>
       previous
@@ -179,7 +191,6 @@ export function InscriptionForm({
   }
 
   const hebergementFerme = !hebergementOuvertA(values.wilaya);
-  const etranger = values.wilaya === WILAYA_ETRANGER;
 
   const errorFor = (key: keyof InscriptionFormInput): string | null => {
     const message = fieldErrors?.[key];
@@ -245,6 +256,14 @@ export function InscriptionForm({
         }
         return;
       }
+      // Mesure : avant la navigation, qui démonte la page. Aucune donnée
+      // personnelle : épreuve, distance, mise à jour d'un dossier existant ou
+      // création.
+      suivreEvenement('inscription-envoyee', {
+        epreuve: values.epreuve,
+        distanceKm: chosenEpreuve?.distanceKm ?? 0,
+        modification: state.coureur !== null,
+      });
       // Le serveur dit où aller : la première pièce non faite du dossier.
       // Chemin interne uniquement — une valeur inattendue ne doit pas servir
       // de redirection.
@@ -457,11 +476,7 @@ export function InscriptionForm({
                   value={values.wilaya}
                   onChange={(event) => updateWilaya(event.target.value)}
                   aria-invalid={errorFor('wilaya') !== null || undefined}
-                  aria-describedby={
-                    [aideId('wilaya'), errorFor('wilaya') !== null ? errorId('wilaya') : null]
-                      .filter(Boolean)
-                      .join(' ') || undefined
-                  }
+                  aria-describedby={errorFor('wilaya') !== null ? errorId('wilaya') : undefined}
                 >
                   <option value="">{t.identite.choisirWilaya}</option>
                   {WILAYAS.map((wilaya) => (
@@ -469,45 +484,13 @@ export function InscriptionForm({
                       {`${wilaya.code} — ${wilaya.nom}`}
                     </option>
                   ))}
-                  <option value={WILAYA_ETRANGER}>{t.identite.etranger}</option>
                 </select>
-                <p id={aideId('wilaya')} className="socle-champ-aide">
-                  {t.identite.aideWilaya}
-                </p>
                 {errorFor('wilaya') !== null && (
                   <p id={errorId('wilaya')} className="field-error">
                     {errorFor('wilaya')}
                   </p>
                 )}
               </div>
-              {etranger && (
-                <div className="socle-champ">
-                  <label className="socle-etiquette" htmlFor={fieldId('pays')}>
-                    {t.identite.pays}{obligatoire}
-                  </label>
-                  <select
-                    id={fieldId('pays')}
-                    name="pays"
-                    required
-                    value={values.pays}
-                    onChange={(event) => update('pays', event.target.value)}
-                    aria-invalid={errorFor('pays') !== null || undefined}
-                    aria-describedby={errorFor('pays') !== null ? errorId('pays') : undefined}
-                  >
-                    <option value="">{t.identite.choisirPays}</option>
-                    {(paysLocalises ?? PAYS).map((pays) => (
-                      <option key={pays.code} value={pays.code}>
-                        {pays.nom}
-                      </option>
-                    ))}
-                  </select>
-                  {errorFor('pays') !== null && (
-                    <p id={errorId('pays')} className="field-error">
-                      {errorFor('pays')}
-                    </p>
-                  )}
-                </div>
-              )}
             </fieldset>
 
             <fieldset className="fieldset">

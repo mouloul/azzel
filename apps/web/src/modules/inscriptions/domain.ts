@@ -1,11 +1,6 @@
 import { libelleRegle, type ReglePayload } from '@azzel/shared';
 
-import {
-  WILAYA_ETRANGER,
-  WILAYA_TIZI_OUZOU,
-  estPaysValide,
-  estProvenanceValide,
-} from './provenance';
+import { WILAYA_TIZI_OUZOU, estWilayaConnue } from './provenance';
 
 export const TSHIRT_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'] as const;
 
@@ -385,6 +380,8 @@ export interface DateCourseAffichee {
    * est publique.
    */
   detail?: DateCourseDetail;
+  /** « 2027-03-26 » : seulement si la date est publique (JSON-LD de l'événement). */
+  iso?: string;
 }
 
 export type Saison = 'printemps' | 'été' | 'automne' | 'hiver';
@@ -431,7 +428,7 @@ export function dateCourseAffichee(raceDate: string, publique: boolean): DateCou
   }
   if (publique) {
     const lisible = formatDateFrUtc(`${iso}T00:00:00Z`);
-    return { libelle: lisible, phrase: `le ${lisible}`, detail: { genre: 'date', iso } };
+    return { libelle: lisible, phrase: `le ${lisible}`, detail: { genre: 'date', iso }, iso };
   }
   const [annee, mois, jour] = iso.split('-').map(Number) as [number, number, number];
   const saison = saisonDe(mois, jour);
@@ -580,7 +577,7 @@ export function hebergementOuvertA(wilaya: string): boolean {
  *
  * Tizi Ouzou décoche l'hébergement : la case est alors désactivée, et un
  * coureur qui ne peut plus la décocher lui-même enverrait une demande que le
- * serveur refuserait. Hors étranger, le pays n'a plus de sens et s'efface.
+ * serveur refuserait. Édition nationale : plus de pays, il s'efface.
  */
 export function choisirWilaya(
   input: InscriptionFormInput,
@@ -589,7 +586,7 @@ export function choisirWilaya(
   return {
     ...input,
     wilaya,
-    pays: wilaya === WILAYA_ETRANGER ? input.pays : '',
+    pays: '',
     hebergement: hebergementOuvertA(wilaya) ? input.hebergement : '',
   };
 }
@@ -760,7 +757,7 @@ export const MESSAGES_REGLES_FR = {
     obligatoire: 'Indique si tu cours en femme ou en homme.',
   },
   wilaya: {
-    obligatoire: 'Choisis ta wilaya, ou « Étranger ».',
+    obligatoire: 'Choisis ta wilaya.',
   },
   pays: {
     obligatoire: 'Indique ton pays de résidence.',
@@ -870,11 +867,12 @@ export function checkInscriptionInput(
     rules.genre = { regle: 'obligatoire' };
   }
 
-  if (!estProvenanceValide(input.wilaya)) {
+  // Édition nationale (décision PO, 06/12/2026) : chacun indique une wilaya —
+  // celle de résidence, ou d'origine pour un Algérien vivant à l'étranger.
+  // « Étranger » (ETR) n'est plus accepté. Les dossiers ETR déjà saisis restent
+  // lisibles (libelleProvenance), mais une modification exige une wilaya.
+  if (!estWilayaConnue(input.wilaya)) {
     rules.wilaya = { regle: 'obligatoire' };
-  } else if (input.wilaya === WILAYA_ETRANGER && !estPaysValide(input.pays)) {
-    // L'Algérie n'est pas dans la liste : un résident choisit sa wilaya.
-    rules.pays = { regle: 'obligatoire' };
   }
 
   // Erreur NOMMÉE, jamais une correction silencieuse : décocher à la place du

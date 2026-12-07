@@ -102,7 +102,7 @@ Voir `_bmad-output/implementation-artifacts/cadrage-13-4.md` (éclaireur, 2026-1
 ## Implementation Notes
 
 - Implémentation déléguée à l'implémenteur (Sonnet), relue par la session.
-- Migration `modules/iam/migrations/0052_account_locale.sql`. L'implémenteur l'avait numérotée 0051 ; la session l'a renommée parce que `main` a déjà `0051_fermer_api_publique_supabase.sql`.
+- Migration `modules/iam/migrations/0056_account_locale.sql`. D'abord numérotée 0051, puis 0052, elle est renommée 0056 à la fusion de `main` du 07/12/2026 (main occupe 0051 à 0055), avec `ADD COLUMN IF NOT EXISTS`.
 - Lecture de la langue : `lib/langue-requete.ts` (`langueDuCorps`). Si le champ est absent, la langue vaut `undefined` : les appels restent ceux d'avant, pour `apps/runners` et les tests. Si la valeur est invalide, elle vaut `fr`.
 - Écriture de la locale :
   - à l'INSERT du compte, lors de la vérification du code ; jamais dans l'`ON CONFLICT` ;

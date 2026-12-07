@@ -95,6 +95,57 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+describe('/preuve — encart d’échéance de la preuve', () => {
+  const etat = (
+    coureurStatus: string,
+    preuveDueAt: string | null,
+    documentsAcceptes = true,
+  ) => ({
+    edition: EDITION,
+    coureurStatus,
+    refusalReason: null,
+    preuveDueAt,
+    preuve: null,
+    documentsAcceptes,
+  });
+
+  it('en constitution avec échéance : encart visible, conséquence dite, heure d’Alger', async () => {
+    vi.stubEnv('ASSISTANCE_PHONE', '+213 555 010 200');
+    proofServiceMock.getPreuveState.mockResolvedValue(
+      etat('en constitution', '2026-10-23T22:59:59.999Z'),
+    );
+    const html = await rendu();
+    expect(html).toContain('Ta place est réservée jusqu’au');
+    expect(html).toContain('ton inscription expire et ta place est libérée');
+    expect(html.replaceAll('<!-- -->', '')).toMatch(/23\s?:\s?59|23h59/);
+  });
+
+  it('documents pas encore acceptés : l’encart reste visible', async () => {
+    vi.stubEnv('ASSISTANCE_PHONE', '+213 555 010 200');
+    proofServiceMock.getPreuveState.mockResolvedValue(
+      etat('en constitution', '2026-10-23T22:59:59.999Z', false),
+    );
+    const html = await rendu();
+    expect(html).toContain('Ta place est réservée jusqu’au');
+  });
+
+  it('sans échéance : aucun encart', async () => {
+    vi.stubEnv('ASSISTANCE_PHONE', '+213 555 010 200');
+    proofServiceMock.getPreuveState.mockResolvedValue(etat('en constitution', null));
+    const html = await rendu();
+    expect(html).not.toContain('Ta place est réservée');
+  });
+
+  it('preuve déjà déposée (en validation) : aucun encart', async () => {
+    vi.stubEnv('ASSISTANCE_PHONE', '+213 555 010 200');
+    proofServiceMock.getPreuveState.mockResolvedValue(
+      etat('en validation', '2026-10-23T22:59:59.999Z'),
+    );
+    const html = await rendu();
+    expect(html).not.toContain('Ta place est réservée');
+  });
+});
+
 describe('/preuve — dépôt refondu (story 9.4)', () => {
   it('fil d’étapes : étape 3 courante, documents acceptés → deux « Fait » avec liens de retour', async () => {
     vi.stubEnv('ASSISTANCE_PHONE', '+213 555 010 200');

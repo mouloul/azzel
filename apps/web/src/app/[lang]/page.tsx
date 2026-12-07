@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { cheminLocalise, dictionnaire, interpoler } from '@azzel/shared';
@@ -19,6 +20,8 @@ import { TrailerBloc } from '@/components/trailer-bloc';
 import { lireTelephoneAssistancePublic } from '@/lib/assistance-phone';
 import { dateCourseDansLaLangue } from '@/lib/date-course';
 import { lectureBornee } from '@/lib/lecture-bornee';
+import { JsonLd, jsonLdEvenement } from '@/lib/json-ld';
+import { partage } from '@/lib/seo';
 import { getParcoursDoc } from '@/modules/contenus/parcours/lecture';
 import { getSectionParcours } from '@/modules/contenus/section-parcours';
 import { RETOUR_IMAGES_PAGE_VIDE, resolveTrailerPlayer } from '@/modules/retour-images/domain';
@@ -56,10 +59,17 @@ const PILIERS = [
 ] as const;
 
 import '../vue-parcours.css';
-import { langueDePage, metadonneesDictionnaire, type PropsLangue } from '@/lib/alternates';
+import { langueDePage, metadonneesDePage, type PropsLangue } from '@/lib/alternates';
 
-export function generateMetadata({ params }: PropsLangue) {
-  return metadonneesDictionnaire(params, '/', (d) => d.accueil.metadata);
+export async function generateMetadata({ params }: PropsLangue): Promise<Metadata> {
+  const langue = await langueDePage(params);
+  const { title, description } = dictionnaire(langue).accueil.metadata;
+  return metadonneesDePage(params, '/', {
+    // `absolute` : le gabarit du layout doublerait « Week-end Sportif Aït Aïssi ».
+    title: { absolute: title },
+    description,
+    ...partage({ titre: title, description, chemin: '/', langue }),
+  });
 }
 
 // Section partenaires lue en base (bascule A/B « sans dev », FR-22). La page
@@ -87,9 +97,11 @@ export default async function HomePage({ params }: PropsLangue) {
   // charge rien avant le clic : le budget de premier chargement est intact.
   const teaser = retourImages.trailer ?? resolveTrailerPlayer(TEASER_PROVISOIRE);
   const dateCourse = dateCourseDansLaLangue(langue, dateCourseBrute);
+  const evenement = jsonLdEvenement(dateCourseBrute.iso);
 
   return (
     <>
+      {evenement && <JsonLd donnees={evenement} />}
       <Frise />
       {/* Hero plein écran (story 9.2) : photo de la ligne de départ 2026
           conservée (LCP), en-tête du site posé dessus (body:has(.aa-hero--plein),
@@ -219,7 +231,7 @@ export default async function HomePage({ params }: PropsLangue) {
       {/* Section « épreuves » et section « parcours » FUSIONNÉES (recette du
           05/11/2026) : l'accueil montrait d'abord deux cartes d'accroche, puis,
           plus bas, un sélecteur et une fiche. Un seul bloc désormais — on choisit
-          Grande Boucle ou Boucle Moyenne, et le détail de l'épreuve (chiffres, carte en relief,
+          28 km ou 13 km, et le détail de l'épreuve (chiffres, carte en relief,
           profil) s'affiche juste en dessous. Reprise de la vue du POC 3D. */}
       <SectionParcours
         langue={langue}

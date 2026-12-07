@@ -6,7 +6,9 @@
 -- n'envoient aucune langue, restent en français.
 --
 -- Migration nouvelle : aucune migration antérieure n'est éditée (migrateur sans checksum).
+-- Numérotée 0052 sur la branche jusqu'au 07/12/2026, puis 0056 (main occupe 0051 à 0055) :
+-- IF NOT EXISTS laisse passer les bases locales qui l'ont déjà appliquée sous l'ancien nom.
 
 ALTER TABLE account
-  ADD COLUMN locale text NOT NULL DEFAULT 'fr'
+  ADD COLUMN IF NOT EXISTS locale text NOT NULL DEFAULT 'fr'
   CHECK (locale IN ('fr', 'ar', 'en'));

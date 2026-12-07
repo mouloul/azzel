@@ -18,7 +18,8 @@ describe('dateCourseDansLaLangue (13.3.2)', () => {
     const date = dateCourseAffichee(iso, publique);
     expect(dateCourseDansLaLangue('fr', date)).toEqual({ libelle: date.libelle, phrase: date.phrase });
     // Le chemin « dictionnaire » redonne exactement le texte du service.
-    const { detail, ...sansDetail } = date;
+    // `iso` sert au JSON-LD de l'événement, pas à l'affichage.
+    const { detail, iso: _iso, ...sansDetail } = date;
     expect(detail).toBeDefined();
     expect(dateCourseDansLaLangue('fr', date)).toEqual(sansDetail);
   });

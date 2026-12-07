@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { cheminLocalise, dictionnaire, type Dictionnaire } from '@azzel/shared';
@@ -6,6 +7,7 @@ import { AaPhoto } from '@/components/aa-photo';
 import { Crete, Frise } from '@/components/frise';
 import { attributsContenuBase } from '@/lib/contenu-base';
 import { lectureBornee } from '@/lib/lecture-bornee';
+import { NOM_SITE, partage } from '@/lib/seo';
 import {
   RETOUR_IMAGES_PAGE_VIDE,
   type RetourImagesPageView,
@@ -15,7 +17,7 @@ import { getRetourImagesPage } from '@/modules/retour-images/service';
 import { TrailerBloc } from '@/components/trailer-bloc';
 
 import '../../vitrine-textes.css';
-import { langueDePage, metadonneesDictionnaire, type PropsLangue } from '@/lib/alternates';
+import { langueDePage, metadonneesDePage, type PropsLangue } from '@/lib/alternates';
 
 const PHOTOS = '/charte/photos-2026';
 
@@ -47,8 +49,14 @@ const GALERIE_2026: readonly { nom: string; alt: keyof Dictionnaire['vitrine']['
 // la page reste digne (intro + galerie) sans section vide ni « bientôt ».
 export const dynamic = 'force-dynamic';
 
-export function generateMetadata({ params }: PropsLangue) {
-  return metadonneesDictionnaire(params, '/retour-en-images', (d) => d.retourEnImages.metadata);
+export async function generateMetadata({ params }: PropsLangue): Promise<Metadata> {
+  const langue = await langueDePage(params);
+  const { title, description } = dictionnaire(langue).retourEnImages.metadata;
+  return metadonneesDePage(params, '/retour-en-images', {
+    title,
+    description,
+    ...partage({ titre: `${title} — ${NOM_SITE}`, description, chemin: '/retour-en-images', langue }),
+  });
 }
 
 export default async function RetourEnImagesPage({ params }: PropsLangue) {

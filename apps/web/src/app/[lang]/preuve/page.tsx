@@ -9,6 +9,7 @@ import {
 
 import { AssistanceButton } from '@/components/assistance-button';
 import { ContenuBase } from '@/components/contenu-base';
+import { EncartEcheance } from '@/components/encart-echeance';
 import { FilEtapes, etapesPreuve } from '@/components/fil-etapes';
 import { ModeleAvecValeur } from '@/components/valeur-ltr';
 import { lireTelephoneAssistance } from '@/lib/assistance-phone';
@@ -270,6 +271,7 @@ export default async function PreuvePage({ params }: Partial<PropsLangue> = {}) 
             etapes={etapesPreuve(state.coureurStatus, state.documentsAcceptes, langue)}
             langue={langue}
           />
+          <EncartEcheance preuveDueAt={state.preuveDueAt} status={state.coureurStatus} langue={langue} />
           <h1>{t.documentsManquants.titre}</h1>
           <p className="lead">{t.documentsManquants.lead}</p>
           <div className="auth-alt">
@@ -311,6 +313,7 @@ export default async function PreuvePage({ params }: Partial<PropsLangue> = {}) 
           etapes={etapesPreuve(state.coureurStatus, state.documentsAcceptes, langue)}
           langue={langue}
         />
+        <EncartEcheance preuveDueAt={state.preuveDueAt} status={state.coureurStatus} langue={langue} />
         {montant !== null ? (
           <p className="encart-montant" role="status">
             {`${t.montant.avant} `}

@@ -7,6 +7,7 @@ import { Crete, Frise } from '@/components/frise';
 import { assistancePhoneHref } from '@/components/assistance-button';
 import { DEFAULT_ASSISTANCE_PHONE, lireTelephoneAssistancePublic } from '@/lib/assistance-phone';
 import { lectureBorneeOuIndisponible } from '@/lib/lecture-bornee';
+import { partage } from '@/lib/seo';
 import { compterVisitePartage, getResultatsPublic } from '@/modules/chrono/service';
 
 import { CarteCourse } from './carte-course';
@@ -28,14 +29,14 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: PropsLangue): Promise<Metadata> {
   const langue = await langueDePage(params);
-  const { metadata, partage } = dictionnaire(langue).resultats;
+  const { metadata, partage: apercu } = dictionnaire(langue).resultats;
   return metadonneesDePage(params, '/resultats', {
     title: metadata.title,
     description: metadata.description,
     // SEO sobre : la page n'expose que des numéros de dossard — jamais indexée.
     robots: { index: false },
     // Aperçus de partage (URL ?partage=1 collée partout le jour J).
-    openGraph: { title: partage.titre, description: partage.description },
+    ...partage({ titre: apercu.titre, description: apercu.description, chemin: '/resultats', langue }),
   });
 }
 

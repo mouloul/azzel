@@ -379,7 +379,7 @@ main {
    par-dessus le titre. */
 .aa-hero--plein .compteur-places {
   grid-area: compteur;
-  margin-top: var(--space-6);
+  margin: var(--space-6) 0 0;
   color: var(--on-forest);
 }
 
@@ -398,6 +398,72 @@ main {
   border-top: 1px solid var(--az-filet-controle);
   font-size: 15px;
   line-height: 1.5;
+  color: var(--az-texte-2);
+}
+
+/* Accompagnement téléphonique : sous la suite du parcours, même voix. Chaque
+   contact est une petite carte cliquable (tel:) aux couleurs de la charte —
+   cible tactile ≥ 44 px, numéro groupé pour se lire d'un coup d'œil. */
+.guide-inscription__aide {
+  margin: var(--az-space-4) 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--az-texte-2);
+}
+
+.guide-inscription__aide p {
+  margin: 0;
+}
+
+.guide-inscription__aide-titre {
+  font-weight: 700;
+  color: var(--az-texte);
+}
+
+.guide-inscription__contacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--az-space-2);
+  margin: var(--az-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-inscription__contact {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--az-space-2);
+  min-height: 44px;
+  padding: var(--az-space-2) var(--az-space-4);
+  border: 1px solid var(--az-filet-controle);
+  border-radius: var(--az-radius-md);
+  background: var(--az-surface);
+  color: var(--az-texte);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.guide-inscription__contact:hover {
+  border-color: var(--az-action);
+}
+
+.guide-inscription__contact:focus-visible {
+  outline: 3px solid var(--az-focus);
+  outline-offset: 2px;
+}
+
+.guide-inscription__contact-icone {
+  flex: none;
+  color: var(--az-action);
+}
+
+.guide-inscription__contact-nom {
+  font-weight: 700;
+}
+
+.guide-inscription__contact-numero {
+  font-variant-numeric: tabular-nums;
   color: var(--az-texte-2);
 }
 
@@ -1121,19 +1187,58 @@ main {
   margin: var(--space-12) 0 0;
 }
 
-/* Les quatre chiffres en rangée sous la vidéo ; ils se replient d'eux-mêmes
-   en deux puis une colonne sur les petits écrans. */
+/* Recette du 06/12/2026 : les chiffres tombaient en liste nue sur une colonne.
+   Tuiles vitrées (même fiche que le rail du hero) : 2 × 2 en mobile, rangée de
+   quatre dès 900 px. Le fond, plus sombre que --forest, garde la paire testée
+   (ochre-300 / forest, on-forest / forest) comme proxy pessimiste. */
 .aa-bilan__rail {
   display: grid;
-  gap: var(--space-6) var(--space-4);
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: var(--space-6) 0 0;
+}
+
+@media (min-width: 900px) {
+  .aa-bilan__rail {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
 }
 
 .aa-bilan__stat {
   display: grid;
+  align-content: start;
   justify-items: start;
-  padding-block: var(--space-2);
+  padding: var(--az-space-4);
+  border: 1px solid var(--cloison);
+  border-radius: var(--az-rayon-md);
+  background: color-mix(in srgb, var(--forest-800) 70%, transparent);
+}
+
+/* Crête ocre sous le chiffre : rappel du rail du hero, non textuel (3:1). */
+.aa-bilan__stat::after {
+  content: '';
+  grid-row: 2;
+  width: 32px;
+  height: 3px;
+  margin-top: var(--az-space-3);
+  background: var(--ochre-300);
+}
+
+/* Mobile : la vidéo prend les gouttières de la section, bord à bord. */
+@media (max-width: 640px) {
+  .aa-bilan__teaser {
+    margin-inline: calc(-1 * var(--az-space-4));
+  }
+
+  .aa-bilan__teaser .aa-trailer__poster,
+  .aa-bilan__teaser .aa-trailer__lecteur {
+    border-radius: 0;
+  }
+
+  .aa-bilan__stat {
+    padding: var(--az-space-3);
+  }
 }
 
 .aa-bilan__stat > dt,
@@ -1152,7 +1257,7 @@ main {
 }
 
 .aa-bilan__stat > dt {
-  grid-row: 2;
+  grid-row: 3;
   margin-top: var(--az-space-2);
   font-size: 14px;
   line-height: 1.3;
@@ -1160,7 +1265,7 @@ main {
 }
 
 .aa-bilan__stat > dd + dd {
-  grid-row: 3;
+  grid-row: 4;
   margin-top: 2px;
   font-family: var(--font-body);
   font-weight: 400;
@@ -1519,7 +1624,9 @@ a.aa-partenaire__nom{color:inherit}
 .aa-parcours-accueil__ligne{display:flex;align-items:baseline;justify-content:space-between;gap:var(--az-space-4);border-bottom:1px solid var(--line);padding-bottom:var(--az-space-2)}
 .aa-parcours-accueil__ligne dt{margin:0;font-size:13px;color:var(--ink-muted)}
 .aa-parcours-accueil__ligne dd{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-variant-numeric:tabular-nums;font-weight:600;color:var(--heading);text-align:end}
-.aa-parcours-accueil__gpx{display:inline-block;margin-top:var(--az-space-4)}
+.aa-parcours-accueil__telechargement{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--az-space-2) var(--az-space-4);margin-top:var(--az-space-4)}
+.aa-parcours-accueil__gpx{display:inline-block;flex:none}
+.aa-parcours-accueil__gpx-note{flex:1 1 20rem;margin:0}
 .aa-parcours-accueil__passages{margin:var(--az-space-5) 0 0;border-top:1px solid var(--line);padding-top:var(--az-space-4)}
 .aa-parcours-accueil__passages-titre{margin:0 0 var(--az-space-2);font-family:var(--font-display);font-weight:700;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--heading)}
 .aa-parcours-accueil__passages ul{list-style:none;display:grid;gap:var(--az-space-2);margin:0;padding:0}
@@ -1833,6 +1940,9 @@ body:has(.aa-hero--plein) .site-header .theme-switch__option:has(input:focus-vis
 .aa-hero--plein .aa-hero__actions {
   grid-area: actions;
   align-self: start;
+  /* Recette du 06/12/2026 : sans compteur de places, les pilules collaient à
+     la fiche en mobile. L'écart vit sur les actions, plus sur le compteur. */
+  margin-top: var(--space-6);
 }
 
 /* Pilules du socle (9.1) sur fond photo voilée : la variante contour passe
@@ -2097,32 +2207,20 @@ body:has(.aa-hero--plein) .site-header .theme-switch__option:has(input:focus-vis
   cursor: not-allowed;
 }
 
-/* Mobile : l'onglet a son couloir réservé (il ne masque jamais le contenu) et
-   l'encart s'ouvre en pleine largeur, en bas d'écran. Le hero et les bandes à
-   fond plein (bande forêt, frise) débordent sous le couloir pour rester
-   pleine largeur ; leur contenu garde le couloir libre. */
+/* Mobile : l'encart s'ouvre en pleine largeur, en bas d'écran.
+   Recette du 06/12/2026 : l'onglet n'a plus de couloir réservé — il flotte
+   par-dessus le contenu, qui reprend toute la largeur et redevient centré. */
 @media (max-width: 640px) {
-  body:has(.mon-trail__onglet) main,
-  body:has(.mon-trail__onglet) .site-footer {
-    padding-inline-end: var(--mon-trail-largeur);
-  }
-
-  body:has(.mon-trail__onglet) .aa-hero--plein {
-    margin-inline-end: calc(-1 * var(--mon-trail-largeur));
-  }
-
-  body:has(.mon-trail__onglet) .aa-hero--plein .aa-hero__body {
-    padding-inline-end: calc(var(--space-4) + var(--mon-trail-largeur));
-  }
-
-  body:has(.mon-trail__onglet) .vitrine-bande--foret {
-    margin-inline-end: calc(-1 * var(--mon-trail-largeur));
-    padding-inline-end: var(--mon-trail-largeur);
-  }
-
-  body:has(.mon-trail__onglet) main > .aa-frise {
-    width: calc(100% + var(--mon-trail-largeur));
-    margin-inline-end: calc(-1 * var(--mon-trail-largeur));
+  /* Onglet plus discret en mobile (recette du 06/12/2026) : il flotte sur le
+     contenu, il se fait petit — plus étroit, plus court, texte réduit. La
+     cible reste ≥ 24 px de large (WCAG 2.5.8). */
+  .mon-trail__onglet {
+    width: 30px;
+    min-height: 92px;
+    padding: var(--space-3) 0;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    box-shadow: var(--shadow-card);
   }
 
   .mon-trail__encart {

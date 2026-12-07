@@ -3,7 +3,6 @@ import {
   dictionnaire,
   interpoler,
   libelleErreur,
-  formaterDate,
   formaterDateUtc,
   type Langue,
 } from '@azzel/shared';
@@ -12,6 +11,7 @@ import { DbUnavailableError, toApiError } from '@/modules/iam/errors';
 import { requireRolePage } from '@/modules/iam/session';
 
 import { AssistanceButton } from '@/components/assistance-button';
+import { EncartEcheance } from '@/components/encart-echeance';
 import { FilEtapes, etapesInscription } from '@/components/fil-etapes';
 import { lireTelephoneAssistance, readAssistancePhone } from '@/lib/assistance-phone';
 import { textesAssistance } from '@/lib/assistance-textes';
@@ -21,12 +21,10 @@ import { lectureBornee, lectureBorneeOuIndisponible } from '@/lib/lecture-bornee
 import { paysDansLaLangue } from '@/modules/inscriptions/provenance';
 
 import {
-  COUREUR_STATUS_EN_CONSTITUTION,
   COUREUR_STATUS_EN_VALIDATION,
   COUREUR_STATUS_EXPIREE,
   COUREUR_STATUS_LISTE_ATTENTE,
   COUREUR_STATUS_REFUSE,
-  FUSEAU_COURSE,
   estModifiable,
   formatDateFrUtc,
 } from '@/modules/inscriptions/domain';
@@ -195,21 +193,6 @@ export default async function InscriptionPage({ params }: Partial<PropsLangue> =
   const enAttente = state.coureur?.status === COUREUR_STATUS_LISTE_ATTENTE;
   const refuse = state.coureur?.status === COUREUR_STATUS_REFUSE;
   const expiree = state.coureur?.status === COUREUR_STATUS_EXPIREE;
-  // Échéance rendue à l'heure de la course : l'instant est stocké en UTC,
-  // mais le coureur vit à Alger — lui afficher 22h59 le ferait rater d'une heure.
-  // Seul un dossier en constitution a une échéance VIVANTE : celle d'un
-  // dossier refusé ou expiré est passée, la lui annoncer serait faux.
-  const echeance =
-    state.coureur?.status === COUREUR_STATUS_EN_CONSTITUTION && state.coureur.preuveDueAt != null
-      ? langue === 'fr'
-        ? new Intl.DateTimeFormat('fr-FR', {
-            dateStyle: 'full',
-            timeStyle: 'short',
-            timeZone: FUSEAU_COURSE,
-          }).format(new Date(state.coureur.preuveDueAt))
-        : formaterDate(langue, state.coureur.preuveDueAt, { dateStyle: 'full', timeStyle: 'short' })
-      : null;
-
   const dateCourse = dateCourseDansLaLangue(langue, {
     libelle: state.edition.dateCourseLibelle,
     phrase: state.edition.dateCoursePhrase,
@@ -237,6 +220,11 @@ export default async function InscriptionPage({ params }: Partial<PropsLangue> =
     >
       <FilEtapes etapes={etapesInscription(state.coureur, langue)} langue={langue} />
       <CompteurPlaces places={places} langue={langue} />
+      <EncartEcheance
+        preuveDueAt={state.coureur?.preuveDueAt}
+        status={state.coureur?.status}
+        langue={langue}
+      />
       {refuse ? (
         <div role="alert" aria-live="assertive" className="error-box">
           <p className="error-message">{t.refuse.titre}</p>
@@ -258,13 +246,6 @@ export default async function InscriptionPage({ params }: Partial<PropsLangue> =
           {`${t.expiree.avant} `}
           <strong>{t.expiree.expire}</strong>
           {` ${t.expiree.apres}`}
-        </p>
-      ) : null}
-      {echeance !== null ? (
-        <p className="encart-echeance" role="status">
-          {t.echeance.avant}
-          <strong>{` ${echeance}`}</strong>
-          {`${t.echeance.separateur} ${t.echeance.apres}`}
         </p>
       ) : null}
       {enAttente ? (

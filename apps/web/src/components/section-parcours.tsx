@@ -59,6 +59,18 @@ function nomCourt(nom: string): string {
   return nom.split(' — ')[0] ?? nom;
 }
 
+/** « Le 28 km » porte déjà sa distance : pas de « Le 28 km · 28 km ». */
+function surtitreEpreuve(
+  epreuve: EpreuveSectionParcours,
+  formatKm: (valeur: number) => string,
+  uniteKm: string,
+): string {
+  const nom = nomCourt(epreuve.nom);
+  const valeur = formatKm(epreuve.distanceKm);
+  const dejaDit = new RegExp(`(?<![\\d,])${valeur}\\s*${uniteKm}`, 'i');
+  return dejaDit.test(nom.replace(NBSP, ' ')) ? nom : `${nom} · ${valeur}${NBSP}${uniteKm}`;
+}
+
 /** Lignes de synthèse : seules les valeurs connues produisent une ligne. */
 function lignesSynthese(
   epreuve: EpreuveSectionParcours,
@@ -161,10 +173,17 @@ function PanneauEpreuve({
   const { km: formatKm, m: formatM } = formats(langue);
   // Garde de rendu (défense en profondeur, même garde que /parcours) : une URL
   // non https échappée en base ne devient jamais un href.
-  const gpxUrl =
-    epreuve.gpxUrl !== null && isHttpsUrl(epreuve.gpxUrl) ? epreuve.gpxUrl : null;
-  const points = epreuve.pointsDePassage;
   const profil = epreuve.profil ?? null;
+  // Un GPX publié par l'admin prime ; sinon, une épreuve tracée dans
+  // parcours.json est téléchargeable telle que la carte l'affiche.
+  const gpxUrl =
+    epreuve.gpxUrl !== null && isHttpsUrl(epreuve.gpxUrl)
+      ? epreuve.gpxUrl
+      : profil !== null
+        ? `/api/parcours/${encodeURIComponent(epreuve.slug)}/gpx`
+        : null;
+  const gpxLocal = gpxUrl !== null && gpxUrl.startsWith('/');
+  const points = epreuve.pointsDePassage;
   return (
     <article className="socle-carte aa-parcours-accueil__panneau" data-panneau={rang}>
       <header className="aa-parcours-accueil__tete">
@@ -172,11 +191,7 @@ function PanneauEpreuve({
           {presentation?.phare === true ? (
             <span className="aa-chip aa-chip--phare">{section.epreuvePhare}</span>
           ) : null}
-          <span>
-            {nomCourt(epreuve.nom)} · {formatKm(epreuve.distanceKm)}
-            {NBSP}
-            {textes.unites.km}
-          </span>
+          <span>{surtitreEpreuve(epreuve, formatKm, textes.unites.km)}</span>
         </p>
         <h3 className="aa-parcours-accueil__titre">{presentation?.titre ?? epreuve.nom}</h3>
         {presentation !== undefined ? (
@@ -258,9 +273,19 @@ function PanneauEpreuve({
         </>
       )}
       {gpxUrl !== null ? (
-        <a className="aa-lien-texte aa-parcours-accueil__gpx" href={gpxUrl} rel="noopener noreferrer">
-          {section.telechargerGpx}
-        </a>
+        <div className="aa-parcours-accueil__telechargement">
+          <a
+            className="aa-lien-texte aa-parcours-accueil__gpx"
+            download={gpxLocal ? '' : undefined}
+            href={gpxUrl}
+            rel={gpxLocal ? undefined : 'noopener noreferrer'}
+          >
+            {section.telechargerGpx}
+          </a>
+          {/* Le fichier part sur une montre : la réserve doit suivre le lien,
+              pas seulement l'en-tête de section. */}
+          <p className="aa-note aa-parcours-accueil__gpx-note" role="note">{section.avertissementVariation}</p>
+        </div>
       ) : null}
       {points !== null && points.length > 0 ? (
         <div className="aa-parcours-accueil__passages">

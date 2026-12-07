@@ -94,9 +94,9 @@ export const fr = {
   },
   accueil: {
     metadata: {
-      title: 'Week-end Sportif Aït Aïssi',
+      title: 'Trail d’Aït Aïssi — Week-end Sportif Aït Aïssi',
       description:
-        'Deux trails au départ du stade Agni Lhoudh, au village d’Aït Aïssi. Dates, épreuves, parcours et informations pratiques de l’édition 2027.',
+        'Deux trails, 28 km et 13 km, au départ du stade Agni Lhoudh, au village d’Aït Aïssi (Yakouren). Dates, épreuves, parcours et informations pratiques de l’édition 2027.',
     },
     hero: {
       photoAlt: 'Coureurs rassemblés au départ du trail, au stade Agni Lhoudh, édition 2026',
@@ -280,6 +280,8 @@ export const fr = {
       annonceViz:
         'La carte en relief et le profil altimétrique seront publiés avec le tracé officiel. En attendant, comparez les fiches et téléchargez les tracés GPX.',
       telechargerGpx: 'Télécharger le tracé GPX',
+      avertissementVariation:
+        'Tracés, distances et dénivelés sont communiqués à titre indicatif. L’organisation se réserve le droit de les modifier, jusqu’au jour de la course, pour s’adapter aux conditions météorologiques, à l’état des sentiers ou à la sécurité des coureurs.',
       pointsDePassage: 'Points de passage',
       troncon: {
         deuxMorceaux: '{a} et {b}',
@@ -318,7 +320,7 @@ export const fr = {
     echecCarte:
       'La carte n’a pas pu se charger — fond de carte injoignable ou connexion interrompue. Le détail du parcours reste donné ci-dessus.',
     afficher: 'Afficher la carte du relief',
-    chargement: 'Chargement de la carte de {nom}…',
+    chargement: 'Chargement de la carte — {nom}…',
     chargementDiffere: 'La carte du relief se charge à l’affichage de cette section.',
     vue3d: 'Vue 3D',
     satellite: 'Satellite',
@@ -393,7 +395,7 @@ export const fr = {
     syntheseProfil:
       '{distance}, altitude {min} à {max}, {dplus} de D+. Technicité : {parts} de la distance.',
     part: '{palier} {valeur} %',
-    titre: 'Profil altimétrique de {nom} : {synthese}',
+    titre: 'Profil altimétrique — {nom} : {synthese}',
     axeKm: 'km',
     marqueurKm: ' · {repere}',
     marqueurDplus: ' · +{valeur} m D+',
@@ -413,7 +415,7 @@ export const fr = {
     surtitre: 'Ravitaillements',
     titre: 'Où boire, où manger',
     intro:
-      'Chaque épreuve a ses propres points de ravitaillement : quatre sur la Grande Boucle, deux sur la Boucle Moyenne. Ils sont pensés pour le relief : on y repart rarement sur du plat, alors mieux vaut y arriver en ayant déjà bu et mangé un peu, sans attendre la soif.',
+      'Chaque épreuve a ses propres points de ravitaillement : quatre sur le 28 km, deux sur le 13 km. Ils sont pensés pour le relief : on y repart rarement sur du plat, alors mieux vaut y arriver en ayant déjà bu et mangé un peu, sans attendre la soif.',
     stats: {
       points: 'Points',
       plusLongTroncon: 'Plus long tronçon sans ravitaillement',
@@ -529,7 +531,7 @@ export const fr = {
         effacer: 'Effacer les filtres',
       },
       tableau: {
-        aria: 'Classement de {epreuve}',
+        aria: 'Classement — {epreuve}',
         rang: 'Rang',
         dossard: 'Dossard',
         temps: 'Temps',
@@ -860,7 +862,7 @@ export const fr = {
         obligatoire: 'Indique si tu cours en femme ou en homme.',
       },
       wilaya: {
-        obligatoire: 'Choisis ta wilaya, ou « Étranger ».',
+        obligatoire: 'Choisis ta wilaya.',
       },
       pays: {
         obligatoire: 'Indique ton pays de résidence.',
@@ -927,6 +929,11 @@ export const fr = {
       etatFait: '— fait',
       suite:
         'Vous compléterez ensuite votre inscription sur l’écran suivant — identité et épreuve, décharge et règlement, puis preuve de paiement. Un fil d’étapes vous y accompagne jusqu’à la validation de votre dossard.',
+      /** Accompagnement par téléphone (demande PO, 06/12/2026). */
+      aide: {
+        titre: 'Besoin d’aide pour vous inscrire ?',
+        texte: 'Appelez-nous, nous vous accompagnons pas à pas.',
+      },
     },
   },
   /** Page d'inscription (serveur : `page`) et son formulaire client (`form`), story 13.4.2. */
@@ -974,11 +981,6 @@ export const fr = {
         apres:
           'faute de preuve de paiement dans le délai, et ta place a été rendue. Enregistre de nouveau ton inscription pour la reprendre : s’il reste une place, elle t’est réservée avec un nouveau délai ; sinon, tu passes en liste d’attente.',
       },
-      echeance: {
-        avant: 'Ta place est réservée. Dépose ta preuve de paiement avant le',
-        separateur: ' :',
-        apres: 'passé ce délai, l’inscription expire et la place repart aux autres coureurs.',
-      },
       attente: {
         avant: 'Les dossards sont tous pris : ton inscription est enregistrée en',
         liste: 'liste d’attente',
@@ -1008,9 +1010,6 @@ export const fr = {
         wilaya: 'Wilaya de provenance',
         choisirWilaya: 'Choisir ta wilaya',
         etranger: 'Étranger',
-        aideWilaya: 'Là où tu résides. Tu vis hors d’Algérie : choisis « Étranger ».',
-        pays: 'Pays de résidence',
-        choisirPays: 'Choisir ton pays',
       },
       epreuve: {
         legende: 'Ton épreuve',
@@ -1070,6 +1069,12 @@ export const fr = {
     },
   },
   /** Fil d'étapes du dossier coureur, partagé par les écrans d'inscription (story 13.4.3). */
+  encartEcheance: {
+    titre: 'Ta place est réservée jusqu’au',
+    texte: 'Dépose ta preuve de paiement avant cette date. Passé ce délai,',
+    fort: 'ton inscription expire et ta place est libérée',
+    fin: 'pour un autre coureur.',
+  },
   filEtapes: {
     aria: 'Étapes du dossier',
     fait: 'Fait',
@@ -1330,7 +1335,7 @@ export const fr = {
         'Deux façons de régler : depuis l’application BaridiMob, ou au guichet d’un bureau de poste. Déroule celle qui te concerne.',
       montant: '{montant} DA',
       baridimob: {
-        titre: 'Payer avec BaridiMob (virement CCP à CCP)',
+        titre: 'Payer avec BaridiMob (virement compte à compte)',
         infographie: 'Infographie : payer avec BaridiMob en 9 étapes, détaillées ci-dessous.',
         agrandir: 'Ouvrir l’image en grand',
         aSaisir: 'À saisir dans BaridiMob',
@@ -1348,7 +1353,7 @@ export const fr = {
         e9: 'Une fois le virement effectué, télécharge le justificatif : c’est lui que tu déposeras ci-dessous.',
       },
       guichet: {
-        titre: 'Verser au guichet d’un bureau de poste',
+        titre: 'Verser au guichet d’un bureau de poste (virement CCP)',
         e1: 'Présente-toi dans un bureau de poste avec ta pièce d’identité.',
         e2: 'Demande un bordereau de versement sur compte CCP.',
         e3: 'Reporte le numéro de compte CCP du bénéficiaire et le nom du titulaire.',

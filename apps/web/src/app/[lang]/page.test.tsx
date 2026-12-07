@@ -80,7 +80,7 @@ const VUE_PARCOURS_ACCUEIL = {
   epreuves: [
     {
       slug: 'longue',
-      nom: 'La Grande Boucle',
+      nom: 'Le 28 km',
       distanceKm: 28,
       gpxUrl: 'https://files.exemple.dz/longue.gpx',
       metriques: null,
@@ -88,7 +88,7 @@ const VUE_PARCOURS_ACCUEIL = {
     },
     {
       slug: 'moyenne',
-      nom: 'La Boucle Moyenne',
+      nom: 'Le 13 km',
       distanceKm: 28,
       gpxUrl: null,
       metriques: null,
@@ -122,6 +122,19 @@ describe('accueil vitrine — date de course pilotée depuis l’administration'
       dateCourseMock.date = avant;
     }
   }
+
+  it('JSON-LD SportsEvent : absent avec une saison, présent avec la date publiée', async () => {
+    expect(await rendreAvec('printemps 2027', 'au printemps 2027')).not.toContain('SportsEvent');
+    const avant = dateCourseMock.date;
+    dateCourseMock.date = { libelle: '26 mars 2027', phrase: 'le 26 mars 2027', iso: '2027-03-26' } as typeof avant;
+    try {
+      const html = await renduAccueil();
+      expect(html).toContain('"@type":"SportsEvent"');
+      expect(html).toContain('"startDate":"2027-03-26"');
+    } finally {
+      dateCourseMock.date = avant;
+    }
+  });
 
   it('date cachée : la saison partout, jamais le jour', async () => {
     const html = await rendreAvec('printemps 2027', 'au printemps 2027');
@@ -213,7 +226,7 @@ describe('accueil vitrine — rendu statique', () => {
     expect(html).toContain('Épreuve phare');
     expect(html.match(/Épreuve phare/g)).toHaveLength(1);
     expect(html).toContain('Le Grand Trail d’Aït Aïssi');
-    expect(html).toContain('La Boucle Moyenne');
+    expect(html).toContain('Le 13 km');
     expect(html).toContain('Une boucle au départ du stade Agni Lhoudh');
     expect(html).toContain('Le même départ et les mêmes sentiers');
     expect(html).not.toContain('Trail long — 35 km');
@@ -404,8 +417,8 @@ describe('accueil vitrine — section parcours (story 9.3)', () => {
       expect(radio).toContain('name="epreuve-parcours-accueil"');
     }
     expect(radios[0]).toContain('checked');
-    expect(section).toContain('La Grande Boucle');
-    expect(section).toContain('La Boucle Moyenne');
+    expect(section).toContain('Le 28 km');
+    expect(section).toContain('Le 13 km');
     expect(section).toContain('href="https://files.exemple.dz/longue.gpx"');
   });
 
@@ -685,7 +698,7 @@ describe('accueil vitrine — traduit en arabe (13.3.2)', () => {
 
   it('metadata : title et description en arabe, canonical sous /ar', async () => {
     const meta = await generateMetadata({ params: PARAMS_AR });
-    expect(meta.title).toBe(ar.accueil.metadata.title);
+    expect(meta.title).toEqual({ absolute: ar.accueil.metadata.title });
     expect(meta.description).toBe(ar.accueil.metadata.description);
     expect(String(meta.description)).toMatch(/[\u0600-\u06FF]/);
     expect(meta.alternates?.canonical).toBe('/ar');
@@ -693,7 +706,7 @@ describe('accueil vitrine — traduit en arabe (13.3.2)', () => {
 
   it('metadata fr inchangée', async () => {
     const meta = await generateMetadata({ params: PARAMS_FR });
-    expect(meta.title).toBe('Week-end Sportif Aït Aïssi');
+    expect(meta.title).toEqual({ absolute: 'Trail d’Aït Aïssi — Week-end Sportif Aït Aïssi' });
     expect(meta.alternates?.canonical).toBe('/');
   });
 });

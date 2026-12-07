@@ -138,6 +138,18 @@ describe('/inscription — cycle de vie du dossier', () => {
     serviceMock.getInscriptionState.mockResolvedValue(etat('en constitution'));
     const html = await rendu();
     expect(html).toContain('FORMULAIRE-INSCRIPTION');
-    expect(html).toContain('Ta place est réservée');
+    expect(html).toContain('Ta place est réservée jusqu’au');
+    // Échéance 22:59 UTC rendue à l'heure d'Alger (UTC+1) : 23:59, pas 22:59.
+    expect(html.replaceAll('<!-- -->', '')).toMatch(/23\s?:\s?59|23h59/);
+    expect(html).toContain('ton inscription expire et ta place est libérée');
+    expect(html).toContain('role="status"');
+  });
+
+  it('en constitution sans échéance connue : aucun encart', async () => {
+    serviceMock.getInscriptionState.mockResolvedValue(
+      etat('en constitution', { preuveDueAt: null }),
+    );
+    const html = await rendu();
+    expect(html).not.toContain('Ta place est réservée');
   });
 });

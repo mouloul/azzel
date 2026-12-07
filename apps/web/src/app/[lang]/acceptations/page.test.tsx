@@ -80,6 +80,40 @@ beforeEach(() => {
   });
 });
 
+describe('/acceptations — encart d’échéance de la preuve', () => {
+  const etat = (coureurStatus: string, preuveDueAt: string | null) => ({
+    edition: EDITION,
+    coureurStatus,
+    preuveDueAt,
+    documents: DOCUMENTS,
+    acceptances: ACCEPTANCES_VIERGES,
+  });
+
+  it('en constitution avec échéance : encart visible, conséquence dite, heure d’Alger', async () => {
+    inscriptionsServiceMock.getAcceptancesState.mockResolvedValue(
+      etat('en constitution', '2026-10-23T22:59:59.999Z'),
+    );
+    const html = await rendu();
+    expect(html).toContain('Ta place est réservée jusqu’au');
+    expect(html).toContain('ton inscription expire et ta place est libérée');
+    expect(html.replaceAll('<!-- -->', '')).toMatch(/23\s?:\s?59|23h59/);
+  });
+
+  it('sans échéance : aucun encart', async () => {
+    inscriptionsServiceMock.getAcceptancesState.mockResolvedValue(etat('en constitution', null));
+    const html = await rendu();
+    expect(html).not.toContain('Ta place est réservée');
+  });
+
+  it('hors constitution (page figée) : aucun encart', async () => {
+    inscriptionsServiceMock.getAcceptancesState.mockResolvedValue(
+      etat('en validation', '2026-10-23T22:59:59.999Z'),
+    );
+    const html = await rendu();
+    expect(html).not.toContain('Ta place est réservée');
+  });
+});
+
 describe('/acceptations — formulaire refondu (story 9.4)', () => {
   it('fil d’étapes : étape 2 courante, Inscription « Fait » avec lien de retour, rien vers l’avant', async () => {
     inscriptionsServiceMock.getAcceptancesState.mockResolvedValue({

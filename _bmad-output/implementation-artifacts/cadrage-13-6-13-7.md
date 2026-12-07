@@ -44,6 +44,6 @@ Les chemins sont relatifs à `apps/web/src/`.
 ## Ordre et migrations
 - Aucun recoupement de slug entre les deux stories. Ordre retenu : 13.7, puis 13.6.
 - Numéros de migration :
-  - `main` : `inscriptions/0051` ;
-  - branche : `iam/0052` ;
-  - à venir : 13.5 en 0053, 13.7 en 0054, 13.6 en 0055.
+  - `main` : `inscriptions/0051` à `0055`, `contenus/0054` ;
+  - branche : `iam/0056` (renommée depuis 0052 à la fusion du 07/12) ;
+  - à venir : 13.5 en 0057, 13.7 en 0058, 13.6 en 0059.

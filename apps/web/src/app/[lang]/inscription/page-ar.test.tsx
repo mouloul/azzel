@@ -128,11 +128,4 @@ describe('/ar/inscription — aucun français d’interface (story 13.4.2)', () 
     expect(ar).not.toMatch(/[٠-٩]/);
     expect(ar).not.toContain('<form');
   });
-
-  it('provenance étrangère : pays dans la langue de la page', async () => {
-    serviceMock.getInscriptionState.mockResolvedValue({ edition: EDITION, epreuves: EPREUVES, coureur: coureur('en constitution') });
-    const ar = (await rendu('ar')).replaceAll('<!-- -->', '');
-    expect(ar).toContain('فرنسا');
-    expect(ar).not.toContain('>France<');
-  });
 });

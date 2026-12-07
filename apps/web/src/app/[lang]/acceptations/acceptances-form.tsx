@@ -17,6 +17,7 @@ import { ValeurLtr } from '@/components/valeur-ltr';
 import { attributsContenuBase } from '@/lib/contenu-base';
 import { dateHeureDansLaLangue } from '@/lib/date-heure';
 import { erreurAffichee } from '@/lib/erreur-affichee';
+import { suivreEvenement } from '@/lib/stats-evenement';
 
 import type { AcceptancesState, DocumentSummary } from '@/modules/inscriptions/service';
 
@@ -177,6 +178,8 @@ export function AcceptancesForm({
         }
         return;
       }
+      // Mesure : avant la navigation, qui démonte la page.
+      suivreEvenement('acceptations-signees');
       // Le serveur indique la pièce suivante ; chemin interne uniquement.
       let suite = cheminLocalise(langue, '/espace-coureur');
       try {

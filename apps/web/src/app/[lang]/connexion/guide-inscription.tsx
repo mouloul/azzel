@@ -1,4 +1,6 @@
-import { interpoler, type Dictionnaire } from '@azzel/shared';
+import { LANGUE_PAR_DEFAUT, interpoler, type Dictionnaire, type Langue } from '@azzel/shared';
+
+import { ValeurLtr } from '@/components/valeur-ltr';
 
 /**
  * Recette du 04/11/2026 — « Participer » tombait sur un champ email nu : rien
@@ -21,16 +23,29 @@ export type EtapeGuide = 'email' | 'code';
 
 export type TextesGuide = Dictionnaire['connexion']['guide'];
 
+const CONTACTS_ACCOMPAGNEMENT: readonly { nom: string; telephone: string }[] = [
+  { nom: 'Anis', telephone: '0669325625' },
+  { nom: 'Yanis', telephone: '0553114473' },
+];
+
+/** « 0669325625 » → « 0669 32 56 25 » : groupement usuel d'un mobile algérien. */
+function numeroLisible(telephone: string): string {
+  return telephone.replace(/^(\d{4})(\d{2})(\d{2})(\d{2})$/, '$1 $2 $3 $4');
+}
+
 export function GuideInscription({
   etape,
   textes,
   duree,
+  langue = LANGUE_PAR_DEFAUT,
 }: {
   etape: EtapeGuide;
   /** Textes du guide dans la langue de la page (`connexion.guide`). */
   textes: TextesGuide;
   /** Durée de validité du code, déjà rédigée (« 10 minutes »). */
   duree: string;
+  /** Langue de la page : isole les numéros de téléphone en `ltr` hors français. */
+  langue?: Langue;
 }) {
   const indexCourante = etape === 'email' ? 0 : 1;
   const etapes = [
@@ -82,6 +97,39 @@ export function GuideInscription({
         })}
       </ol>
       <p className="guide-inscription__suite">{textes.suite}</p>
+      {/* Accompagnement par téléphone (demande PO, 06/12/2026) : des bénévoles
+          aident les coureurs peu à l'aise avec le formulaire. */}
+      <div className="guide-inscription__aide">
+        <p className="guide-inscription__aide-titre">{textes.aide.titre}</p>
+        <p>{textes.aide.texte}</p>
+        <ul className="guide-inscription__contacts">
+          {CONTACTS_ACCOMPAGNEMENT.map((contact) => (
+            <li key={contact.telephone}>
+              <a className="guide-inscription__contact" href={`tel:${contact.telephone}`}>
+                <svg
+                  className="guide-inscription__contact-icone"
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" />
+                </svg>
+                <span className="guide-inscription__contact-nom">{contact.nom}</span>
+                <span className="guide-inscription__contact-numero">
+                  <ValeurLtr langue={langue}>{numeroLisible(contact.telephone)}</ValeurLtr>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
     </aside>
   );
 }

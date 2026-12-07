@@ -30,7 +30,7 @@ const BLOCS = [
       'L’épreuve phare, au départ du stade Agni Lhoudh.\n\nDénivelé positif : à confirmer par le comité.\nRavitaillements : à confirmer par le comité.',
     epreuve: {
       slug: 'longue',
-      nom: 'La Grande Boucle',
+      nom: 'Le 28 km',
       distanceKm: 28,
       gpxUrl: 'https://files.exemple.dz/longue.gpx',
     },
@@ -41,7 +41,7 @@ const BLOCS = [
     corps: 'Une distance plus courte, le même jour.<script>alert("xss")</script>',
     epreuve: {
       slug: 'moyenne',
-      nom: 'La Boucle Moyenne',
+      nom: 'Le 13 km',
       distanceKm: 12,
       gpxUrl: 'javascript:alert(document.domain)',
     },
@@ -72,7 +72,7 @@ describe('page /parcours — rendu public', () => {
     expect(html).toContain('Les parcours');
     expect(html).toContain('Choisir l’épreuve');
     expect(html).toContain('Le Grand Trail d’Aït Aïssi');
-    expect(html).toContain('La Boucle Moyenne');
+    expect(html).toContain('Le 13 km');
     // Fiche technique rédigée depuis le relevé : relief, effort, pentes.
     expect(html).toContain('Relief');
     expect(html).toContain('km-effort');

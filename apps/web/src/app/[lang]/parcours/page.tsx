@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { cheminLocalise, dictionnaire, type Langue } from '@azzel/shared';
@@ -7,17 +8,24 @@ import { presentationsEpreuves } from '@/components/presentations-epreuves';
 import { RavitaillementsListe } from '@/components/ravitaillements-liste';
 import { SectionParcours } from '@/components/section-parcours';
 import { lectureBornee } from '@/lib/lecture-bornee';
+import { NOM_SITE, partage } from '@/lib/seo';
 import { getParcoursDoc } from '@/modules/contenus/parcours/lecture';
 import { getSectionParcours, SECTION_PARCOURS_VIDE } from '@/modules/contenus/section-parcours';
 
 import '../../vitrine-textes.css';
 import '../../vue-parcours.css';
-import { langueDePage, metadonneesDictionnaire, type PropsLangue } from '@/lib/alternates';
+import { langueDePage, metadonneesDePage, type PropsLangue } from '@/lib/alternates';
 
 export const dynamic = 'force-dynamic';
 
-export function generateMetadata({ params }: PropsLangue) {
-  return metadonneesDictionnaire(params, '/parcours', (d) => d.parcours.metadata);
+export async function generateMetadata({ params }: PropsLangue): Promise<Metadata> {
+  const langue = await langueDePage(params);
+  const { title, description } = dictionnaire(langue).parcours.metadata;
+  return metadonneesDePage(params, '/parcours', {
+    title,
+    description,
+    ...partage({ titre: `${title} — ${NOM_SITE}`, description, chemin: '/parcours', langue }),
+  });
 }
 
 export default async function ParcoursPage({ params }: PropsLangue) {
@@ -52,7 +60,7 @@ export default async function ParcoursPage({ params }: PropsLangue) {
   return (
     <>
       <Frise />
-      {/* Même vue que l'accueil (sélecteur Grande Boucle / Boucle Moyenne, carte en relief,
+      {/* Même vue que l'accueil (sélecteur 28 km / 13 km, carte en relief,
           profil) : une seule composition pour les deux pages. */}
       <SectionParcours
         langue={langue}

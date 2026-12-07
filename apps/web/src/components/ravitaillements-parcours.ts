@@ -12,9 +12,9 @@ import { PARCOURS_DOC } from '@/modules/contenus/parcours/lecture';
  * fichier ne garde que le texte rédigé. Un écart comme « +186 m » ici au-dessus
  * de « +144 m » dans les points de passage ne peut donc plus réapparaître.
  *
- * Décision du comité du 17/11/2026 : les deux postes de la Boucle Moyenne
- * lui sont PROPRES — ils tombent à 949 m et 514 m des postes de la Grande
- * Boucle. Six postes distincts à armer, donc, et non quatre dont deux
+ * Décision du comité du 17/11/2026 : les deux postes du 13 km
+ * lui sont PROPRES — ils tombent à 949 m et 514 m des postes du
+ * 28 km. Six postes distincts à armer, donc, et non quatre dont deux
  * partagés. Placés aux km 5,81 et 10,13 du relevé de la montre, ils sont aux
  * km 6,1 et 10,4 depuis le stade : le relevé commençait 286 m après le
  * départ (prefixeBase dans parcours.config.json).
@@ -43,8 +43,8 @@ export interface EpreuveRavitaillements {
 }
 
 const EPREUVES = [
-  { slug: 'longue', nom: 'La Grande Boucle' },
-  { slug: 'moyenne', nom: 'La Boucle Moyenne' },
+  { slug: 'longue', nom: 'Le 28 km' },
+  { slug: 'moyenne', nom: 'Le 13 km' },
 ] as const;
 
 function servicesDe(id: string, langue: Langue): readonly string[] {

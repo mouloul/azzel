@@ -82,4 +82,7 @@ Voir `cadrage-13-6-13-7.md` § 13.6.
 
 ## Spec Change Log
 
+- 2026-12-07 (session) : numéro de migration seulement, intention inchangée. `main` occupe déjà 0055 (`inscriptions/0055_reglement_changement_parcours.sql`). La migration de cette story devient `0059_documents_traductions.sql`. La mention « 0055 » de la section figée se lit 0059.
+- Le règlement en vigueur est celui modifié par `0055_reglement_changement_parcours.sql` (main). La traduction semée doit partir de ce texte, et `source_version` doit valoir la version posée par cette migration.
+
 ## Review Triage Log

@@ -85,9 +85,9 @@ export const en: Dictionnaire = {
   },
   accueil: {
     metadata: {
-      title: 'Aït Aïssi Sports Weekend',
+      title: 'Aït Aïssi Trail — Aït Aïssi Sports Weekend',
       description:
-        'Two trail races starting at the Agni Lhoudh stadium, in the village of Aït Aïssi. Dates, races, courses and practical information for the 2027 edition.',
+        'Two trail races, 28 km and 13 km, starting at the Agni Lhoudh stadium, in the village of Aït Aïssi (Yakouren). Dates, races, courses and practical information for the 2027 edition.',
     },
     hero: {
       photoAlt: 'Runners gathered at the start of the trail, at the Agni Lhoudh stadium, 2026 edition',
@@ -269,6 +269,8 @@ export const en: Dictionnaire = {
       annonceViz:
         'The 3D relief map and the elevation profile will be published with the official route. In the meantime, compare the cards and download the GPX tracks.',
       telechargerGpx: 'Download the GPX track',
+      avertissementVariation:
+        'Routes, distances and elevation are given as a guide. The organisers reserve the right to change them, up to race day, to adapt to the weather, the state of the trails or runners’ safety.',
       pointsDePassage: 'Waypoints',
       troncon: {
         deuxMorceaux: '{a} and {b}',
@@ -307,7 +309,7 @@ export const en: Dictionnaire = {
     echecCarte:
       'The map could not be loaded — the base map is unreachable or the connection was interrupted. The course details remain available above.',
     afficher: 'Show the relief map',
-    chargement: 'Loading the map of {nom}…',
+    chargement: 'Loading the map — {nom}…',
     chargementDiffere: 'The relief map loads when this section comes into view.',
     vue3d: '3D view',
     satellite: 'Satellite',
@@ -382,7 +384,7 @@ export const en: Dictionnaire = {
     syntheseProfil:
       '{distance}, altitude {min} to {max}, {dplus} of elevation gain. Technicality: {parts} of the distance.',
     part: '{palier} {valeur} %',
-    titre: 'Elevation profile of {nom}: {synthese}',
+    titre: 'Elevation profile — {nom}: {synthese}',
     axeKm: 'km',
     marqueurKm: ' · {repere}',
     marqueurDplus: ' · +{valeur} m gain',
@@ -402,7 +404,7 @@ export const en: Dictionnaire = {
     surtitre: 'Aid stations',
     titre: 'Where to drink, where to eat',
     intro:
-      'Each race has its own aid stations: four on the Grande Boucle, two on the Boucle Moyenne. They are planned around the terrain: you rarely set off from them on the flat, so it is best to arrive having already drunk and eaten a little, without waiting for thirst.',
+      'Each race has its own aid stations: four on the 28 km, two on the 13 km. They are planned around the terrain: you rarely set off from them on the flat, so it is best to arrive having already drunk and eaten a little, without waiting for thirst.',
     stats: {
       points: 'Stations',
       plusLongTroncon: 'Longest stretch without an aid station',
@@ -517,7 +519,7 @@ export const en: Dictionnaire = {
         effacer: 'Clear filters',
       },
       tableau: {
-        aria: 'Ranking of {epreuve}',
+        aria: 'Ranking — {epreuve}',
         rang: 'Rank',
         dossard: 'Bib',
         temps: 'Time',
@@ -836,7 +838,7 @@ export const en: Dictionnaire = {
         obligatoire: 'Say whether you are running as a woman or as a man.',
       },
       wilaya: {
-        obligatoire: 'Choose your wilaya, or “Abroad”.',
+        obligatoire: 'Choose your wilaya.',
       },
       pays: {
         obligatoire: 'Enter your country of residence.',
@@ -901,6 +903,10 @@ export const en: Dictionnaire = {
       etatFait: '— done',
       suite:
         'You will then complete your registration on the next screen — identity and race, waiver and rules, then proof of payment. A step tracker guides you there until your bib is confirmed.',
+      aide: {
+        titre: 'Need help to register?',
+        texte: 'Give us a call, we will guide you step by step.',
+      },
     },
   },
   inscription: {
@@ -947,11 +953,6 @@ export const en: Dictionnaire = {
         apres:
           'for lack of proof of payment within the deadline, and your place has been released. Save your registration again to resume it: if a place is left, it is reserved for you with a new deadline; otherwise, you go on the waiting list.',
       },
-      echeance: {
-        avant: 'Your place is reserved. Submit your proof of payment before',
-        separateur: ':',
-        apres: 'after this deadline, the registration expires and the place goes to other runners.',
-      },
       attente: {
         avant: 'All bibs have been taken: your registration is saved on the',
         liste: 'waiting list',
@@ -981,9 +982,6 @@ export const en: Dictionnaire = {
         wilaya: 'Wilaya you are coming from',
         choisirWilaya: 'Choose your wilaya',
         etranger: 'Abroad',
-        aideWilaya: 'Where you live. If you live outside Algeria, choose “Abroad”.',
-        pays: 'Country of residence',
-        choisirPays: 'Choose your country',
       },
       epreuve: {
         legende: 'Your race',
@@ -1041,6 +1039,12 @@ export const en: Dictionnaire = {
       },
       reconnecter: 'Sign in again',
     },
+  },
+  encartEcheance: {
+    titre: 'Your place is reserved until',
+    texte: 'Submit your proof of payment before this date. After that,',
+    fort: 'your registration expires and your place is released',
+    fin: 'for another runner.',
   },
   filEtapes: {
     aria: 'Steps of your file',
@@ -1291,7 +1295,7 @@ export const en: Dictionnaire = {
         'Two ways to pay: from the BaridiMob app, or at the counter of a post office. Open the one that applies to you.',
       montant: '{montant} DA',
       baridimob: {
-        titre: 'Pay with BaridiMob (CCP-to-CCP transfer)',
+        titre: 'Pay with BaridiMob (account-to-account transfer)',
         infographie: 'Infographic: paying with BaridiMob in 9 steps, detailed below.',
         agrandir: 'Open the image full size',
         aSaisir: 'To enter in BaridiMob',
@@ -1309,7 +1313,7 @@ export const en: Dictionnaire = {
         e9: 'Once the transfer is made, download the confirmation: this is what you will submit below.',
       },
       guichet: {
-        titre: 'Pay at the counter of a post office',
+        titre: 'Pay at the counter of a post office (CCP transfer)',
         e1: 'Go to a post office with your identity document.',
         e2: 'Ask for a payment slip for a CCP account.',
         e3: 'Fill in the beneficiary’s CCP account number and the account holder’s name.',

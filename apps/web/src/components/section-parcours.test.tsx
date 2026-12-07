@@ -2,6 +2,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { SectionParcours } from '@/components/section-parcours';
+import { AVERTISSEMENT_VARIATION_PARCOURS } from '@/modules/contenus/parcours/gpx-export';
+import { getParcoursDoc } from '@/modules/contenus/parcours/lecture';
+import { construireProfilEpreuve } from '@/modules/contenus/parcours/profil';
 import type {
   EpreuveSectionParcours,
   SectionParcoursView,
@@ -18,7 +21,7 @@ const GROUPE_FR = new Intl.NumberFormat('fr-FR');
 function epreuveActuelle(overrides: Partial<EpreuveSectionParcours> = {}): EpreuveSectionParcours {
   return {
     slug: 'longue',
-    nom: 'La Grande Boucle — 35 km',
+    nom: 'Le 28 km — 35 km',
     distanceKm: 35,
     gpxUrl: 'https://files.exemple.dz/longue.gpx',
     metriques: null,
@@ -32,7 +35,7 @@ const VUE_ACTUELLE: SectionParcoursView = {
     epreuveActuelle(),
     epreuveActuelle({
       slug: 'moyenne',
-      nom: 'La Boucle Moyenne — 12 km',
+      nom: 'Le 13 km — 12 km',
       distanceKm: 12,
       gpxUrl: null,
     }),
@@ -66,7 +69,7 @@ const VUE_EPOPEE_11: SectionParcoursView = {
     }),
     epreuveActuelle({
       slug: 'moyenne',
-      nom: 'La Boucle Moyenne — 12 km',
+      nom: 'Le 13 km — 12 km',
       distanceKm: 12,
       gpxUrl: null,
       metriques: {
@@ -136,8 +139,8 @@ describe('section parcours accueil — sélecteur sans JavaScript (story 9.3)', 
     );
     // Chaque panneau porte la fiche ENTIÈRE de son épreuve : nom + synthèse
     // dans le même article — jamais un kilométrage orphelin.
-    expect(panneau(html, 0)).toContain('La Grande Boucle — 35 km');
-    expect(panneau(html, 1)).toContain('La Boucle Moyenne — 12 km');
+    expect(panneau(html, 0)).toContain('Le 28 km — 35 km');
+    expect(panneau(html, 1)).toContain('Le 13 km — 12 km');
   });
 
   it('données réelles seulement : nom, distance, GPX https — rien de plus', () => {
@@ -227,7 +230,7 @@ describe('section parcours — détail des points de passage (retour comité 202
         epreuves: [
           {
             slug: 'longue',
-            nom: 'La Grande Boucle',
+            nom: 'Le 28 km',
             distanceKm: 28,
             gpxUrl: null,
             metriques: null,
@@ -270,5 +273,54 @@ describe('section parcours — liens localisés (13.3.1)', () => {
     const remplie = renderToStaticMarkup(<SectionParcours langue="ar" view={VUE_ACTUELLE} />);
     expect(remplie).toContain('href="/ar/parcours"');
     expect(remplie).not.toContain('href="/parcours"');
+  });
+});
+
+describe('section parcours — variation possible et GPX téléchargeable (retour comité)', () => {
+  const echapper = (texte: string) => texte.replace(/'/g, '&#x27;');
+
+  it('avertit que tracés et chiffres sont indicatifs et modifiables par l’organisation', () => {
+    const html = renderToStaticMarkup(<SectionParcours langue="fr" view={VUE_ACTUELLE} />);
+    expect(html).toContain(echapper(AVERTISSEMENT_VARIATION_PARCOURS));
+    // À côté du lien GPX : la réserve suit le fichier téléchargé.
+    expect(html).toMatch(/Télécharger le tracé GPX<\/a><p class="aa-note aa-parcours-accueil__gpx-note"/);
+    expect(html).not.toContain('Tracé provisoire');
+  });
+
+  it('vue vide : pas d’avertissement sans parcours affiché', () => {
+    const html = renderToStaticMarkup(<SectionParcours langue="fr" view={{ epreuves: [] }} />);
+    expect(html).not.toContain(echapper(AVERTISSEMENT_VARIATION_PARCOURS));
+  });
+
+  it('épreuve tracée sans GPX admin : lien vers le GPX généré, en téléchargement', () => {
+    const doc = getParcoursDoc();
+    const profil = doc === null ? null : construireProfilEpreuve(doc, 'moyenne');
+    expect(profil).not.toBeNull();
+    const html = renderToStaticMarkup(
+      <SectionParcours
+        langue="fr"
+        view={{
+          epreuves: [
+            {
+              slug: 'moyenne',
+              nom: 'Le 13 km',
+              distanceKm: 13,
+              gpxUrl: null,
+              metriques: null,
+              profil,
+              pointsDePassage: null,
+            },
+          ],
+        }}
+      />,
+    );
+    expect(html).toMatch(/<a[^>]*download=""[^>]*href="\/api\/parcours\/moyenne\/gpx"/);
+    expect(html).not.toContain('montre ou votre application GPS');
+  });
+
+  it('GPX admin https : il prime sur le GPX généré', () => {
+    const html = renderToStaticMarkup(<SectionParcours langue="fr" view={VUE_ACTUELLE} />);
+    expect(panneau(html, 0)).toContain('href="https://files.exemple.dz/longue.gpx"');
+    expect(panneau(html, 0)).not.toContain('/api/parcours/longue/gpx');
   });
 });

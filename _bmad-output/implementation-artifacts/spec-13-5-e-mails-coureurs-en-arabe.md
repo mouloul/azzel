@@ -90,4 +90,6 @@ Voir `cadrage-13-5.md`.
 
 ## Spec Change Log
 
+- 2026-12-07 (session) : si la story crée une migration, elle prend le numéro 0057, car `main` occupe 0051 à 0055 et `iam/0056_account_locale` est pris. Un compte réglé sur `en` reçoit le français tant que les gabarits anglais n'existent pas (13.8).
+
 ## Review Triage Log

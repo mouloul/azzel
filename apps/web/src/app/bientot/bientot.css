@@ -1,0 +1,371 @@
+/* Page de garde avec compte à rebours (portail d'ouverture).
+   Hero photo plein écran, dans l'ADN du hero de l'accueil : la section porte
+   `.aa-hero` (fond forêt, texte on-forest, voile, pilule contour) de globals.css.
+   Aucune couleur littérale : tokens uniquement. Le fond est la photo voilée,
+   sombre dans les deux thèmes : les encres sont celles du hero (on-forest,
+   ochre-300), pas celles du thème. */
+
+/* L'en-tête, le pied et l'onglet « Mon trail » portent la navigation du site :
+   avant l'ouverture, aucun lien ne doit mener ailleurs. */
+body:has(.page-garde) .site-header,
+body:has(.page-garde) .site-footer,
+body:has(.page-garde) .mon-trail {
+  display: none;
+}
+
+.page-garde {
+  min-height: 100vh;
+  /* Hauteur visible réelle sous la barre d'adresse mobile (repli : 100vh). */
+  min-height: 100dvh;
+  align-items: center;
+}
+
+/* Voile : même principe que le hero de l'accueil (arrêts 80–88 %, plus denses
+   en bas où se lisent le compte à rebours et le bouton), exprimé en tokens.
+   Doublé en thème sombre pour l'emporter sur la règle globale du voile. */
+.page-garde .aa-hero__veil,
+[data-theme='dark'] .page-garde .aa-hero__veil {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--forest-800) 82%, transparent) 0%,
+    color-mix(in srgb, var(--forest-800) 76%, transparent) 35%,
+    color-mix(in srgb, var(--forest-800) 80%, transparent) 65%,
+    color-mix(in srgb, var(--forest-800) 90%, transparent) 100%
+  );
+}
+
+.page-garde__corps {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--az-space-5);
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding: var(--az-space-6) var(--az-space-margin-mobile);
+  text-align: start;
+}
+
+/* Le contenu reste une colonne lisible, calée à gauche sur la photo. */
+.page-garde__corps > * {
+  max-width: 640px;
+}
+
+.page-garde__logo {
+  display: block;
+  height: 56px;
+  aspect-ratio: 540 / 140;
+  /* Fond toujours sombre (photo voilée) : version négative dans les deux thèmes. */
+  background-image: url('/charte/logos/aitaissi-logo-negatif.svg');
+  background-repeat: no-repeat;
+  background-position: left center;
+  background-size: contain;
+}
+
+.page-garde__surtitre {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ochre-300);
+}
+
+.page-garde__titre {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(44px, 11vw, 96px);
+  font-weight: 800;
+  line-height: 0.92;
+  text-transform: uppercase;
+  color: var(--on-forest);
+  text-wrap: balance;
+}
+
+/* Crête d'identité (.aa-crete) : plus d'espace au-dessus, déjà calée à gauche. */
+.page-garde__corps .aa-crete {
+  margin: calc(var(--az-space-2) * -1) 0 0;
+}
+
+.page-garde__accroche {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--on-forest);
+  text-wrap: balance;
+}
+
+/* Le récit : ton de conversation, lignes courtes pour rester lisible sur la photo. */
+.page-garde__recit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--az-space-3);
+  margin-top: calc(var(--az-space-2) * -1);
+}
+
+.page-garde__recit p {
+  margin: 0;
+  text-wrap: pretty;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--on-forest);
+}
+
+.page-garde__etiquette {
+  margin: 0 0 calc(var(--az-space-2) * -1);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ochre-300);
+}
+
+/* Au programme : une carte par épreuve, plus les sports à découvrir. Le
+   chiffre porte la carte, comme le rail de l'accueil. */
+.page-garde__programme {
+  display: flex;
+  flex-direction: column;
+  gap: var(--az-space-3);
+  width: 100%;
+}
+
+.page-garde__epreuves {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--az-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page-garde__epreuve {
+  display: flex;
+  flex-direction: column;
+  gap: var(--az-space-1);
+  padding: var(--az-space-4);
+  border: 1px solid var(--cloison);
+  border-radius: var(--az-radius-md);
+  background: color-mix(in srgb, var(--forest-800) 82%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+@supports not (backdrop-filter: blur(10px)) {
+  .page-garde__epreuve {
+    background: var(--forest-800);
+  }
+}
+
+.page-garde__epreuve-chiffre {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--on-forest);
+}
+
+.page-garde__epreuve-nom {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ochre-300);
+}
+
+.page-garde__epreuve-texte {
+  margin: var(--az-space-1) 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--on-forest);
+}
+
+.page-garde__decompte {
+  width: 100%;
+}
+
+.page-garde__unites {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--az-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cases vitrées, comme la fiche de l'accueil (fond forêt flouté, filet de cloison). */
+.page-garde__unite {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--az-space-1);
+  padding: var(--az-space-3) var(--az-space-1);
+  border: 1px solid var(--cloison);
+  border-radius: var(--az-radius-md);
+  background: color-mix(in srgb, var(--forest-800) 82%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+/* Repli sans backdrop-filter : fond plein. */
+@supports not (backdrop-filter: blur(10px)) {
+  .page-garde__unite {
+    background: var(--forest-800);
+  }
+}
+
+.page-garde__valeur {
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-forest);
+}
+
+.page-garde__libelle {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ochre-300);
+}
+
+.page-garde__date {
+  margin: 0;
+  font-size: var(--az-font-size-body-lg);
+  color: var(--on-forest);
+}
+
+/* Le bouton contour (couleurs : `.aa-hero .socle-action--contour`) ne porte pas
+   de marge propre ici : l'espacement vient du `gap` de la colonne. */
+.page-garde .aa-hero__actions {
+  margin: 0;
+}
+
+/* « Suivez-nous » : même registre que le surtitre, puis les liens en pilules
+   contour on-forest (cible ≥ 44 px, comme .socle-action). Les trois tiennent
+   sur une ligne dès ~400 px ; en dessous, ils passent à la ligne proprement. */
+.page-garde__suivre {
+  display: flex;
+  flex-direction: column;
+  gap: var(--az-space-3);
+}
+
+.page-garde__suivre-titre {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ochre-300);
+}
+
+.page-garde__suivre-texte {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--on-forest);
+}
+
+.reseaux-sociaux {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--az-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reseaux-sociaux__lien {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--az-space-2);
+  min-height: 44px;
+  padding: var(--az-space-2) var(--az-space-3);
+  border: 2px solid var(--on-forest);
+  border-radius: var(--az-radius-full);
+  color: var(--on-forest);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.reseaux-sociaux__lien:hover {
+  background: var(--on-forest);
+  color: var(--forest-surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reseaux-sociaux__lien {
+    transition: none;
+  }
+}
+
+@media (min-width: 640px) {
+  .page-garde__corps {
+    padding: var(--az-space-7) var(--az-space-gutter);
+  }
+
+  .page-garde__logo {
+    height: 64px;
+  }
+
+  .page-garde__accroche {
+    font-size: 32px;
+  }
+
+  .page-garde__recit p {
+    font-size: 18px;
+  }
+
+  .page-garde__epreuve-chiffre {
+    font-size: 34px;
+  }
+
+  .page-garde__unites {
+    gap: var(--az-space-3);
+  }
+
+  .page-garde__unite {
+    padding: var(--az-space-4) var(--az-space-2);
+  }
+
+  .page-garde__valeur {
+    font-size: 56px;
+  }
+
+  .page-garde__libelle {
+    font-size: 14px;
+    letter-spacing: 0.2em;
+  }
+}
+
+/* Sous 640 px, les trois cartes s'empilent : le texte de chacune reste lisible. */
+@media (max-width: 639px) {
+  .page-garde__epreuves {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Petits écrans (≤ 400 px) : le compte à rebours garde ses quatre colonnes,
+   compactées. */
+@media (max-width: 400px) {
+  .page-garde__valeur {
+    font-size: 30px;
+  }
+
+  .page-garde__libelle {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+  }
+}

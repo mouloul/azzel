@@ -62,23 +62,23 @@ describe('ravitaillements — chiffres tirés de parcours.json (retour comité 2
 });
 
 describe('ravitaillements — un bloc par épreuve (comité du 17/11/2026)', () => {
-  it('quatre postes sur la Grande Boucle, deux sur la Boucle Moyenne : six au total', () => {
+  it('quatre postes sur le 28 km, deux sur le 13 km : six au total', () => {
     expect(RAVITAILLEMENTS_EPREUVES.map((e) => e.slug)).toEqual(['longue', 'moyenne']);
     expect(longue?.points.map((p) => p.id)).toEqual(['ravito-1', 'ravito-2', 'ravito-3', 'ravito-4']);
     expect(moyenne?.points.map((p) => p.id)).toEqual(['moyenne-ravito-1', 'moyenne-ravito-2']);
     expect(RAVITAILLEMENTS_TOTAL).toBe(6);
   });
 
-  it('les postes de la Boucle Moyenne : km 5,81 et 10,13 de la montre, soit 6,09 et 10,42 depuis le stade', () => {
+  it('les postes du 13 km : km 5,81 et 10,13 de la montre, soit 6,09 et 10,42 depuis le stade', () => {
     expect(moyenne?.points[0]?.kilometre).toBeCloseTo(6.09, 2);
     expect(moyenne?.points[1]?.kilometre).toBeCloseTo(10.42, 2);
   });
 
   it('chaque bloc porte son titre, sa ligne de course et SES seules fiches', () => {
-    expect(bloc('longue')).toContain('La Grande Boucle');
+    expect(bloc('longue')).toContain('Le 28 km');
     expect(bloc('longue')).toContain(`28${NBSP}km`);
     expect((bloc('longue').match(/class="socle-carte aa-ravito"/g) ?? []).length).toBe(4);
-    expect(bloc('moyenne')).toContain('La Boucle Moyenne');
+    expect(bloc('moyenne')).toContain('Le 13 km');
     expect(bloc('moyenne')).toContain(`13${NBSP}km`);
     expect(bloc('moyenne')).toContain('Le fond de vallée');
     expect(bloc('moyenne')).toContain('Avant la remontée');

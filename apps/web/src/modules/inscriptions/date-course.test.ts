@@ -50,11 +50,11 @@ describe('dateCourseAffichee — ce que le public lit de la date de course', () 
 
 describe('libelleEpreuve — la distance n’est dite qu’une fois', () => {
   it('le nom contient déjà la distance : rien n’est ajouté', () => {
-    expect(libelleEpreuve('La Grande Boucle — 35 km', 35)).toBe('La Grande Boucle — 35 km');
+    expect(libelleEpreuve('Le 28 km — 35 km', 35)).toBe('Le 28 km — 35 km');
   });
 
   it('le nom ne la contient pas : elle est ajoutée', () => {
-    expect(libelleEpreuve('La Grande Boucle', 35)).toBe('La Grande Boucle (35 km)');
+    expect(libelleEpreuve('Le 28 km', 35)).toBe('Le 28 km (35 km)');
   });
 
   it('distance décimale', () => {
@@ -79,6 +79,7 @@ describe('getDateCourseVitrine — la date lue par l’accueil, sans session', (
     });
     expect(date.libelle).toBe('printemps 2027');
     expect(date.phrase).toBe('au printemps 2027');
+    expect(date.iso).toBeUndefined();
   });
 
   it('date publiée par l’organisation : le jour exact', async () => {
@@ -86,6 +87,8 @@ describe('getDateCourseVitrine — la date lue par l’accueil, sans session', (
       store: magasin({ raceDate: '2027-03-26', publique: true }),
     });
     expect(date.libelle).toBe('26 mars 2027');
+    // Date machine pour le JSON-LD (événement Google) : seulement si publiée.
+    expect(date.iso).toBe('2027-03-26');
   });
 
   it('aucune édition : « prochainement », jamais une date inventée', async () => {

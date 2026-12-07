@@ -11,6 +11,7 @@ import { DbUnavailableError, toApiError } from '@/modules/iam/errors';
 import { requireRolePage } from '@/modules/iam/session';
 
 import { AssistanceButton } from '@/components/assistance-button';
+import { EncartEcheance } from '@/components/encart-echeance';
 import { FilEtapes, etapesAcceptations } from '@/components/fil-etapes';
 import { lireTelephoneAssistance, readAssistancePhone } from '@/lib/assistance-phone';
 import { textesAssistance } from '@/lib/assistance-textes';
@@ -207,6 +208,7 @@ export default async function AcceptancesPage({ params }: Partial<PropsLangue> =
       }
     >
       <FilEtapes etapes={etapesAcceptations(state.coureurStatus, langue)} langue={langue} />
+      <EncartEcheance preuveDueAt={state.preuveDueAt} status={state.coureurStatus} langue={langue} />
     </AcceptancesForm>
   );
 }

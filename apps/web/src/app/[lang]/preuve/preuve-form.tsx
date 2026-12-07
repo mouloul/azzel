@@ -15,6 +15,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'r
 import { AssistanceButton } from '@/components/assistance-button';
 import { attributsContenuBase } from '@/lib/contenu-base';
 import { erreurAffichee } from '@/lib/erreur-affichee';
+import { suivreEvenement } from '@/lib/stats-evenement';
 
 import {
   MAX_PROOF_BYTES,
@@ -315,6 +316,7 @@ export function PreuveForm({
         typeof (candidate as PreuveSummary).format === 'string'
       ) {
         setRecue(candidate as PreuveSummary);
+        suivreEvenement('preuve-envoyee');
         setPreview(null);
         // Pas de router.refresh() : le dossier est passé en validation, la page
         // serveur rendrait désormais sa vue en lecture seule et démonterait ce

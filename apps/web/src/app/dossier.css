@@ -211,16 +211,59 @@
   color: var(--az-texte);
 }
 
-/* Échéance de dépôt : même traitement que l'encart d'attente, filet d'accent —
-   c'est une information datée à ne pas manquer, pas une alerte. */
+/* Échéance de dépôt : le seul encart qui annonce une perte (la place) si on le
+   rate — bordure complète, fond teinté d'accent, pictogramme et titre fort,
+   là où les autres encarts se contentent d'un filet. L'information reste
+   portée par le texte ; la teinte et l'icône ne font que la signaler.
+   Empilé en dessous de 480 px (icône au-dessus du texte) : lisible à 360 px. */
 .encart-echeance {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--az-space-4);
   margin: var(--az-space-4) 0 0;
   padding: var(--az-space-4);
-  border-inline-start: 4px solid var(--az-action);
-  background: var(--az-surface);
-  font-size: 15px;
+  border: 2px solid var(--az-action);
+  border-radius: var(--az-radius-md);
+  background: color-mix(in srgb, var(--az-action) 10%, var(--az-surface));
+  color: var(--az-texte);
+}
+
+.encart-echeance__icone {
+  flex: none;
+  color: var(--az-action);
+}
+
+.encart-echeance__corps {
+  display: grid;
+  gap: var(--az-space-2);
+  min-width: 0;
+}
+
+.encart-echeance__titre {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--az-texte);
+  overflow-wrap: anywhere;
+}
+
+.encart-echeance__date {
+  display: block;
+}
+
+.encart-echeance__texte {
+  margin: 0;
+  font-size: 16px;
   line-height: 1.5;
   color: var(--az-texte);
+}
+
+@media (max-width: 480px) {
+  .encart-echeance {
+    flex-direction: column;
+    gap: var(--az-space-2);
+  }
 }
 
 /* Montant à verser : un chiffre qu'on recopie sur un bordereau — il doit se

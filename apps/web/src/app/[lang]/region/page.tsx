@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { cheminLocalise, dictionnaire } from '@azzel/shared';
@@ -6,15 +7,22 @@ import { CorpsContenu } from '@/components/corps-contenu';
 import { Crete, Frise } from '@/components/frise';
 import { attributsContenuBase } from '@/lib/contenu-base';
 import { lectureBornee } from '@/lib/lecture-bornee';
+import { NOM_SITE, partage } from '@/lib/seo';
 import { getRegionPage, REGION_PAGE_VIDE } from '@/modules/contenus/service';
 
 import '../../vitrine-textes.css';
-import { langueDePage, metadonneesDictionnaire, type PropsLangue } from '@/lib/alternates';
+import { langueDePage, metadonneesDePage, type PropsLangue } from '@/lib/alternates';
 
 export const dynamic = 'force-dynamic';
 
-export function generateMetadata({ params }: PropsLangue) {
-  return metadonneesDictionnaire(params, '/region', (d) => d.region.metadata);
+export async function generateMetadata({ params }: PropsLangue): Promise<Metadata> {
+  const langue = await langueDePage(params);
+  const { title, description } = dictionnaire(langue).region.metadata;
+  return metadonneesDePage(params, '/region', {
+    title,
+    description,
+    ...partage({ titre: `${title} — ${NOM_SITE}`, description, chemin: '/region', langue }),
+  });
 }
 
 export default async function RegionPage({ params }: PropsLangue) {

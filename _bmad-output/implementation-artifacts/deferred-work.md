@@ -418,3 +418,7 @@ Revue à 4 couches (Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance
 - source_spec: `_bmad-output/implementation-artifacts/spec-13-4-2-erreurs-connexion-inscription.md`
   summary: Chemins d'erreur des formulaires client (connexion 429/réseau, inscription closed/401/champs) non testés automatiquement faute d'environnement DOM — à couvrir dans la recette manuelle sous /ar (scenarios-recette-epic-13.md, 13.9).
   evidence: revue 13.4.2.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-prod-vps-page-garde.md`
+  summary: Aucun test ne monte `CompteARebours` pour vérifier que le décompte à zéro déclenche bien `rechargerALOuverture` puis `location.reload`.
+  evidence: vitest en environnement `node` sans jsdom ; `page.test.tsx` fait un rendu statique (effets non exécutés). Un câblage cassé ne se verrait qu'à la vérification manuelle du 15/12 à 8 h (deploiement-production-vps.md § 8).

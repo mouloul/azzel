@@ -82,4 +82,6 @@ Voir `cadrage-13-6-13-7.md` § 13.7.
 
 ## Spec Change Log
 
+- 2026-12-07 (session) : numéro de migration seulement, intention inchangée. `main` occupe déjà 0051 à 0055 (`contenus/0054_parcours_28_km_13_km.sql`). La migration de cette story devient `modules/contenus/migrations/0058_contenus_traductions.sql`. La mention « 0054 » de la section figée se lit 0058.
+
 ## Review Triage Log

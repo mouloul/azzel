@@ -106,7 +106,8 @@ describe.skipIf(testUrls === null)('inscriptions — intégration Postgres (base
     vi.unstubAllEnvs();
     if (sql) {
       await sql`UPDATE edition SET registration_closes_at = TIMESTAMPTZ '2027-03-16T22:59:59Z'`;
-      await sql`UPDATE document SET version = 'v2' WHERE slug IN ('decharge', 'reglement')`;
+      await sql`UPDATE document SET version = 'v2' WHERE slug = 'decharge'`;
+      await sql`UPDATE document SET version = 'v3' WHERE slug = 'reglement'`;
     }
   });
 
@@ -854,10 +855,16 @@ describe.skipIf(testUrls === null)('inscriptions — intégration Postgres (base
       expect(await provenanceDe(session)).toEqual({ wilaya: '15', pays: null, hebergement: false });
     });
 
-    it('étranger avec pays : pays enregistré', async () => {
+    it('« Étranger » (ETR) : refus nommé sur wilaya, aucun coureur créé (édition nationale)', async () => {
       const session = await createSession();
-      await submitInscription(session, validInput({ wilaya: 'ETR', pays: 'FR' }), { store });
-      expect(await provenanceDe(session)).toEqual({ wilaya: 'ETR', pays: 'FR', hebergement: false });
+      const error = await submitInscription(
+        session,
+        validInput({ wilaya: 'ETR', pays: 'FR' }),
+        { store },
+      ).catch((caught: unknown) => caught);
+      expect(error).toBeInstanceOf(InvalidFieldsError);
+      expect(Object.keys((error as InvalidFieldsError).fields)).toEqual(['wilaya']);
+      expect(await provenanceDe(session)).toBeNull();
     });
 
     it('pays envoyé hors étranger : inscrit, pays NULL', async () => {
@@ -866,9 +873,11 @@ describe.skipIf(testUrls === null)('inscriptions — intégration Postgres (base
       expect(await provenanceDe(session)).toEqual({ wilaya: '16', pays: null, hebergement: false });
     });
 
-    it('quitter « Étranger » à la modification efface le pays', async () => {
+    it('dossier « Étranger » antérieur : choisir une wilaya à la modification efface le pays', async () => {
       const session = await createSession();
-      await submitInscription(session, validInput({ wilaya: 'ETR', pays: 'CA' }), { store });
+      await submitInscription(session, validInput({ wilaya: '06' }), { store });
+      // Dossier saisi quand « Étranger » était encore proposé.
+      await sql`UPDATE coureur SET wilaya = 'ETR', pays = 'CA' WHERE account_id = ${session.accountId}`;
       await submitInscription(session, validInput({ wilaya: '06', pays: 'CA' }), { store });
       expect(await provenanceDe(session)).toEqual({ wilaya: '06', pays: null, hebergement: false });
     });
@@ -1229,12 +1238,13 @@ describe.skipIf(testUrls === null)('inscriptions — intégration Postgres (base
     const epreuves = await sql`
       SELECT slug, distance_km::float8 AS distance_km FROM epreuve ORDER BY distance_km DESC
     `;
-    // Migration 0040 : la longue s'aligne sur le relevé GPX (28,0 km) et les
-    // noms ne portent plus la distance. La moyenne garde sa distance annoncée
-    // tant que son tracé court n'est pas défini.
+    // Migrations 0040 et 0052 : chaque épreuve s'aligne sur SON relevé GPX —
+    // la longue 28,0 km, la moyenne 13,0 km depuis qu'elle a son propre tracé
+    // (0040 l'avait laissée à 12,0, faute de relevé court). Les noms ne portent
+    // plus la distance.
     expect(epreuves).toEqual([
       { slug: 'longue', distance_km: 28 },
-      { slug: 'moyenne', distance_km: 12 },
+      { slug: 'moyenne', distance_km: 13 },
     ]);
 
     const documents = await sql`
@@ -1242,12 +1252,16 @@ describe.skipIf(testUrls === null)('inscriptions — intégration Postgres (base
     `;
     expect(documents.map((row) => row.slug)).toEqual(['decharge', 'reglement']);
     // Migrations 0048 et 0049 : les textes définitifs du comité d'organisation
-    // remplacent les textes provisoires de 0003, version v2.
+    // remplacent les textes provisoires de 0003, version v2. 0055 ajoute au
+    // règlement l'article « Changement de parcours » : v3.
     for (const document of documents) {
-      expect(document.version).toBe('v2');
+      expect(document.version).toBe(document.slug === 'reglement' ? 'v3' : 'v2');
       expect(document.content).not.toContain('TEXTE PROVISOIRE');
       expect(document.content).toContain('TRAIL AÏT AÏSSI – 2ᵉ ÉDITION 2027');
     }
+    const reglement = documents.find((row) => row.slug === 'reglement');
+    expect(reglement?.content).toContain('ARTICLE 5 – CHANGEMENT DE PARCOURS');
+    expect(reglement?.content).toContain('ARTICLE 15 – ACCEPTATION DU RÈGLEMENT');
 
     const colonnes = await sql`
       SELECT column_name FROM information_schema.columns
@@ -1486,7 +1500,7 @@ describe.skipIf(testUrls === null)('inscriptions — intégration Postgres (base
     const after = new Date();
 
     expect(result.decharge.version).toBe('v3');
-    expect(result.reglement.version).toBe('v2');
+    expect(result.reglement.version).toBe('v3');
 
     const rows = await sql`
       SELECT decharge_accepted_at, decharge_version, reglement_accepted_at, reglement_version
@@ -1494,7 +1508,7 @@ describe.skipIf(testUrls === null)('inscriptions — intégration Postgres (base
     `;
     const row = rows[0];
     expect(row?.decharge_version).toBe('v3');
-    expect(row?.reglement_version).toBe('v2');
+    expect(row?.reglement_version).toBe('v3');
     const dechargeAt = row?.decharge_accepted_at as Date;
     const reglementAt = row?.reglement_accepted_at as Date;
     // Marge d'horloge ±1 s : l'horodatage vient de now() côté Postgres (VM Docker),
@@ -1610,7 +1624,7 @@ describe.skipIf(testUrls === null)('inscriptions — intégration Postgres (base
     const apres = await getAcceptancesState(session, { store });
     expect(apres.coureurStatus).toBe('en constitution');
     expect(apres.acceptances.decharge).toMatchObject({ version: 'v2' });
-    expect(apres.acceptances.reglement).toMatchObject({ version: 'v2' });
+    expect(apres.acceptances.reglement).toMatchObject({ version: 'v3' });
     expect(apres.acceptances.decharge?.acceptedAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
   });
 });

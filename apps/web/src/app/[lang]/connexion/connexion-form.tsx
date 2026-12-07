@@ -14,6 +14,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { AssistanceButton } from '@/components/assistance-button';
 import { erreurAffichee } from '@/lib/erreur-affichee';
+import { suivreEvenement } from '@/lib/stats-evenement';
 import {
   CODE_TTL_MINUTES,
   COUREUR_HOME_PATH,
@@ -156,6 +157,15 @@ export function ConnexionForm({
         return;
       }
       setStep('code');
+      // Mesure : le même formulaire sert aux deux parcours, chacun son
+      // entonnoir. requestCode sert aussi au RENVOI du code : au premier
+      // envoi `step` vaut encore 'email' à ce stade, sur un renvoi il vaut déjà
+      // 'code' — on ne compte donc qu'une fois.
+      if (step === 'email') {
+        suivreEvenement(
+          parcours === 'inscription' ? 'inscription-email-envoye' : 'connexion-email-envoye',
+        );
+      }
       setCode('');
       setResendIn(RESEND_COOLDOWN_SEC);
     } catch {
@@ -188,7 +198,15 @@ export function ConnexionForm({
       }
       // Chaque rôle a son espace : l'organisateur allait dans l'espace
       // coureur, où rien ne le renvoyait vers l'administration.
-      router.replace(destinationApresConnexion(result.payload, langue));
+      const destination = destinationApresConnexion(result.payload, langue);
+      // Mesure : avant la navigation, qui démonte la page. `espace` sépare les
+      // retours de coureurs des connexions de l'organisation — c'est un rôle,
+      // pas une identité.
+      suivreEvenement(
+        parcours === 'inscription' ? 'inscription-compte-verifie' : 'connexion-reussie',
+        { espace: destination.startsWith('/admin') ? 'admin' : 'coureur' },
+      );
+      router.replace(destination);
     } catch {
       setError(networkError());
     } finally {
@@ -309,7 +327,7 @@ export function ConnexionForm({
           />
         </div>
       </article>
-      {guide ? <GuideInscription etape={step} textes={t.guide} duree={duree} /> : null}
+      {guide ? <GuideInscription etape={step} textes={t.guide} duree={duree} langue={langue} /> : null}
     </section>
   );
 }
