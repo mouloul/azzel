@@ -211,6 +211,11 @@ export interface EpreuveRecord {
 }
 
 export interface CoureurRecord {
+  /**
+   * Posé par `upsertCoureur` seulement : vrai quand l'appel a CRÉÉ le dossier
+   * (aucune ligne existante sous le verrou), faux pour une modification.
+   */
+  cree?: boolean;
   id: string;
   organisationId: string;
   accountId: string;
@@ -1576,7 +1581,7 @@ export function createInscriptionsStore(sql: Sql): InscriptionsStore {
               payload: { prenom: full.first_name, epreuve: full.epreuve_nom },
             });
           }
-          return toCoureurRecord(full);
+          return { ...toCoureurRecord(full), cree: existant === null };
         }),
       );
     },

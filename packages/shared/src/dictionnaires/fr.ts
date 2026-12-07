@@ -649,6 +649,10 @@ export const fr = {
         message: 'Une erreur inattendue est survenue.',
         action: 'Réessayez dans un instant.',
       },
+      langue_invalide: {
+        message: 'Cette langue n’est pas proposée.',
+        action: 'Choisis le français, l’arabe ou l’anglais.',
+      },
       network_error: {
         message: 'Connexion au serveur impossible.',
         action: 'Vérifiez votre connexion puis réessayez.',
@@ -1357,6 +1361,138 @@ export const fr = {
         montantDonnee: 'Montant : {montant}',
       },
     },
+  },
+  /** Espace coureur, e-dossard, checklist et statuts (story 13.4.4). */
+  espaceCoureur: {
+    metadata: { title: 'Espace coureur' },
+    surtitre: 'Espace coureur',
+    connexionIndisponible: {
+      titre: 'Connexion indisponible',
+      message: 'Connexion indisponible.',
+      action: 'Réessaie dans un instant.',
+    },
+    compte: {
+      titre: 'Tu es connecté',
+      leadAvant: 'Ton accès est lié à',
+      leadApres: '.',
+      session: 'Session ouverte le {date}',
+      unique:
+        'Session unique : te connecter sur un autre appareil déconnecte automatiquement celui-ci.',
+      deconnexion: 'Se déconnecter',
+      deconnexionEnCours: 'Déconnexion…',
+    },
+    dossier: {
+      surtitre: 'Dossier',
+      indisponible: 'Checklist indisponible',
+      aucuneEdition: {
+        titre: 'Aucune édition disponible',
+        texte: 'Aucune édition n’est configurée pour le moment. Réessaie plus tard.',
+      },
+      titre: 'Ton dossier — {edition}',
+      statut: 'Statut :',
+      lienEdossard: 'Ton e-dossard — QR à présenter au guichet',
+      fermees:
+        'Les inscriptions sont fermées : la checklist reste consultable, chaque page gère son propre état.',
+    },
+    recap: {
+      aria: 'Récapitulatif de ton inscription',
+      titre: 'Récapitulatif',
+      epreuve: 'Épreuve :',
+      categorie: 'Catégorie :',
+      tshirt: 'T-shirt :',
+      urgence: 'Contact d’urgence :',
+      course: 'Course :',
+    },
+    langueEmails: {
+      titre: 'Langue des e-mails',
+      lead: 'Choisis la langue des e-mails que tu recevras de l’organisation. Ce réglage ne change pas la langue du site.',
+      enregistrer: 'Enregistrer',
+      enCours: 'Enregistrement…',
+      succes: 'Langue des e-mails enregistrée.',
+    },
+  },
+  eDossard: {
+    metadata: { title: 'Ton e-dossard' },
+    surtitre: 'E-dossard',
+    revenirEspace: 'Revenir à mon espace',
+    retourEspace: 'Retour à mon espace',
+    aucuneEdition: {
+      titre: 'Aucune édition disponible',
+      texte: 'Aucune édition n’est configurée pour le moment. Réessaie plus tard.',
+    },
+    indisponible: {
+      titre: 'E-dossard indisponible',
+      hint: 'Si tu avais déjà ouvert cette page en ligne, ton e-dossard reste lisible hors-ligne.',
+    },
+    arrive: {
+      titre: 'Ton e-dossard arrive',
+      lead: 'Ton e-dossard sera prêt dès que ton dossier est validé par l’organisation.',
+      hint: 'Reviens ici après la validation : ton QR code s’affichera, prêt à présenter au guichet du retrait des dossards.',
+      revoirChecklist: 'Revoir ma checklist',
+    },
+    pret: {
+      surtitre: 'E-dossard — {edition}',
+      titre: 'Ton e-dossard est prêt',
+      lead: 'Présente ce QR code au guichet du retrait des dossards. Il reste lisible sans réseau.',
+      panneauAria: 'Ton dossard',
+      numeroAvenir: 'Numéro à venir',
+      numeroNote:
+        'Ton numéro est attribué par l’organisation avant la course — ton QR fonctionne déjà.',
+      badge: 'HORS-LIGNE PRÊT',
+      qrAria: 'QR e-dossard de {nom}',
+      qrLegende: 'Présente ce QR code au guichet du retrait des dossards.',
+      conseilTitre: 'Garde-le dans ta poche',
+      conseil:
+        'Ajoute cette page à l’écran d’accueil de ton téléphone (menu Partager → « Sur l’écran d’accueil ») : ton e-dossard reste lisible sans réseau, même des semaines plus tard.',
+    },
+  },
+  /** Pièces de la checklist, par identifiant de pièce, état et action (codes du service). */
+  checklist: {
+    pieces: {
+      email: 'Email vérifié',
+      epreuve: 'Épreuve choisie',
+      decharge: 'Décharge acceptée',
+      reglement: 'Règlement accepté',
+      preuve: 'Preuve de paiement CCP déposée',
+      validation: 'Dossier validé',
+    },
+    etats: {
+      fait: 'Fait',
+      refuse: 'Refusé',
+      expiree: 'Expirée',
+      aFaire: 'À faire',
+      enAttenteValidation: 'En attente de validation par l’organisation',
+      apresPreuve: 'Après ton justificatif de paiement',
+      indisponible: 'Indisponible (réessaie plus tard)',
+    },
+    noteExpiree:
+      'Inscription expirée faute de preuve dans le délai — modifie ton inscription pour la reprendre',
+    actions: {
+      inscrire: 'M’inscrire à l’édition {slug}',
+      modifier: 'Modifier mon inscription',
+      accepterDocuments: 'Accepter la décharge et le règlement',
+      documentsEnsemble: 'Les deux documents s’acceptent ensemble',
+      deposerPreuve: 'Dépose ta preuve de paiement CCP',
+      inscriptionsFermees: 'Inscriptions fermées',
+    },
+    compteur: {
+      une: '{faites} pièce sur {total}',
+      plusieurs: '{faites} pièces sur {total}',
+    },
+    bandeauValide: 'Dossier validé — dossard prêt',
+    refus: {
+      titre: 'Ton dossier a été refusé.',
+      motif: 'Motif : {motif}',
+    },
+  },
+  /** Statut du dossier tel que le lit le coureur (voir `statutAffiche`). */
+  statuts: {
+    enConstitution: 'En attente de justificatif de paiement',
+    enValidation: 'En attente de validation par l’organisation',
+    valide: 'Validé',
+    refuse: 'Refusé',
+    listeAttente: 'Liste d’attente',
+    expiree: 'Expirée',
   },
   selecteur: {
     aria: 'Langue',

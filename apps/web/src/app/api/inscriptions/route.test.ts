@@ -157,7 +157,7 @@ describe('POST /api/inscriptions', () => {
   it('story 13.4.1 — inscription sous ar : locale écrite, prochaine étape préfixée', async () => {
     iamServiceMock.getSession.mockResolvedValue(SESSION);
     iamServiceMock.setAccountLocale.mockResolvedValue(undefined);
-    inscriptionsServiceMock.submitInscription.mockResolvedValue(COUREUR);
+    inscriptionsServiceMock.submitInscription.mockResolvedValue({ ...COUREUR, cree: true });
     inscriptionsServiceMock.getChecklistState.mockResolvedValue({ pieces: [] });
 
     const response = await postInscriptions(
@@ -174,7 +174,7 @@ describe('POST /api/inscriptions', () => {
     iamServiceMock.getSession.mockResolvedValue(SESSION);
     iamServiceMock.setAccountLocale.mockReset();
     iamServiceMock.setAccountLocale.mockResolvedValue(undefined);
-    inscriptionsServiceMock.submitInscription.mockResolvedValue(COUREUR);
+    inscriptionsServiceMock.submitInscription.mockResolvedValue({ ...COUREUR, cree: true });
 
     await postInscriptions(postRequest(JSON.stringify({ epreuve: 'longue', langue: 'xx' })));
     expect(iamServiceMock.setAccountLocale).toHaveBeenCalledWith(SESSION, 'fr');
@@ -182,6 +182,32 @@ describe('POST /api/inscriptions', () => {
     iamServiceMock.setAccountLocale.mockClear();
     await postInscriptions(postRequest(JSON.stringify({ epreuve: 'longue' })));
     expect(iamServiceMock.setAccountLocale).not.toHaveBeenCalled();
+  });
+
+  it('story 13.4.4 — modification sous ar : locale inchangée, réponse sans indicateur de création', async () => {
+    iamServiceMock.getSession.mockResolvedValue(SESSION);
+    iamServiceMock.setAccountLocale.mockReset();
+    iamServiceMock.setAccountLocale.mockResolvedValue(undefined);
+    inscriptionsServiceMock.submitInscription.mockResolvedValue({ ...COUREUR, cree: false });
+    inscriptionsServiceMock.getChecklistState.mockResolvedValue({ pieces: [] });
+
+    const response = await postInscriptions(
+      postRequest(JSON.stringify({ epreuve: 'longue', langue: 'ar' })),
+    );
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { coureur: Record<string, unknown>; prochaineEtape: string };
+    expect(body.prochaineEtape).toBe('/ar/espace-coureur');
+    expect(body.coureur).not.toHaveProperty('cree');
+    expect(iamServiceMock.setAccountLocale).not.toHaveBeenCalled();
+
+    // Création : l'indicateur ne sort pas non plus dans la réponse.
+    inscriptionsServiceMock.submitInscription.mockResolvedValue({ ...COUREUR, cree: true });
+    const creation = await postInscriptions(
+      postRequest(JSON.stringify({ epreuve: 'longue', langue: 'ar' })),
+    );
+    expect(((await creation.json()) as { coureur: Record<string, unknown> }).coureur).not.toHaveProperty('cree');
+    expect(iamServiceMock.setAccountLocale).toHaveBeenCalledWith(SESSION, 'ar');
   });
 
   it('session + dossier complet : 200 avec le coureur, service appelé avec la session', async () => {

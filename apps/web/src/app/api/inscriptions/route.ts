@@ -98,9 +98,10 @@ export async function POST(request: NextRequest) {
   if (typeof body !== 'object' || body === null || Array.isArray(body)) {
     return errorResponse(toApiError(new InvalidBodyError()));
   }
-  let coureur: Awaited<ReturnType<typeof submitInscription>>;
+  let coureur: Omit<Awaited<ReturnType<typeof submitInscription>>, 'cree'>;
+  let cree = false;
   try {
-    coureur = await submitInscription(authenticated.session, body);
+    ({ cree = false, ...coureur } = await submitInscription(authenticated.session, body));
   } catch (error) {
     return errorResponse(toApiError(error));
   }
@@ -112,11 +113,13 @@ export async function POST(request: NextRequest) {
   // Le dossier est déjà écrit à ce stade : une panne de lecture de la
   // checklist ne doit pas faire croire à un échec d'enregistrement. On replie
   // alors sur l'espace coureur, qui affiche lui-même l'état du dossier.
-  // Une inscription soumise sous /ar écrit `locale='ar'` (la 13.5 y lira la
-  // langue des e-mails). Sans `langue` dans le corps, rien n'est réécrit. Un
-  // échec ici ne doit pas faire échouer une inscription déjà enregistrée.
+  // Une inscription CRÉÉE sous /ar écrit `locale='ar'` (la 13.5 y lira la
+  // langue des e-mails). Une modification n'y touche pas : le réglage explicite
+  // du coureur (`/api/coureur/langue`) prime sur la langue de la page. Sans
+  // `langue` dans le corps, rien n'est écrit. Un échec ici ne doit pas faire
+  // échouer une inscription déjà enregistrée.
   const langue = langueDuCorps(body);
-  if (langue) {
+  if (langue && cree) {
     try {
       await setAccountLocale(authenticated.session, langue);
     } catch (error) {

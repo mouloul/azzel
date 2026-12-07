@@ -419,3 +419,65 @@ describe('getChecklistState — consolidation des six pièces', () => {
     expect(store.decideDossier).not.toHaveBeenCalled();
   });
 });
+
+// Story 13.4.4 — chaque pièce porte un code d'état et d'action, en plus des
+// textes français que lisent apps/runners et l'administration.
+describe('getChecklistState — codes d’état et d’action (story 13.4.4)', () => {
+  it('sans inscription : épreuve « inscrire », décharge « accepter », preuve « déposer », état « à faire »', async () => {
+    const state = await getChecklistState(session, { store: buildChecklistStore({ coureur: null, preuve: null }) });
+    expect(piece(state, 'email').etat).toBe('fait');
+    expect(piece(state, 'epreuve').actionCode).toBe('inscrire');
+    expect(piece(state, 'decharge').actionCode).toBe('accepter-documents');
+    expect(piece(state, 'preuve').actionCode).toBe('deposer-preuve');
+    expect(piece(state, 'validation').etat).toBe('a-faire');
+  });
+
+  it('états secondaires : codes et textes français restent liés', async () => {
+    const apres = piece(
+      await getChecklistState(session, { store: buildChecklistStore({ coureur: ACCEPTATIONS_ACCEPTEES, preuve: null }) }),
+      'validation',
+    );
+    expect([apres.etat, apres.texteSecondaire]).toEqual(['apres-preuve', CHECKLIST_VALIDATION_APRES_PREUVE]);
+    const attente = piece(
+      await getChecklistState(session, {
+        store: buildChecklistStore({ coureur: { ...ACCEPTATIONS_ACCEPTEES, status: 'en validation' }, preuve: PREUVE }),
+      }),
+      'validation',
+    );
+    expect([attente.etat, attente.texteSecondaire]).toEqual(['en-attente-validation', CHECKLIST_VALIDATION_EN_ATTENTE]);
+    const expiree = piece(
+      await getChecklistState(session, { store: buildChecklistStore({ coureur: { ...ACCEPTATIONS_ACCEPTEES, status: 'expirée' }, preuve: null }) }),
+      'validation',
+    );
+    expect([expiree.etat, expiree.texteSecondaire, expiree.actionCode]).toEqual(['expiree', CHECKLIST_VALIDATION_EXPIREE, 'modifier']);
+  });
+
+  it('refusé avec motif : « refuse » ; refusé sans motif : « a-faire » comme l’interface d’avant', async () => {
+    const avec = piece(
+      await getChecklistState(session, {
+        store: buildChecklistStore({ coureur: { ...ACCEPTATIONS_ACCEPTEES, status: 'refusé', refusalReason: 'reçu illisible' }, preuve: PREUVE }),
+      }),
+      'validation',
+    );
+    expect([avec.etat, avec.motifRefus, avec.actionCode]).toEqual(['refuse', 'reçu illisible', 'modifier']);
+    const sans = piece(
+      await getChecklistState(session, {
+        store: buildChecklistStore({ coureur: { ...ACCEPTATIONS_ACCEPTEES, status: 'refusé', refusalReason: null }, preuve: PREUVE }),
+      }),
+      'validation',
+    );
+    expect(sans.etat).toBe('a-faire');
+  });
+
+  it('preuve indisponible et inscriptions fermées : codes « indisponible » et « inscriptions-fermees »', async () => {
+    const store = buildChecklistStore({ coureur: ACCEPTATIONS_ACCEPTEES, preuve: null });
+    store.findActivePreuveByAccount.mockRejectedValue(new Error('boom'));
+    const indisponible = piece(await getChecklistState(session, { store }), 'preuve');
+    expect([indisponible.etat, indisponible.texteSecondaire]).toEqual(['indisponible', CHECKLIST_PREUVE_INDISPONIBLE]);
+    const fermees = piece(
+      await getChecklistState(session, { store: buildChecklistStore({ edition: FERMEES, coureur: null, preuve: null }) }),
+      'epreuve',
+    );
+    expect([fermees.actionCode, fermees.actionLabel]).toEqual(['inscriptions-fermees', 'Inscriptions fermées']);
+  });
+});

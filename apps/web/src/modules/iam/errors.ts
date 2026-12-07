@@ -43,6 +43,14 @@ export class UnauthenticatedError extends Error {
   }
 }
 
+/** Langue demandée hors de fr, ar, en (réglage de la langue des e-mails, story 13.4.4). */
+export class LangueInvalideError extends Error {
+  constructor() {
+    super('langue inconnue');
+    this.name = 'LangueInvalideError';
+  }
+}
+
 export class DbUnavailableError extends Error {
   constructor(cause?: unknown) {
     super('connexion à la base indisponible', { cause });
@@ -128,6 +136,16 @@ export function toApiError(error: unknown): ApiError {
         code: 'iam.code_exhausted',
         message: 'Cinq tentatives sans succès : ce code n’est plus valable.',
         action: 'Demandez un nouveau code.',
+      }),
+    };
+  }
+  if (error instanceof LangueInvalideError) {
+    return {
+      status: 400,
+      envelope: createErrorEnvelope({
+        code: 'iam.langue_invalide',
+        message: 'Cette langue n’est pas proposée.',
+        action: 'Choisis le français, l’arabe ou l’anglais.',
       }),
     };
   }

@@ -38,6 +38,11 @@ export interface SessionRecord {
   email: string;
   role: AccountRole;
   createdAt: Date;
+  /**
+   * Langue des e-mails du compte (`account.locale`). Posée par le store ; absente
+   * des sessions fabriquées ailleurs (tests, clients natifs) : lire `?? 'fr'`.
+   */
+  locale?: Langue;
 }
 
 export interface IamStore {
@@ -409,8 +414,8 @@ export function createIamStore(sql: Sql, options: CreateIamStoreOptions = {}): I
         }
         // Le compte (et son rôle) sont isolés par organisation : GUC = org de la session.
         return withOrg(sql, core.organisation_id, async (tx) => {
-          const accounts = await tx<{ email: string; role: AccountRole }[]>`
-            SELECT email, role FROM account WHERE id = ${core.account_id} LIMIT 1
+          const accounts = await tx<{ email: string; role: AccountRole; locale: Langue }[]>`
+            SELECT email, role, locale FROM account WHERE id = ${core.account_id} LIMIT 1
           `;
           const account = accounts[0];
           if (!account) {
@@ -422,6 +427,7 @@ export function createIamStore(sql: Sql, options: CreateIamStoreOptions = {}): I
             email: account.email,
             role: account.role,
             createdAt: core.created_at,
+            locale: account.locale,
           };
         });
       });

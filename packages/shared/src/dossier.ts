@@ -44,10 +44,37 @@ export type ChecklistPieceId =
   | 'preuve'
   | 'validation';
 
+/**
+ * État d'une pièce, en code (story 13.4.4) : l'interface en déduit son libellé
+ * dans la langue de la page, sans comparer de chaîne française. Optionnel : un
+ * cache ou un serveur plus ancien ne le porte pas.
+ */
+export type ChecklistEtat =
+  | 'fait'
+  | 'refuse'
+  | 'expiree'
+  | 'en-attente-validation'
+  | 'apres-preuve'
+  | 'indisponible'
+  | 'a-faire';
+
+/** Action proposée sur une pièce, en code (libellé rédigé par l'interface). */
+export type ChecklistActionCode =
+  | 'inscrire'
+  | 'modifier'
+  | 'accepter-documents'
+  | 'documents-ensemble'
+  | 'deposer-preuve'
+  | 'inscriptions-fermees';
+
 export interface ChecklistPiece {
   id: ChecklistPieceId;
   libelle: string;
   fait: boolean;
+  /** Code de l'état affiché (les textes français ci-dessous restent produits). */
+  etat?: ChecklistEtat;
+  /** Code de l'action (`actionLabel` reste le texte français). */
+  actionCode?: ChecklistActionCode;
   actionLabel?: string;
   actionHref?: string;
   texteSecondaire?: string;

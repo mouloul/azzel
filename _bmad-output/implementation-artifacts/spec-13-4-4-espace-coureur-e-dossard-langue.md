@@ -2,8 +2,8 @@
 title: 'Story 13.4.4 — Espace coureur, e-dossard, checklist et choix de la langue'
 type: 'feature'
 created: '2026-12-01'
-status: 'in-progress'
-baseline_commit: ''
+status: 'done'
+baseline_commit: 'df7d534'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
@@ -64,13 +64,13 @@ Voir `cadrage-13-4.md` §1, §4 et §7 :
 ## Tasks & Acceptance
 
 **Execution :**
-- [ ] `AssistanceButton` des pages de la story : `libelle` et `mention` passés depuis le dictionnaire `assistance` (13.4.1) ; style de `.assistance-mention` (une seule fois, en 13.4.2).
-- [ ] Codes d'état et de motif sur les pièces de la checklist. Affichage par dictionnaire.
-- [ ] Dictionnaires `espaceCoureur`, `eDossard`, `checklist`, `statuts`.
-- [ ] `etapesEdossard(langue)` (`app/[lang]/espace-coureur/e-dossard/page.tsx:~168`) : étapes du e-dossard tirées du dictionnaire (reporté de la revue 13.4.3).
-- [ ] Route et réglage de la langue des e-mails, avec tests de la matrice (intégration).
-- [ ] `LogoutButton` des pages coureur : `destination` localisée et `libelleEnCours` traduit (revue 13.4.1).
-- [ ] Test transverse « aucun français sous /ar » sur les six pages coureur.
+- [x] `AssistanceButton` des pages de la story : `libelle` et `mention` passés depuis le dictionnaire `assistance` (13.4.1) ; style de `.assistance-mention` (une seule fois, en 13.4.2).
+- [x] Codes d'état et de motif sur les pièces de la checklist. Affichage par dictionnaire.
+- [x] Dictionnaires `espaceCoureur`, `eDossard`, `checklist`, `statuts`.
+- [x] `etapesEdossard(langue)` (`app/[lang]/espace-coureur/e-dossard/page.tsx:~168`) : étapes du e-dossard tirées du dictionnaire (reporté de la revue 13.4.3).
+- [x] Route et réglage de la langue des e-mails, avec tests de la matrice (intégration).
+- [x] `LogoutButton` des pages coureur : `destination` localisée et `libelleEnCours` traduit (revue 13.4.1).
+- [x] Test transverse « aucun français sous /ar » sur les six pages coureur.
 
 **Acceptance Criteria :**
 - Given les écrans coureur sous `/ar`, when on les parcourt, then libellés, aides, validations et erreurs sont en arabe.
@@ -85,6 +85,27 @@ Voir `cadrage-13-4.md` §1, §4 et §7 :
 
 ## Implementation Notes
 
+- Implémentation confiée à l'implémenteur (Sonnet), relue par la session.
+- Checklist : chaque pièce porte `etat` (fait, refuse, expiree, en-attente-validation, apres-preuve, indisponible, a-faire) et `actionCode`, optionnels et additifs dans `packages/shared/src/dossier.ts`. Les textes fr (`texteSecondaire`, `actionLabel`) restent produits pour apps/runners et l'admin. `checklist-view.ts` affiche par code ; repli sur les textes fr seulement pour une pièce sans code (cache ancien).
+- Langue des e-mails : `POST /api/coureur/langue` (`guardCoureur`, compte de la session seul, `estLangue`, `iam.langue_invalide` en 400). Formulaire `langue-emails-form.tsx` (fieldset/legend, région `role="status"` toujours montée). Langue actuelle lue dans `session.locale` (SELECT existant de `findSessionByTokenHash`).
+- Inscription : la locale n'est plus écrite qu'à la création du dossier (`cree`, tiré de la lecture sous verrou d'`upsertCoureur`, retiré de la réponse JSON). Le réglage explicite du coureur prime ensuite. Choix par défaut de la session, à confirmer par le PO.
+- Catégorie d'âge retrouvée par son libellé fr (`categorieDansLaLangue`), verrouillée par un test sur les quatre `AGE_CATEGORY_LABELS` ; plage de chiffres isolée en `ValeurLtr`.
+- Test transverse `app/[lang]/aucun-francais-ar.test.tsx` sur les six pages coureur, avec garde non vide en fr.
+- À traiter en 13.5 : un compte réglé sur `en` doit recevoir les e-mails en français tant que les gabarits anglais n'existent pas (13.8).
+- Vérifications de la session : `pnpm typecheck` OK ; suite complète verte, 4046 tests (288 fichiers), intégration comprise, rejouée par la session après corrections de revue.
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+Passe 1 (2026-12-07) : relecteur unique (Sonnet). Tri par la session.
+
+| # | Constat | Verdict | Preuve / route |
+|---|---|---|---|
+| 1 | Distance arabe marquée `lang="fr"` dans le récapitulatif | medium | patch : nom seul marqué, test sans « km » |
+| 2 | `letter-spacing` sur du texte arabe | rejeté | `tokens-css.ts` : `html[lang='ar'] * { letter-spacing: 0 !important }` |
+| 3 | Locale des e-mails écrasée à chaque soumission d'inscription | medium | patch : écriture à la création seulement (choix par défaut, PO informé) |
+| 4 | Catégorie par libellé fr ; plage « 18–39 » inversée en RTL | low | patch : test des 4 catégories, `ValeurLtr` |
+| 5 | « Race: » en double (en) | low | patch : `Race date:` |
+| 6 | Réglage de langue annoncé deux fois ; région live montée au succès | low | patch |
+| 7 | Repli `a-faire` pour un texte secondaire inconnu | info | inatteignable, aucune action |

@@ -16,6 +16,7 @@ import {
   ForbiddenError,
   InvalidCodeError,
   IpHashSaltMissingError,
+  LangueInvalideError,
   RateLimitedError,
   UnauthenticatedError,
   toApiError as toIamApiError,
@@ -70,6 +71,7 @@ const ERREURS_IAM = [
   new AppRoleMisconfiguredError('postgres'),
   new IpHashSaltMissingError(),
   new EmailSendError(),
+  new LangueInvalideError(),
   new Error('inattendue'),
 ].map((erreur) => toIamApiError(erreur).envelope.error);
 

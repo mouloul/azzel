@@ -5,6 +5,8 @@ import { processOutbox, type OutboxProcessSummary } from '@/modules/notification
 // Story 6.1 — les contrats dossier/e-dossard vivent dans @azzel/shared
 // (consommés tels quels par l'app native) : réexportés ici pour les pages.
 import type {
+  ChecklistActionCode,
+  ChecklistEtat,
   ChecklistPiece,
   ChecklistPieceId,
   ChecklistRecap,
@@ -842,7 +844,7 @@ export async function submitInscription(
   session: SessionRecord,
   rawInput: unknown,
   deps: InscriptionsServiceDeps = {},
-): Promise<CoureurSummary> {
+): Promise<CoureurSummary & { cree?: boolean }> {
   const store = deps.store ?? getInscriptionsStore();
   const edition = await store.findCurrentEdition(session.organisationId);
   if (!edition) {
@@ -896,7 +898,12 @@ export async function submitInscription(
     categorieAge: derived.category,
   });
   notifyOutbox(deps);
-  return toCoureurSummary(record);
+  // `cree` : la soumission a créé le dossier (la route n'écrit la langue des
+  // e-mails qu'à cette occasion). Absent des magasins qui ne le renseignent pas.
+  return {
+    ...toCoureurSummary(record),
+    ...(record.cree !== undefined ? { cree: record.cree } : {}),
+  };
 }
 
 export interface DocumentSummary {
@@ -1019,24 +1026,53 @@ export const CHECKLIST_VALIDATION_EXPIREE =
 
 export const ACTION_MODIFIER_INSCRIPTION = 'Modifier mon inscription';
 
+/** État secondaire d'une pièce : le code et le texte français qui lui répond. */
+type EtatSecondaire = Extract<
+  ChecklistEtat,
+  'expiree' | 'en-attente-validation' | 'apres-preuve' | 'indisponible'
+>;
+
+const TEXTE_ETAT_SECONDAIRE: Record<EtatSecondaire, string> = {
+  expiree: CHECKLIST_VALIDATION_EXPIREE,
+  'en-attente-validation': CHECKLIST_VALIDATION_EN_ATTENTE,
+  'apres-preuve': CHECKLIST_VALIDATION_APRES_PREUVE,
+  indisponible: CHECKLIST_PREUVE_INDISPONIBLE,
+};
+
+interface ActionPiece {
+  label: string;
+  href?: string;
+  code: ChecklistActionCode;
+}
+
 function checklistPiece(
   id: ChecklistPieceId,
   libelle: string,
   fait: boolean,
   extras: {
-    action?: { label: string; href?: string } | null;
-    texteSecondaire?: string | null;
+    action?: ActionPiece | null;
+    etatSecondaire?: EtatSecondaire | null;
     motifRefus?: string | null;
   } = {},
 ): ChecklistPiece {
   const action = extras.action;
+  const texteSecondaire =
+    extras.etatSecondaire != null ? TEXTE_ETAT_SECONDAIRE[extras.etatSecondaire] : null;
+  // Même ordre de lecture que l'interface : faite, refusée (motif), état
+  // secondaire, sinon « à faire ».
+  const etat: ChecklistEtat = fait
+    ? 'fait'
+    : extras.motifRefus != null
+      ? 'refuse'
+      : (extras.etatSecondaire ?? 'a-faire');
   return {
     id,
     libelle,
     fait,
-    ...(action != null ? { actionLabel: action.label } : {}),
+    etat,
+    ...(action != null ? { actionLabel: action.label, actionCode: action.code } : {}),
     ...(action?.href != null ? { actionHref: action.href } : {}),
-    ...(extras.texteSecondaire != null ? { texteSecondaire: extras.texteSecondaire } : {}),
+    ...(texteSecondaire != null ? { texteSecondaire } : {}),
     ...(extras.motifRefus != null ? { motifRefus: extras.motifRefus } : {}),
   };
 }
@@ -1062,13 +1098,11 @@ export async function getChecklistState(
   const preuveIndisponible = preuveSettled.status === 'rejected';
 
   const inscriptionsOuvertes = isRegistrationOpen(edition.registrationClosesAt);
-  const neutraliseSiFermees = (
-    action: { label: string; href?: string } | null,
-  ): { label: string; href?: string } | null => {
+  const neutraliseSiFermees = (action: ActionPiece | null): ActionPiece | null => {
     if (action === null || action.href == null || inscriptionsOuvertes) {
       return action;
     }
-    return { label: 'Inscriptions fermées' };
+    return { label: 'Inscriptions fermées', code: 'inscriptions-fermees' };
   };
 
   const dechargeFait =
@@ -1094,11 +1128,12 @@ export async function getChecklistState(
   // Une preuve déposée ne se remplace plus (PO, 11/11/2026) : le dépôt fait
   // passer le dossier en validation, figé jusqu'à la décision. Seul le premier
   // dépôt, en constitution, est proposé.
-  let actionPreuve: { label: string; href?: string } | null = null;
+  let actionPreuve: ActionPiece | null = null;
   if (!preuveIndisponible && preuve === null && peutDeposer) {
     actionPreuve = neutraliseSiFermees({
       label: 'Dépose ta preuve de paiement CCP',
       href: '/preuve',
+      code: 'deposer-preuve',
     });
   }
 
@@ -1109,9 +1144,13 @@ export async function getChecklistState(
       // du motif — une seule action proposée, pas deux liens identiques.
       action: neutraliseSiFermees(
         coureur === null
-          ? { label: `M’inscrire à l’édition ${edition.slug}`, href: '/inscription' }
+          ? {
+              label: `M’inscrire à l’édition ${edition.slug}`,
+              href: '/inscription',
+              code: 'inscrire',
+            }
           : inscriptionsOuvertes && estModifiable(coureur.status) && !aReprendre
-            ? { label: ACTION_MODIFIER_INSCRIPTION, href: '/inscription' }
+            ? { label: ACTION_MODIFIER_INSCRIPTION, href: '/inscription', code: 'modifier' }
             : null,
       ),
     }),
@@ -1119,34 +1158,40 @@ export async function getChecklistState(
       action:
         dechargeFait || (coureur !== null && !peutAccepter)
           ? null
-          : { label: 'Accepter la décharge et le règlement', href: '/acceptations' },
+          : {
+              label: 'Accepter la décharge et le règlement',
+              href: '/acceptations',
+              code: 'accepter-documents',
+            },
     }),
     checklistPiece('reglement', 'Règlement accepté', reglementFait, {
       action:
         reglementFait || (coureur !== null && !peutAccepter)
           ? null
-          : { label: 'Les deux documents s’acceptent ensemble' },
+          : { label: 'Les deux documents s’acceptent ensemble', code: 'documents-ensemble' },
     }),
     // Une preuve refusée n'est pas une pièce « faite » : elle a été écartée.
     checklistPiece('preuve', 'Preuve de paiement CCP déposée', preuve !== null && !refuse, {
       action: preuveIndisponible ? null : actionPreuve,
-      texteSecondaire: preuveIndisponible ? CHECKLIST_PREUVE_INDISPONIBLE : null,
+      etatSecondaire: preuveIndisponible ? 'indisponible' : null,
     }),
     checklistPiece('validation', 'Dossier validé', validationFait, {
       action: neutraliseSiFermees(
-        aReprendre ? { label: ACTION_MODIFIER_INSCRIPTION, href: '/inscription' } : null,
+        aReprendre
+          ? { label: ACTION_MODIFIER_INSCRIPTION, href: '/inscription', code: 'modifier' }
+          : null,
       ),
       // Liste d'attente : rien n'est dû, aucun texte n'évoque un paiement.
       // En validation : l'organisation examine, même si la preuve est
       // momentanément illisible.
-      texteSecondaire:
+      etatSecondaire:
         coureur === null || validationFait || refuse || enAttente
           ? null
           : expiree
-            ? CHECKLIST_VALIDATION_EXPIREE
+            ? 'expiree'
             : enValidation || preuve !== null
-              ? CHECKLIST_VALIDATION_EN_ATTENTE
-              : CHECKLIST_VALIDATION_APRES_PREUVE,
+              ? 'en-attente-validation'
+              : 'apres-preuve',
       motifRefus: refuse ? coureur.refusalReason : null,
     }),
   ];

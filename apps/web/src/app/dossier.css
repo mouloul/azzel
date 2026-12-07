@@ -1017,3 +1017,47 @@
   overflow-wrap: anywhere;
   user-select: all;
 }
+
+/* Story 13.4.4 — langue des e-mails : groupe de boutons radio étiqueté, chaque
+   option garde la cible de 48 px du composant .option. */
+.langue-emails {
+  display: grid;
+  gap: var(--az-space-4);
+}
+
+.langue-emails__groupe {
+  display: grid;
+  gap: var(--az-space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.langue-emails__groupe legend {
+  padding: 0;
+  font-family: var(--az-font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--heading);
+}
+
+.langue-emails__options {
+  display: grid;
+  gap: var(--az-space-3);
+}
+
+@media (min-width: 560px) {
+  .langue-emails__options {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.langue-emails__option {
+  min-height: 48px;
+  cursor: pointer;
+}
+
+.langue-emails .btn-contour {
+  justify-self: start;
+  min-height: 48px;
+}
