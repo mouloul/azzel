@@ -126,4 +126,3 @@ export function appliquerPortail(request: NextRequest, maintenant: Date = new Da
     }
   }
 }
-

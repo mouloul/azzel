@@ -167,7 +167,7 @@
 .socle-table td {
   padding: var(--az-space-1) var(--az-space-2);
   border-bottom: 1px solid var(--az-filet);
-  text-align: left;
+  text-align: start;
   vertical-align: top;
 }
 
@@ -187,7 +187,7 @@
 .socle-table .socle-num {
   font-family: var(--az-font-meta);
   font-variant-numeric: tabular-nums;
-  text-align: right;
+  text-align: end;
   white-space: nowrap;
 }
 

@@ -121,3 +121,10 @@ describe('echantillonnerPoints — fidélité et répartition', () => {
     expect(() => echantillonnerPoints(trace(10), 0)).toThrow();
   });
 });
+
+describe('libelleDerniereConnue en arabe (story 13.3.4)', () => {
+  it('minutes et heures en arabe, chiffres occidentaux', () => {
+    expect(libelleDerniereConnue(ilYA(12 * 60_000), MAINTENANT, 'ar')).toBe('منذ 12 د');
+    expect(libelleDerniereConnue(ilYA(3 * 60 * 60_000), MAINTENANT, 'ar')).toBe('منذ 3 سا');
+  });
+});

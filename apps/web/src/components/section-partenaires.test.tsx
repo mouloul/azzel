@@ -90,3 +90,37 @@ describe('section partenaires — rendu statique par mode (story 2.3)', () => {
     expect(html.toLowerCase()).not.toContain('soutiennent ton');
   });
 });
+
+describe('section partenaires — langues (13.3.2)', () => {
+  const view: PartenairesView = {
+    mode: 'A',
+    signature: sponsor({ url: 'https://ifri.dz' }),
+    sponsors: [sponsor({ url: 'https://ifri.dz' })],
+  };
+
+  it('ar : titres et libellé du lien en arabe, nom du sponsor marqué lang="fr" dir="ltr"', () => {
+    const html = renderToStaticMarkup(<SectionPartenaires view={view} langue="ar" />);
+    expect(html).toContain('الشركاء');
+    expect(html).toContain('يدعمون التظاهرة');
+    expect(html).toContain('الشريك الرئيسي');
+    expect(html).toContain('aria-label="زيارة موقع Ifri"');
+    expect(html).toMatch(/<a(?![^>]*lang=)[^>]*><span lang="fr" dir="ltr">Ifri<\/span><\/a>/);
+    expect(html).not.toContain('Partenaire');
+    expect(html).not.toContain('Visiter');
+  });
+
+  it('en : grille avec libellés anglais', () => {
+    const html = renderToStaticMarkup(
+      <SectionPartenaires view={{ ...view, mode: 'B' }} langue="en" />,
+    );
+    expect(html).toContain('They support the weekend');
+    expect(html).toContain('aria-label="Visit the website of Ifri"');
+  });
+
+  it('fr : aucune marque de langue ajoutée au nom du sponsor', () => {
+    const html = renderToStaticMarkup(<SectionPartenaires view={view} />);
+    expect(html).not.toContain('lang="fr"');
+    expect(html).not.toContain('dir="ltr"');
+  });
+});
+

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { siteTokens, operationsTokens } from '@azzel/shared';
 
-import { buildTokensCss } from './tokens-css';
+import { ARABIC_UNICODE_RANGE, buildTokensCss } from './tokens-css';
 
 describe('tokens-synchronises.css (fichier servi, story 2.3)', () => {
   it('est synchronisé avec buildTokensCss — sinon pnpm -F @azzel/web tokens:sync', () => {
@@ -35,7 +35,7 @@ describe('buildTokensCss', () => {
     expect(css).toContain(
       "src:url('/charte/fonts/inter-latin-400-normal.woff2') format('woff2')",
     );
-    expect(css.match(/@font-face/g)?.length).toBe(10);
+    expect(css.match(/@font-face/g)?.length).toBe(12);
     expect(css).not.toContain('fonts.googleapis');
     expect(css).toContain('font-display:swap');
   });
@@ -165,5 +165,83 @@ describe('buildTokensCss', () => {
     expect(rootBlock).not.toContain('--bp-md:');
     expect(rootBlock).not.toContain('--bp-lg:');
     expect(rootBlock).not.toContain('--az-letter-spacing-surtitre:');
+  });
+});
+
+describe('typographie arabe (story 13.2)', () => {
+  const css = buildTokensCss();
+
+  it('déclare Plex Arabic 400 et 700 en local, avec unicode-range arabe et swap', () => {
+    for (const poids of ['400', '700']) {
+      expect(css).toContain(
+        `@font-face{font-family:'IBM Plex Sans Arabic';font-weight:${poids};font-style:normal;font-display:swap;src:url('/charte/fonts/ibm-plex-sans-arabic-arabic-${poids}-normal.woff2') format('woff2');unicode-range:U+0621-064A,U+064B-0652,U+0640,U+060C,U+061B,U+061F,U+200C-200F}`,
+      );
+    }
+    expect(css.match(/font-family:'IBM Plex Sans Arabic'/g)?.length).toBe(2);
+  });
+
+  it('ne bascule les familles que sous html[lang=\'ar\'], jamais sous :lang(ar)', () => {
+    const bloc = css.slice(css.indexOf("html[lang='ar'] {"));
+    expect(bloc).toContain('--font-display: "IBM Plex Sans Arabic", Inter,');
+    expect(bloc).toContain('--font-body: "IBM Plex Sans Arabic", Inter,');
+    expect(bloc).not.toContain('Barlow');
+    expect(css).not.toContain(':lang(ar)');
+    // Aucune pile arabe hors du bloc html[lang='ar'] : le français ne la référence pas.
+    const avant = css.slice(0, css.indexOf("html[lang='ar'] {"));
+    expect(avant).not.toMatch(/font-family:[^;}]*IBM Plex Sans Arabic[^;}]*;(?!font-weight)/);
+    expect(avant).not.toMatch(/--font-(display|body):[^;]*IBM Plex/);
+  });
+
+  it('remet letter-spacing et text-transform à zéro partout, interligne relevé', () => {
+    const bloc = css.slice(css.indexOf("html[lang='ar'] {"));
+    expect(bloc).toMatch(
+      /html\[lang='ar'\] \*,[\s\S]*letter-spacing: 0 !important;\s*text-transform: none !important;/,
+    );
+    expect(bloc).toMatch(/--az-line-height-body: 1\.9;/);
+    expect(bloc).toMatch(
+      /:where\(html\[lang='ar'\]\) :where\(p, li, dd, blockquote, figcaption\) \{\s*line-height: 1\.85;/,
+    );
+  });
+});
+
+describe('plage de la police arabe (story 13.3.4)', () => {
+  const racine = fileURLToPath(new URL('../../../../', import.meta.url));
+
+  function points(plage: string): Set<number> {
+    const ensemble = new Set<number>();
+    for (const morceau of plage.replace(/U\+/g, '').split(',')) {
+      const [debut, fin] = morceau.split('-');
+      for (let c = parseInt(debut!, 16); c <= parseInt(fin ?? debut!, 16); c++) ensemble.add(c);
+    }
+    return ensemble;
+  }
+
+  it('égale à la liste ARABE_UNICODES du script d’élagage', () => {
+    const script = readFileSync(`${racine}scripts/sous-ensemble-polices.sh`, 'utf8');
+    const liste = /^ARABE_UNICODES='([^']+)'/m.exec(script)?.[1];
+    expect(liste).toBe(ARABIC_UNICODE_RANGE);
+  });
+
+  it('couvre tous les caractères arabes des textes arabes (dictionnaire et libellés de course)', () => {
+    const plage = points(ARABIC_UNICODE_RANGE);
+    const FAMILLE = [
+      [0x0600, 0x06ff],
+      [0x0750, 0x077f],
+      [0xfb50, 0xfdff],
+      [0xfe70, 0xfeff],
+    ];
+    const hors = new Set<string>();
+    for (const fichier of [
+      'packages/shared/src/dictionnaires/ar.ts',
+      'packages/shared/src/libelles-course.ts',
+    ]) {
+      for (const caractere of readFileSync(`${racine}${fichier}`, 'utf8')) {
+        const c = caractere.codePointAt(0)!;
+        if (FAMILLE.some(([a, b]) => c >= a! && c <= b!) && !plage.has(c)) {
+          hors.add(`U+${c.toString(16).toUpperCase().padStart(4, '0')}`);
+        }
+      }
+    }
+    expect([...hors]).toEqual([]);
   });
 });

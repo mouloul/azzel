@@ -1,6 +1,8 @@
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
+import { LANGUE_PAR_DEFAUT, cheminLocalise, type Langue } from '@azzel/shared';
+
 import {
   CONNEXION_PATH,
   SESSION_COOKIE_NAME,
@@ -99,16 +101,24 @@ export async function requireRole(
   return { status: 'authenticated', session };
 }
 
-export async function requireRolePage(required: AccountRole): Promise<RequireSessionResult> {
+/**
+ * Garde de page serveur. `langue` localise les redirections de l'espace coureur
+ * (connexion, accueil du rôle) ; sans elle, la sortie est celle d'avant la 13.4.
+ * `/admin` et `/volontaires` ne sont jamais préfixés.
+ */
+export async function requireRolePage(
+  required: AccountRole,
+  langue: Langue = LANGUE_PAR_DEFAUT,
+): Promise<RequireSessionResult> {
   const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
   const result = await requireRole(required, token);
   if (result.status === 'unauthenticated') {
-    redirect(CONNEXION_PATH);
+    redirect(cheminLocalise(langue, CONNEXION_PATH));
   }
   if (result.status === 'forbidden') {
     // Chacun chez soi : un organisateur égaré est renvoyé vers l'administration,
     // pas vers l'espace coureur (où aucune garde ne l'aurait repris).
-    redirect(homePathForRole(result.session.role));
+    redirect(homePathForRole(result.session.role, langue));
   }
   return result;
 }

@@ -2,11 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import type { Dictionnaire } from '@azzel/shared';
+
 import {
   avecLectureAutomatiqueMuette,
   avecLectureImmediate,
   type TrailerPlayer,
 } from '@/modules/retour-images/domain';
+
+/** Libellés du bloc, résolus côté serveur (un composant client ne lit pas le dictionnaire). */
+export type LibellesTrailer = Dictionnaire['vitrine']['trailer'];
 
 /** Part visible à partir de laquelle le teaser se lance tout seul. */
 const SEUIL_VISIBILITE = 0.5;
@@ -30,9 +35,11 @@ const SEUIL_VISIBILITE = 0.5;
  */
 export function TrailerBloc({
   player,
+  libelles,
   auto = false,
 }: {
   player: TrailerPlayer;
+  libelles: LibellesTrailer;
   auto?: boolean;
 }) {
   const [lance, setLance] = useState(false);
@@ -87,7 +94,7 @@ export function TrailerBloc({
                 ? avecLectureAutomatiqueMuette(player.url)
                 : avecLectureImmediate(player.url)
             }
-            title="Vidéo du trailer — première édition du Week-end Sportif Aït Aïssi"
+            title={libelles.titreLecteur}
             allow="fullscreen; picture-in-picture; encrypted-media; autoplay"
             referrerPolicy="strict-origin-when-cross-origin"
           />
@@ -101,8 +108,7 @@ export function TrailerBloc({
             preload="none"
             src={player.url}
           >
-            La vidéo de l’édition 2026 n’a pas pu se charger. Retrouvez-la sur le
-            site du Week-end Sportif Aït Aïssi.
+            {libelles.echecVideo}
           </video>
         )}
       </div>
@@ -121,16 +127,13 @@ export function TrailerBloc({
             <path d="M24.5 13.6C25.9 14.5 25.9 16.5 24.5 17.4L3.4 30.1C1.9 31 -1.7e-07 29.9 0 28.2L0 2.8C-1.7e-07 1.1 1.9 -0.03 3.4 0.9L24.5 13.6Z" fill="currentColor" />
           </svg>
         </span>
-        <span className="aa-trailer__libelle">Voir la vidéo de l’édition 2026</span>
+        <span className="aa-trailer__libelle">{libelles.voir}</span>
       </button>
       {/* Lancement automatique : le poster ne reste affiché qu'un instant, une
           mention sous lui n'aurait pas le temps d'être lue. La page qui attend
           le clic, elle, garde sa promesse écrite. */}
       {auto ? null : (
-        <p className="aa-note">
-          La vidéo se charge uniquement quand vous cliquez : rien n’est téléchargé
-          avant.
-        </p>
+        <p className="aa-note">{libelles.chargementDiffere}</p>
       )}
     </div>
   );

@@ -393,3 +393,90 @@ describe('POST /api/auth/logout', () => {
     expect(serviceMock.logout).toHaveBeenCalledWith('jeton-natif');
   });
 });
+
+describe('story 13.4.1 — langue de la page', () => {
+  it('verify sous ar : langue transmise au service, redirectTo préfixé /ar', async () => {
+    serviceMock.verifyLoginCode.mockResolvedValue({
+      token: 'jeton-session',
+      email: 'coureur@exemple.dz',
+      role: 'coureur',
+    });
+    prochaineEtapeMock.prochaineEtapeCoureurPourJeton.mockResolvedValue('/ar/acceptations');
+
+    const response = await postVerify(
+      jsonRequest('/api/auth/verify', {
+        email: 'coureur@exemple.dz',
+        code: '123456',
+        langue: 'ar',
+      }),
+    );
+
+    const body = (await response.json()) as { redirectTo: string };
+    expect(body.redirectTo).toBe('/ar/acceptations');
+    expect(serviceMock.verifyLoginCode).toHaveBeenCalledWith(
+      'coureur@exemple.dz',
+      '123456',
+      {},
+      { langue: 'ar' },
+    );
+    expect(prochaineEtapeMock.prochaineEtapeCoureurPourJeton).toHaveBeenCalledWith(
+      'jeton-session',
+      { langue: 'ar' },
+    );
+  });
+
+  it('langue invalide : traitée comme fr', async () => {
+    serviceMock.verifyLoginCode.mockResolvedValue({
+      token: 'jeton-session',
+      email: 'coureur@exemple.dz',
+      role: 'coureur',
+    });
+
+    await postVerify(
+      jsonRequest('/api/auth/verify', {
+        email: 'coureur@exemple.dz',
+        code: '123456',
+        langue: 'xx',
+      }),
+    );
+
+    expect(serviceMock.verifyLoginCode).toHaveBeenCalledWith(
+      'coureur@exemple.dz',
+      '123456',
+      {},
+      { langue: 'fr' },
+    );
+  });
+
+  it.each([
+    ['organisateur', '/admin/dossiers'],
+    ['volontaire', '/volontaires'],
+  ])('%s sous ar : redirectTo jamais préfixé', async (role, attendu) => {
+    serviceMock.verifyLoginCode.mockResolvedValue({
+      token: 'jeton-session',
+      email: 'x@exemple.dz',
+      role,
+    });
+
+    const response = await postVerify(
+      jsonRequest('/api/auth/verify', { email: 'x@exemple.dz', code: '123456', langue: 'ar' }),
+    );
+
+    const body = (await response.json()) as { redirectTo: string };
+    expect(body.redirectTo).toBe(attendu);
+  });
+
+  it('code sous en : langue validée et transmise au contexte', async () => {
+    serviceMock.requestLoginCode.mockResolvedValue(undefined);
+
+    await postCode(
+      jsonRequest('/api/auth/code', { email: 'coureur@exemple.dz', langue: 'en' }),
+    );
+
+    expect(serviceMock.requestLoginCode).toHaveBeenLastCalledWith(
+      'coureur@exemple.dz',
+      {},
+      { clientIp: null, langue: 'en' },
+    );
+  });
+});

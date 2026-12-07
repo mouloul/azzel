@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 
+import { directionDe, formaterNombre, interpoler, type Dictionnaire, type Langue } from '@azzel/shared';
+
+import { useLibellesVue } from '@/components/contexte-libelles-vue';
 import { couleursDuTheme } from '@/components/carte-couleurs';
 import type { PiloteCarte } from '@/components/carte-maplibre';
 import { EXAGERATION, webglDisponible } from '@/modules/contenus/parcours/carte';
@@ -15,9 +18,9 @@ import {
 import {
   BORNES_PENTE_PCT,
   ECART_REPERE_ARRIVEE_KM,
-  LIBELLES_PALIERS,
-  libelleCourtMarqueur,
+  abregerMarqueur,
   PALIERS,
+  type Palier,
   type ProfilEpreuve,
 } from '@/modules/contenus/parcours/profil';
 import {
@@ -47,8 +50,46 @@ import { chargerTrace } from '@/modules/contenus/parcours/trace-client';
  */
 
 const NBSP = ' ';
-const formatKm = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
-const formatM = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+
+/** Libellés de la vue, rédigés côté serveur dans la langue de la page. */
+export interface LibellesVue {
+  carte: Pick<
+    Dictionnaire['carte'],
+    | 'ariaVue'
+    | 'webglVue'
+    | 'echecVue'
+    | 'afficher'
+    | 'chargement'
+    | 'chargementDiffere'
+    | 'vue3d'
+    | 'satellite'
+    | 'topo'
+    | 'relief'
+    | 'fois'
+    | 'profilAfficher'
+    | 'profilMasquer'
+    | 'curseurAide'
+    | 'curseurAucun'
+    | 'curseurValeur'
+    | 'pente'
+    | 'stats'
+    | 'recentrer'
+  > & {
+    /** Commandes natives de la carte : absentes en français (anglais d'origine conservé). */
+    maplibre?: Dictionnaire['carte']['maplibre'];
+  };
+  profil: Pick<
+    Dictionnaire['profil'],
+    | 'paliers'
+    | 'bornes'
+    | 'separateur'
+    | 'syntheseVue'
+    | 'part'
+    | 'ravitoLong'
+    | 'ravitoCourt'
+  >;
+  unites: Dictionnaire['unites'];
+}
 
 export interface StatsVue {
   distanceKm: number;
@@ -60,37 +101,61 @@ export interface StatsVue {
 
 type EtatCarte = 'attente' | 'chargement' | 'ouverte' | 'indisponible';
 
-const BORNES_LEGENDE = {
-  roulant: `moins de ${BORNES_PENTE_PCT.soutenu} %`,
-  soutenu: `${BORNES_PENTE_PCT.soutenu} à ${BORNES_PENTE_PCT.raide} %`,
-  raide: `${BORNES_PENTE_PCT.raide} à ${BORNES_PENTE_PCT.tresRaide} %`,
-  'tres-raide': `${BORNES_PENTE_PCT.tresRaide} % et plus`,
+/** Bornes de pente de chaque palier, dans la langue de la page. */
+function bornesLegende(profil: LibellesVue['profil']): Record<Palier, string> {
+  const { soutenu, raide, tresRaide } = BORNES_PENTE_PCT;
+  return {
+    roulant: interpoler(profil.bornes.roulant, { seuil: soutenu }),
+    soutenu: interpoler(profil.bornes.soutenu, { de: soutenu, a: raide }),
+    raide: interpoler(profil.bornes.raide, { de: raide, a: tresRaide }),
+    'tres-raide': interpoler(profil.bornes.tresRaide, { seuil: tresRaide }),
+  };
+}
+
+const CLES_PALIERS = {
+  roulant: 'roulant',
+  soutenu: 'soutenu',
+  raide: 'raide',
+  'tres-raide': 'tresRaide',
 } as const;
 
-function lignesStats(stats: StatsVue): [string, string][] {
-  const lignes: [string, string][] = [['Distance', `${formatKm.format(stats.distanceKm)}${NBSP}km`]];
+function lignesStats(
+  stats: StatsVue,
+  libelles: LibellesVue,
+  km: (v: number) => string,
+  m: (v: number) => string,
+): [string, string][] {
+  const { stats: noms } = libelles.carte;
+  const { unites } = libelles;
+  const lignes: [string, string][] = [[noms.distance, `${km(stats.distanceKm)}${NBSP}${unites.km}`]];
   if (stats.denivelePositifM !== null) {
-    lignes.push(['D+', `${formatM.format(stats.denivelePositifM)}${NBSP}m`]);
+    lignes.push([noms.dplus, `${m(stats.denivelePositifM)}${NBSP}${unites.m}`]);
   }
   if (stats.deniveleNegatifM !== null) {
-    lignes.push(['D−', `${formatM.format(stats.deniveleNegatifM)}${NBSP}m`]);
+    lignes.push([noms.dmoins, `${m(stats.deniveleNegatifM)}${NBSP}${unites.m}`]);
   }
   if (stats.altitudeMinM !== null && stats.altitudeMaxM !== null) {
     lignes.push([
-      'Altitude',
-      `${formatM.format(stats.altitudeMinM)}–${formatM.format(stats.altitudeMaxM)}${NBSP}m`,
+      noms.altitude,
+      `${m(stats.altitudeMinM)}–${m(stats.altitudeMaxM)}${NBSP}${unites.m}`,
     ]);
   }
   return lignes;
 }
 
 export function VueParcours({
+  langue,
+  libelles: libellesProps,
   nom,
   slug,
   version,
   stats,
   profil,
 }: {
+  /** Langue de la page : formats des nombres et langue des repères de la carte. */
+  langue: Langue;
+  /** Facultatifs : à défaut, ceux du `FournisseurLibellesVue` de la section. */
+  libelles?: LibellesVue;
   nom: string;
   slug: string;
   /** Version publiée du document : elle est dans l'URL du tracé, donc dans le cache. */
@@ -98,6 +163,17 @@ export function VueParcours({
   stats: StatsVue;
   profil: ProfilEpreuve;
 }) {
+  const libellesContexte = useLibellesVue();
+  const libelles = libellesProps ?? libellesContexte;
+  if (libelles === null) {
+    throw new Error('VueParcours : libellés absents (props ou FournisseurLibellesVue).');
+  }
+  const { carte: textes, profil: textesProfil, unites } = libelles;
+  const formatKm = (v: number) => formaterNombre(langue, v, { maximumFractionDigits: 1 });
+  const formatM = (v: number) => formaterNombre(langue, v, { maximumFractionDigits: 0 });
+  const decimale = (v: number, chiffres: number) =>
+    formaterNombre(langue, v, { minimumFractionDigits: chiffres, maximumFractionDigits: chiffres });
+  const bornes = bornesLegende(textesProfil);
   const [etat, setEtat] = useState<EtatCarte>('attente');
   const [message, setMessage] = useState<string | null>(null);
   // Le satellite est le fond par défaut dès qu'il est disponible (vue du POC).
@@ -132,16 +208,14 @@ export function VueParcours({
 
     if (!webglDisponible(() => document.createElement('canvas'))) {
       setEtat('indisponible');
-      setMessage(
-        'Ce navigateur n’affiche pas de carte en relief (WebGL indisponible). Le profil du parcours reste donné ci-dessous.',
-      );
+      setMessage(textes.webglVue);
       return;
     }
 
     setEtat('chargement');
     try {
       const [{ trace, reperes }, { ouvrirCarte }] = await Promise.all([
-        chargerTrace(slug, version),
+        chargerTrace(slug, version, undefined, langue),
         import('@/components/carte-maplibre'),
       ]);
       const mouvementReduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -153,15 +227,16 @@ export function VueParcours({
         satellite: fondSatellite,
         satelliteInitial: fondRef.current === 'satellite',
         mouvementReduit,
+        libelles: textes.recentrer,
+        dir: directionDe(langue) === 'rtl' ? 'rtl' : undefined,
+        locale: textes.maplibre,
       });
       setEtat('ouverte');
     } catch {
       setEtat('indisponible');
-      setMessage(
-        'La carte n’a pas pu se charger — fond de carte injoignable ou connexion interrompue. Le profil du parcours reste donné ci-dessous.',
-      );
+      setMessage(textes.echecVue);
     }
-  }, [slug, version, fondSatellite]);
+  }, [slug, version, fondSatellite, langue, textes]);
 
   // La carte est réclamée quand la section entre dans l'écran, pas avant :
   // une visite qui ne descend jamais jusque-là ne paie ni le moteur (~800 Ko)
@@ -254,8 +329,8 @@ export function VueParcours({
     pointCurseur === null
       ? null
       : {
-          km: `${(pointCurseur.sM / 1000).toFixed(2).replace('.', ',')}${NBSP}km`,
-          altitude: `${formatM.format(pointCurseur.altitudeM)}${NBSP}m`,
+          km: `${decimale(pointCurseur.sM / 1000, 2)}${NBSP}${unites.km}`,
+          altitude: `${formatM(pointCurseur.altitudeM)}${NBSP}${unites.m}`,
           pente: `${Math.round(pointCurseur.pentePct)}${NBSP}%`,
           x: echelles.x(pointCurseur.sM),
           y: echelles.y(pointCurseur.altitudeM),
@@ -265,13 +340,13 @@ export function VueParcours({
       ? 0
       : Math.min(VUE.largeur - VUE.droite - 124, Math.max(VUE.gauche, lectureCurseur.x - 62));
 
-  const resume = `${formatKm.format(profil.distanceM / 1000)}${NBSP}km · +${formatM.format(profil.dplusM)}${NBSP}m`;
+  const resume = `${formatKm(profil.distanceM / 1000)}${NBSP}${unites.km} · +${formatM(profil.dplusM)}${NBSP}${unites.m}`;
 
   return (
-    <section className="vp" aria-label={`Parcours — ${nom}`} ref={racineRef}>
+    <section className="vp" aria-label={interpoler(textes.ariaVue, { nom })} ref={racineRef}>
       <header className="vp__entete">
         <dl className="vp__stats">
-          {lignesStats(stats).map(([libelle, valeur]) => (
+          {lignesStats(stats, libelles, formatKm, formatM).map(([libelle, valeur]) => (
             <div className="vp__stat" key={libelle}>
               <dt>{libelle}</dt>
               <dd>{valeur}</dd>
@@ -284,17 +359,17 @@ export function VueParcours({
         {/* Le conteneur existe dès le départ : MapLibre a besoin d'un élément
             déjà dans le document, et la hauteur est réservée par le CSS pour
             que l'ouverture ne fasse pas sauter la page. */}
-        <div className="vp__toile" ref={toileRef} />
+        <div className="vp__toile" dir="ltr" ref={toileRef} />
         {etat !== 'ouverte' ? (
           <div className="vp__voile" role="status">
             {etat === 'indisponible' ? (
               <p>{message}</p>
             ) : sansObservateur ? (
               <button className="socle-action" onClick={() => void ouvrir()} type="button">
-                Afficher la carte du relief
+                {textes.afficher}
               </button>
             ) : (
-              <p>{etat === 'chargement' ? `Chargement de la carte — ${nom}…` : 'La carte du relief se charge à l’affichage de cette section.'}</p>
+              <p>{etat === 'chargement' ? interpoler(textes.chargement, { nom }) : textes.chargementDiffere}</p>
             )}
           </div>
         ) : null}
@@ -308,7 +383,7 @@ export function VueParcours({
           onClick={basculerRelief}
           type="button"
         >
-          Vue 3D
+          {textes.vue3d}
         </button>
         {fondSatellite !== null ? (
           <>
@@ -319,7 +394,7 @@ export function VueParcours({
               onClick={() => changerFond('satellite')}
               type="button"
             >
-              Satellite
+              {textes.satellite}
             </button>
             <button
               aria-pressed={fondActif === 'topo'}
@@ -328,14 +403,17 @@ export function VueParcours({
               onClick={() => changerFond('topo')}
               type="button"
             >
-              Topo
+              {textes.topo}
             </button>
           </>
         ) : null}
         <label className="vp__reglage" htmlFor={idExageration}>
-          <span>Relief ×</span>
+          <span>{textes.relief}</span>
           <input
-            aria-valuetext={`${exageration.toFixed(1)} fois`}
+            aria-valuetext={interpoler(textes.fois, {
+              // Français : `toFixed` (point décimal), sortie historique inchangée.
+              valeur: langue === 'fr' ? exageration.toFixed(1) : decimale(exageration, 1),
+            })}
             disabled={etat !== 'ouverte'}
             id={idExageration}
             max={EXAGERATION.max}
@@ -345,7 +423,7 @@ export function VueParcours({
             type="range"
             value={exageration}
           />
-          <output htmlFor={idExageration}>{exageration.toFixed(1).replace('.', ',')}</output>
+          <output htmlFor={idExageration}>{decimale(exageration, 1)}</output>
         </label>
       </div>
 
@@ -360,31 +438,38 @@ export function VueParcours({
           <span aria-hidden="true" className="vp__chevron">
             ▼
           </span>
-          <span>{profilReplie ? 'Afficher le profil' : 'Masquer le profil'}</span>
+          <span>{profilReplie ? textes.profilAfficher : textes.profilMasquer}</span>
           <span className="vp__resume">{resume}</span>
         </button>
 
         <div hidden={profilReplie} id={idProfil}>
           {/* Curseur : pointeur ET clavier. Le SVG est décoratif pour un
               lecteur d'écran — tout ce qu'il dit est écrit juste dessous. */}
+          {/* dir="ltr" : la zone ne contient que le graphique (axe de distance de
+              gauche à droite, text-anchor du SVG et calcul du curseur). Les
+              libellés — légende, synthèse — suivent la direction de la page. */}
           <div
             className="vp__zone"
+            dir="ltr"
             onBlur={() => placer(null)}
             onKeyDown={surTouche}
             onPointerLeave={() => placer(null)}
             onPointerMove={surPointeur}
             {...(interactif
               ? {
-                  'aria-label':
-                    'Parcourir le profil : flèches pour avancer, Maj pour aller plus vite, Échap pour retirer le curseur',
+                  'aria-label': textes.curseurAide,
                   'aria-orientation': 'horizontal' as const,
                   'aria-valuemax': Math.round(profil.distanceM / 100) / 10,
                   'aria-valuemin': 0,
                   'aria-valuenow': curseurSM === null ? 0 : Math.round(curseurSM / 100) / 10,
                   'aria-valuetext':
                     lectureCurseur === null
-                      ? 'Aucun point sélectionné'
-                      : `${lectureCurseur.km}, ${lectureCurseur.altitude}, pente ${lectureCurseur.pente}`,
+                      ? textes.curseurAucun
+                      : interpoler(textes.curseurValeur, {
+                          km: lectureCurseur.km,
+                          altitude: lectureCurseur.altitude,
+                          pente: lectureCurseur.pente,
+                        }),
                   role: 'slider',
                   tabIndex: 0,
                 }
@@ -401,7 +486,7 @@ export function VueParcours({
                 <g key={altitude}>
                   <line className="vp__grille" x1={VUE.gauche} x2={VUE.largeur - VUE.droite} y1={echelles.y(altitude)} y2={echelles.y(altitude)} />
                   <text className="vp__axe" textAnchor="end" x={VUE.gauche - 8} y={echelles.y(altitude) + 4}>
-                    {altitude} m
+                    {altitude} {unites.m}
                   </text>
                 </g>
               ))}
@@ -448,11 +533,11 @@ export function VueParcours({
                       y={y - 5}
                     />
                     <text className="vp__texte-fort" textAnchor={ancre} x={x} y={echelles.yBase + 20}>
-                      {marqueur.kilometre !== null ? `${formatKm.format(marqueur.kilometre)} km` : ''}
+                      {marqueur.kilometre !== null ? `${formatKm(marqueur.kilometre)} ${unites.km}` : ''}
                     </text>
                     <text className="vp__texte-doux" textAnchor={ancre} x={x} y={echelles.yBase + 36}>
                       <title>{marqueur.nom}</title>
-                      {libelleCourtMarqueur(marqueur.nom)}
+                      {abregerMarqueur(marqueur.nom, textesProfil.ravitoLong, textesProfil.ravitoCourt)}
                     </text>
                     {kmSegment !== null && precedent !== undefined && marqueur.dplusSegmentAmontM !== null ? (
                       <text
@@ -461,7 +546,7 @@ export function VueParcours({
                         x={(x + echelles.x(precedent.sM)) / 2}
                         y={VUE.haut - 18}
                       >
-                        {`${formatKm.format(kmSegment)} km · +${formatM.format(marqueur.dplusSegmentAmontM)} m`}
+                        {`${formatKm(kmSegment)} ${unites.km} · +${formatM(marqueur.dplusSegmentAmontM)} ${unites.m}`}
                       </text>
                     ) : null}
                   </g>
@@ -477,7 +562,7 @@ export function VueParcours({
                     {`${lectureCurseur.km} · ${lectureCurseur.altitude}`}
                   </text>
                   <text className="vp__texte-doux" x={boiteX + 8} y={VUE.haut - 30} dy={14}>
-                    {`pente ${lectureCurseur.pente}`}
+                    {interpoler(textes.pente, { pente: lectureCurseur.pente })}
                   </text>
                 </g>
               ) : null}
@@ -488,14 +573,25 @@ export function VueParcours({
             {PALIERS.map((palier, index) => (
               <li key={palier}>
                 <span aria-hidden="true" className="vp__pastille" style={{ background: PALETTE_PENTE_VUE[index] }} />
-                {LIBELLES_PALIERS[palier]} ({BORNES_LEGENDE[palier]})
+                {textesProfil.paliers[CLES_PALIERS[palier]]} ({bornes[palier]})
               </li>
             ))}
           </ul>
           <p className="vp__synthese">
-            {`${formatKm.format(profil.distanceM / 1000)}${NBSP}km, altitude ${formatM.format(profil.altitudeMinM)} à ${formatM.format(profil.altitudeMaxM)}${NBSP}m, ${formatM.format(profil.dplusM)}${NBSP}m de D+. Technicité : ${profil.parts
-              .map((part) => `${LIBELLES_PALIERS[part.palier].toLowerCase()} ${Math.round(part.part * 100)}${NBSP}%`)
-              .join(', ')} de la distance. Selon la pente, en montée comme en descente.`}
+            {interpoler(textesProfil.syntheseVue, {
+              distance: `${formatKm(profil.distanceM / 1000)}${NBSP}${unites.km}`,
+              min: formatM(profil.altitudeMinM),
+              max: `${formatM(profil.altitudeMaxM)}${NBSP}${unites.m}`,
+              dplus: `${formatM(profil.dplusM)}${NBSP}${unites.m}`,
+              parts: profil.parts
+                .map((part) =>
+                  interpoler(textesProfil.part, {
+                    palier: textesProfil.paliers[CLES_PALIERS[part.palier]].toLowerCase(),
+                    valeur: formatM(Math.round(part.part * 100)),
+                  }),
+                )
+                .join(textesProfil.separateur),
+            })}
           </p>
         </div>
       </div>

@@ -1,5 +1,8 @@
+import { dictionnaire, formaterNombre, interpoler, type Langue } from '@azzel/shared';
+
 import type { ParcoursDoc } from './construire';
 import { haversineM } from './geo';
+import { nomPointDePassage, serviceTraduit } from './libelles-points';
 
 /** Nature d'un repère : elle fixe la couleur de sa pastille sur la carte. */
 export type TypeRepere = 'depart' | 'arrivee' | 'depart-arrivee' | 'ravitaillement' | 'passage';
@@ -35,10 +38,8 @@ export interface Repere {
   libelle: string;
 }
 
-/** Espace fine insécable entre un nombre et son unité (« km 9 », « 812 m »). */
-const NBSP = '\u202f';
-const formatKm = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
-const formatM = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+const UN_DECIMALE = { maximumFractionDigits: 1 } as const;
+const ENTIER = { maximumFractionDigits: 0 } as const;
 
 function typeDe(id: string, nom: string): TypeRepere {
   if (id === 'depart' || id.endsWith('-depart')) return 'depart';
@@ -47,9 +48,10 @@ function typeDe(id: string, nom: string): TypeRepere {
   return 'passage';
 }
 
-function pastilleDe(type: TypeRepere, nom: string): string {
-  if (type === 'depart') return 'D';
-  if (type === 'arrivee') return 'A';
+function pastilleDe(type: TypeRepere, nom: string, langue: Langue): string {
+  const { reperes } = dictionnaire(langue).carte;
+  if (type === 'depart') return reperes.pastilleDepart;
+  if (type === 'arrivee') return reperes.pastilleArrivee;
   if (type === 'ravitaillement') return /^ravitaillement\s+(\d{1,2})\b/i.exec(nom)?.[1] ?? 'R';
   return nom.slice(0, 1).toUpperCase();
 }
@@ -64,8 +66,12 @@ function pastilleDe(type: TypeRepere, nom: string): string {
  * Pure : le document est passé en paramètre. La page parcours et l'API que
  * l'accueil appelle à l'ouverture de la carte lisent ainsi le MÊME code.
  */
-export function reperesEpreuve(doc: ParcoursDoc | null, slug: string): Repere[] {
-  return fusionnerDepartArrivee(reperesBruts(doc, slug));
+export function reperesEpreuve(
+  doc: ParcoursDoc | null,
+  slug: string,
+  langue: Langue = 'fr',
+): Repere[] {
+  return fusionnerDepartArrivee(reperesBruts(doc, slug, langue), langue);
 }
 
 /**
@@ -73,7 +79,7 @@ export function reperesEpreuve(doc: ParcoursDoc | null, slug: string): Repere[] 
  * dont l'infobulle porte les deux kilomètres. Retour comité 2027 : sur les
  * deux épreuves, l'arrivée cachait le départ à quelques mètres de lui.
  */
-function fusionnerDepartArrivee(reperes: Repere[]): Repere[] {
+function fusionnerDepartArrivee(reperes: Repere[], langue: Langue): Repere[] {
   const premier = reperes[0];
   const dernier = reperes[reperes.length - 1];
   if (
@@ -85,12 +91,21 @@ function fusionnerDepartArrivee(reperes: Repere[]): Repere[] {
     return reperes;
   }
   // mesures[0] = « km … » quand le kilomètre est connu ; le reste suit.
+  const { carte, profil } = dictionnaire(langue);
   const [kmDepart, ...autresDepart] = premier.mesures;
   const [kmArrivee, ...autresArrivee] = dernier.mesures;
   const mesures = [
-    ...(kmDepart !== undefined ? [`Départ : ${kmDepart}`] : []),
+    ...(kmDepart !== undefined
+      ? [interpoler(carte.reperes.departMesure, { valeur: kmDepart })]
+      : []),
     ...(kmArrivee !== undefined
-      ? [`Arrivée : ${[kmArrivee, ...autresArrivee.filter((m) => m.startsWith('+'))].join(', ')}`]
+      ? [
+          interpoler(carte.reperes.arriveeMesure, {
+            valeur: [kmArrivee, ...autresArrivee.filter((m) => m.startsWith('+'))].join(
+              profil.separateur,
+            ),
+          }),
+        ]
       : []),
     ...autresDepart,
   ];
@@ -98,49 +113,66 @@ function fusionnerDepartArrivee(reperes: Repere[]): Repere[] {
     ...premier,
     id: `${premier.id}+${dernier.id}`,
     type: 'depart-arrivee',
-    pastille: 'D/A',
-    titre: 'Départ et arrivée',
+    pastille: carte.reperes.pastilleDepartArrivee,
+    titre: carte.reperes.departEtArrivee,
     sousTitre: null,
     mesures,
-    libelle: ['Départ et arrivée', ...mesures].join(' · '),
+    libelle: [carte.reperes.departEtArrivee, ...mesures].join(' · '),
   };
   return [fusion, ...reperes.slice(1, -1)];
 }
 
-function reperesBruts(doc: ParcoursDoc | null, slug: string): Repere[] {
+function reperesBruts(doc: ParcoursDoc | null, slug: string, langue: Langue): Repere[] {
   // hasOwn : le slug peut venir d'une URL publique, et `epreuves['constructor']`
   // rendrait la fonction héritée de Object plutôt que `undefined`.
   if (doc == null || !Object.hasOwn(doc.epreuves, slug)) return [];
   const epreuve = doc.epreuves[slug];
   if (epreuve === undefined) return [];
+  const { carte, profil } = dictionnaire(langue);
   const base = new Map(doc.pointsDePassage.map((point) => [point.id, point]));
   return epreuve.pointsDePassage.flatMap((point) => {
     const repere = base.get(point.id);
     if (repere === undefined) return [];
     const type = typeDe(point.id, repere.nom);
     // « Ravitaillement 2 · Le dernier coup de collier » : le titre, puis le nom propre.
-    const [titre = repere.nom, ...reste] = repere.nom.split(' · ');
+    const nom = nomPointDePassage(langue, point.id, repere.nom);
+    const [titre = nom, ...reste] = nom.split(' · ');
     const sousTitre = reste.length > 0 ? reste.join(' · ') : null;
 
     const mesures: string[] = [];
-    if (point.kilometre !== null) mesures.push(`km${NBSP}${formatKm.format(point.kilometre)}`);
-    const altitude = point.altitudeM ?? repere.altitudeM;
-    if (altitude !== null) mesures.push(`${formatM.format(altitude)}${NBSP}m d’altitude`);
-    if (point.dplusSegmentAmontM !== null && point.dplusSegmentAmontM > 0) {
-      mesures.push(`+${formatM.format(point.dplusSegmentAmontM)}${NBSP}m de D+ depuis le point précédent`);
+    if (point.kilometre !== null) {
+      mesures.push(
+        interpoler(profil.repereKm, {
+          valeur: formaterNombre(langue, point.kilometre, UN_DECIMALE),
+        }),
+      );
     }
-    const services = repere.services !== null ? [...repere.services] : [];
+    const altitude = point.altitudeM ?? repere.altitudeM;
+    if (altitude !== null) {
+      mesures.push(
+        interpoler(carte.reperes.altitude, { valeur: formaterNombre(langue, altitude, ENTIER) }),
+      );
+    }
+    if (point.dplusSegmentAmontM !== null && point.dplusSegmentAmontM > 0) {
+      mesures.push(
+        interpoler(carte.reperes.dplus, {
+          valeur: formaterNombre(langue, point.dplusSegmentAmontM, ENTIER),
+        }),
+      );
+    }
+    const services =
+      repere.services !== null ? repere.services.map((s) => serviceTraduit(langue, s)) : [];
 
-    const morceaux = [repere.nom, ...mesures];
-    if (services.length > 0) morceaux.push(services.join(', '));
+    const morceaux = [nom, ...mesures];
+    if (services.length > 0) morceaux.push(services.join(profil.separateur));
     return [
       {
         id: point.id,
-        nom: repere.nom,
+        nom,
         lon: repere.lon,
         lat: repere.lat,
         type,
-        pastille: pastilleDe(type, repere.nom),
+        pastille: pastilleDe(type, repere.nom, langue),
         titre,
         sousTitre,
         mesures,

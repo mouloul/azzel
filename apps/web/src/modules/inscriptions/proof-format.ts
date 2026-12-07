@@ -89,6 +89,7 @@ export function detectProofFormat(bytes: Uint8Array): ProofFormat | null {
   return null;
 }
 
-export function formatKiloBytes(sizeBytes: number): string {
-  return `${Math.max(1, Math.round(sizeBytes / 1024))} Ko`;
+/** Taille en Ko, chiffres occidentaux ; `unite` est celle de la langue de la page (défaut : « Ko »). */
+export function formatKiloBytes(sizeBytes: number, unite = 'Ko'): string {
+  return `${Math.max(1, Math.round(sizeBytes / 1024))} ${unite}`;
 }

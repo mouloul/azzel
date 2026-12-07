@@ -18,6 +18,14 @@ export interface EditionSummary {
   dateCourseLibelle: string;
   /** Même chose, prête pour une phrase : « au printemps 2027 », « le 26 mars 2027 ». */
   dateCoursePhrase: string;
+  /**
+   * Forme structurée de la date affichée (saison ou date publique), pour la
+   * rédiger dans une autre langue que le français (13.4.2). Absente si la date
+   * est inconnue ; la date exacte n'y figure que si elle est publique.
+   */
+  dateCourseDetail?:
+    | { genre: 'date'; iso: string }
+    | { genre: 'saison'; saison: 'printemps' | 'été' | 'automne' | 'hiver'; annee: number };
   registrationClosesAt: string;
   registrationOpen: boolean;
   /**
@@ -36,10 +44,37 @@ export type ChecklistPieceId =
   | 'preuve'
   | 'validation';
 
+/**
+ * État d'une pièce, en code (story 13.4.4) : l'interface en déduit son libellé
+ * dans la langue de la page, sans comparer de chaîne française. Optionnel : un
+ * cache ou un serveur plus ancien ne le porte pas.
+ */
+export type ChecklistEtat =
+  | 'fait'
+  | 'refuse'
+  | 'expiree'
+  | 'en-attente-validation'
+  | 'apres-preuve'
+  | 'indisponible'
+  | 'a-faire';
+
+/** Action proposée sur une pièce, en code (libellé rédigé par l'interface). */
+export type ChecklistActionCode =
+  | 'inscrire'
+  | 'modifier'
+  | 'accepter-documents'
+  | 'documents-ensemble'
+  | 'deposer-preuve'
+  | 'inscriptions-fermees';
+
 export interface ChecklistPiece {
   id: ChecklistPieceId;
   libelle: string;
   fait: boolean;
+  /** Code de l'état affiché (les textes français ci-dessous restent produits). */
+  etat?: ChecklistEtat;
+  /** Code de l'action (`actionLabel` reste le texte français). */
+  actionCode?: ChecklistActionCode;
   actionLabel?: string;
   actionHref?: string;
   texteSecondaire?: string;
@@ -48,6 +83,8 @@ export interface ChecklistPiece {
 
 export interface ChecklistRecap {
   epreuve: string;
+  /** Slug de l'épreuve : l'interface traduit le nom hors français. */
+  epreuveSlug?: string;
   distanceKm: number;
   categorieAge: string;
   tshirt: string;

@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from 'react';
 
+import type { Langue } from '@azzel/shared';
+
 import type { PointProfil } from '@/modules/contenus/parcours/profil';
+import type { LibellesCurseur } from './profil-curseur';
 
 /* Story 11.4 — île MINUSCULE du curseur de profil.
  *
@@ -18,7 +21,11 @@ export function ProfilCurseurMontage({
   epreuve,
   points,
   distanceM,
+  langue,
+  libelles,
 }: {
+  langue: Langue;
+  libelles: LibellesCurseur;
   /** Slug de l’épreuve (porté par le CustomEvent az-parcours-curseur). */
   epreuve: string;
   /** Points décimés du profil (≈ 140 sur la longue, quelques Kio de RSC). */
@@ -45,5 +52,11 @@ export function ProfilCurseurMontage({
   if (Curseur === null || points.length < 2) {
     return null;
   }
-  return <Curseur epreuve={epreuve} points={points} distanceM={distanceM} />;
+  return <Curseur
+      distanceM={distanceM}
+      epreuve={epreuve}
+      langue={langue}
+      libelles={libelles}
+      points={points}
+    />;
 }

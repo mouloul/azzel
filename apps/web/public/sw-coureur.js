@@ -23,13 +23,71 @@
 //
 // L'épopée 4 (scan, retrait, passages) ne greffe RIEN ici : ce fichier reste
 // volontairement plat et versionné par renommage de cache.
+//
+// Story 13.4.1 — un SW PAR LANGUE. Le même fichier est enregistré trois fois
+// (scope /espace-coureur, /ar/espace-coureur, /en/espace-coureur) ; il lit sa
+// langue dans le paramètre `lang` de son URL (absent ou inconnu : français,
+// comportement historique, noms de cache inchangés). Sa langue fixe le préfixe
+// des chemins interceptés, le shell e-dossard précaché, la page hors-ligne
+// (lang/dir/textes) et le NOM de ses caches : activer le SW d'une langue ne
+// purge jamais les caches d'une autre.
 
 const VERSION = 'v1';
-const CACHE_SHELL = `az-coureur-shell-${VERSION}`;
-const CACHE_STATIQUES = `az-coureur-statiques-${VERSION}`;
-const PREFIXES_CACHE = [CACHE_SHELL, CACHE_STATIQUES];
 
-const URL_SHELL = '/espace-coureur/e-dossard';
+const LANGUES = ['fr', 'ar', 'en'];
+
+// Textes de la page hors-ligne : le SW n'accède pas aux dictionnaires. Table
+// tenue en miroir de `assistance.horsLigne` / `assistance.appelerEquipe`
+// (packages/shared/src/dictionnaires) ; un test les confronte.
+const TEXTES_HORS_LIGNE = {
+  fr: {
+    titreDocument: 'Azzel — hors-ligne',
+    titre: 'Ton e-dossard n’est pas encore dans la poche',
+    texte:
+      'Ouvre ta page e-dossard au moins une fois avec du réseau pour qu’elle s’enregistre sur cet appareil.',
+    reouvrir: 'Réouvre l’application dès que le réseau revient.',
+    appeler: 'Appeler l’équipe',
+  },
+  ar: {
+    titreDocument: 'Azzel — دون اتصال',
+    titre: 'رقم صدريتك الإلكتروني ليس محفوظًا على هاتفك بعد',
+    texte:
+      'افتح صفحة رقم الصدرية الإلكتروني مرة واحدة على الأقل مع توفر الشبكة ليُحفَظ على هذا الجهاز.',
+    reouvrir: 'أعد فتح التطبيق فور عودة الشبكة.',
+    appeler: 'اتصل بالفريق',
+  },
+  en: {
+    titreDocument: 'Azzel — offline',
+    titre: 'Your e-bib isn’t on your phone yet',
+    texte: 'Open your e-bib page at least once with a connection so it saves to this device.',
+    reouvrir: 'Reopen the app as soon as the network is back.',
+    appeler: 'Call the team',
+  },
+};
+
+function langueDuSw() {
+  try {
+    const candidat = new URLSearchParams(self.location.search).get('lang');
+    return LANGUES.includes(candidat) ? candidat : 'fr';
+  } catch (erreur) {
+    return 'fr';
+  }
+}
+
+const LANGUE = langueDuSw();
+// `fr` se sert sans préfixe ; `ar` et `en` sous /ar et /en.
+const PREFIXE_LANGUE = LANGUE === 'fr' ? '' : `/${LANGUE}`;
+// Noms de cache : français inchangé (az-coureur-shell-v1) ; autres langues
+// az-coureur-<lang>-shell-v1 — familles disjointes, donc jamais purgées entre elles.
+const FAMILLE_SHELL = LANGUE === 'fr' ? 'az-coureur-shell-' : `az-coureur-${LANGUE}-shell-`;
+const FAMILLE_STATIQUES =
+  LANGUE === 'fr' ? 'az-coureur-statiques-' : `az-coureur-${LANGUE}-statiques-`;
+const CACHE_SHELL = `${FAMILLE_SHELL}${VERSION}`;
+const CACHE_STATIQUES = `${FAMILLE_STATIQUES}${VERSION}`;
+const FAMILLES_CACHE = [FAMILLE_SHELL, FAMILLE_STATIQUES];
+
+const RACINE_COUREUR = `${PREFIXE_LANGUE}/espace-coureur`;
+const URL_SHELL = `${RACINE_COUREUR}/e-dossard`;
 
 // Marker rendu par la page (branche QR uniquement, voir page.tsx) : seule
 // une page « e-dossard prêt » peut vivre dans la poche.
@@ -43,7 +101,7 @@ function estStatique(chemin) {
 }
 
 function estNavigationCoureur(chemin) {
-  return chemin === '/espace-coureur' || chemin.startsWith('/espace-coureur/');
+  return chemin === RACINE_COUREUR || chemin.startsWith(`${RACINE_COUREUR}/`);
 }
 
 /**
@@ -138,7 +196,12 @@ self.addEventListener('activate', (event) => {
       const noms = await caches.keys();
       await Promise.all(
         noms
-          .filter((nom) => nom.startsWith('az-coureur-') && !PREFIXES_CACHE.includes(nom))
+          .filter(
+            (nom) =>
+              FAMILLES_CACHE.some((famille) => nom.startsWith(famille)) &&
+              nom !== CACHE_SHELL &&
+              nom !== CACHE_STATIQUES,
+          )
           .map((nom) => caches.delete(nom)),
       );
       await self.clients.claim();
@@ -209,7 +272,8 @@ async function cacheFirst(request, cacheName) {
 }
 
 // Repli final hors-ligne (premier lancement directement sans réseau, cache
-// vide) : une page d'explication au lieu de l'erreur du navigateur. Le numéro
+// vide) : une page d'explication (langue, sens d'écriture et textes propres à
+// la langue du SW) au lieu de l'erreur du navigateur. Le numéro
 // d'assistance est transmis par le composant d'enregistrement via l'URL du SW
 // (?assistance=…), lue ici — le SW n'a pas accès à l'environnement serveur.
 async function pageHorsLigne() {
@@ -223,21 +287,22 @@ async function pageHorsLigne() {
   } catch (erreur) {
     assistance = null;
   }
+  const textes = TEXTES_HORS_LIGNE[LANGUE];
+  const direction = LANGUE === 'ar' ? 'rtl' : 'ltr';
   const lien =
     assistance !== null
-      ? `<a href="tel:${assistance.replace(/[\s().-]/g, '')}">Appeler l’équipe</a>`
-      : '<p>Réouvre l’application dès que le réseau revient.</p>';
-  const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8">
+      ? `<a href="tel:${assistance.replace(/[\s().-]/g, '')}">${textes.appeler}</a>`
+      : `<p>${textes.reouvrir}</p>`;
+  const html = `<!doctype html><html lang="${LANGUE}" dir="${direction}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Azzel — hors-ligne</title>
+<title>${textes.titreDocument}</title>
 <style>body{font-family:system-ui,sans-serif;background:#101A14;color:#E8F0E9;
 margin:0;display:grid;place-items:center;min-height:100vh;padding:24px}
 main{max-width:34rem}h1{font-size:1.4rem}a{display:inline-block;margin-top:16px;
 min-height:48px;padding:14px 20px;background:#8FD4A8;color:#0C2415;
 border-radius:8px;text-decoration:none;font-weight:700}</style></head>
-<body><main><h1>Ton e-dossard n’est pas encore dans la poche</h1>
-<p>Ouvre ta page e-dossard au moins une fois avec du réseau pour qu’elle
-s’enregistre sur cet appareil.</p>${lien}</main></body></html>`;
+<body><main><h1>${textes.titre}</h1>
+<p>${textes.texte}</p>${lien}</main></body></html>`;
   return new Response(html, {
     status: 200,
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },

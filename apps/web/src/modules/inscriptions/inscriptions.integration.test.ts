@@ -167,6 +167,14 @@ describe.skipIf(testUrls === null)('inscriptions — intégration Postgres (base
       expect(await statutDe(session)).toBe('liste d’attente');
     });
 
+    it('story 13.4.4 — `cree` : vrai à la création, faux à la modification (base réelle)', async () => {
+      const session = await createSession();
+      const creation = await submitInscription(session, validInput(), { store });
+      const modification = await submitInscription(session, validInput({ prenom: 'Yanis' }), { store });
+      expect(creation.cree).toBe(true);
+      expect(modification.cree).toBe(false);
+    });
+
     it('modifier son inscription ne consomme pas une seconde place', async () => {
       await sql`UPDATE edition SET capacite = 1`;
       const session = await createSession();

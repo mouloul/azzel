@@ -249,3 +249,32 @@ describe('requireSession — Bearer natif en plus du cookie (story 6.1)', () => 
     expect(navigationMock.redirect).not.toHaveBeenCalled();
   });
 });
+
+describe('requireRolePage — langue (story 13.4.1)', () => {
+  it('sans session sous ar : redirection vers /ar/connexion', async () => {
+    withCookie(undefined);
+    await requireRolePage('coureur', 'ar').catch((error: unknown) => error);
+    expect(navigationMock.redirect).toHaveBeenCalledWith('/ar/connexion');
+  });
+
+  it('volontaire sur une page coureur sous en : /volontaires non préfixé', async () => {
+    withCookie('jeton-volontaire');
+    iamServiceMock.getSession.mockResolvedValue(SESSION_VOLONTAIRE);
+    await requireRolePage('coureur', 'en').catch((error: unknown) => error);
+    expect(navigationMock.redirect).toHaveBeenCalledWith('/volontaires');
+  });
+
+  it('organisateur sous ar : /admin/dossiers non préfixé', async () => {
+    withCookie('jeton-organisateur');
+    iamServiceMock.getSession.mockResolvedValue(SESSION_ORGANISATEUR);
+    await requireRolePage('coureur', 'ar').catch((error: unknown) => error);
+    expect(navigationMock.redirect).toHaveBeenCalledWith('/admin/dossiers');
+  });
+
+  it('coureur sur une page organisateur sous ar : /ar/espace-coureur', async () => {
+    withCookie('jeton-coureur');
+    iamServiceMock.getSession.mockResolvedValue(SESSION_COUREUR);
+    await requireRolePage('organisateur', 'ar').catch((error: unknown) => error);
+    expect(navigationMock.redirect).toHaveBeenCalledWith('/ar/espace-coureur');
+  });
+});

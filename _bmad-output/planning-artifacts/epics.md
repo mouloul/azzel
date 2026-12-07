@@ -71,6 +71,10 @@ FR-37: Barrières horaires sur le parcours (Should) — heure limite par checkpo
 FR-38: Deux épreuves sur géométrie partagée — départ et arrivée communs, le parcours court reprend une partie du tracé long. Modèle : une **géométrie de base** (portions de sentier relevées une fois), chaque **épreuve** étant une composition ordonnée de portions ; **`s` est calculé par épreuve**, jamais globalement. `parcours.json` porte la géométrie une seule fois et les deux vues d'épreuve. Sélecteur d'épreuve sur la page course : carte et profil basculent ensemble.
 FR-39: Checkpoints de l'édition positionnés sur la trace — un checkpoint a une **identité unique sur la géométrie de base** (c'est elle qui est partagée avec l'entité CHECKPOINT de l'épopée 4) et porte un **`km` distinct par épreuve traversée**, ainsi que ses services. Les checkpoints du POC sont sans valeur et ne sont pas repris.
 
+<!-- Avenant 2026-12-01 (sprint-change-proposal-2026-12-01) -->
+
+FR-40: Site multilingue (Must) — Les surfaces publiques et coureur (vitrine, connexion, inscription, acceptations, preuve, espace coureur) et les e-mails envoyés aux coureurs sont disponibles en français (défaut, `/`), en arabe (`/ar`, écriture de droite à gauche) puis en anglais (`/en`). Un sélecteur de langue est visible dans l'en-tête. La décharge et le règlement sont traduits à titre indicatif ; seule la version française fait foi et c'est elle que l'acceptation horodatée enregistre. Les contenus éditables par l'organisateur ont un champ par langue, avec repli sur le français. Les e-mails partent dans la langue choisie par le coureur à l'inscription. Aucune traduction n'est mise en ligne sans relecture d'un locuteur.
+
 ### NonFunctional Requirements
 
 NFR-1: Performance scan — confirmation < 1 s par coureur, qualifiée sur le fallback iOS Safari (@zxing/browser).
@@ -84,7 +88,7 @@ NFR-8: Offline-first radical — aucune fonction critique ne dépend du réseau 
 NFR-9: Sécurité auth — session interactive unique par compte (tous rôles) ; jeton d'appareil dédié au canal sync, révocable séparément ; limitation de rythme sur l'envoi des codes.
 NFR-10: Budget d'exploitation proche de zéro — free tier Supabase (Postgres 500 Mo, storage 1 Go, realtime 200 conn./2 M msgs/mois), VPS + Coolify, SMTP custom.
 NFR-11: Accessibilité — contrastes AA+ dans les deux modes, frappe ≥ 15 px sur contenus critiques, cibles ≥ 48 dp/44 pt, zoom 200 %, prefers-reduced-motion, jamais la couleur seule.
-NFR-12: Langue — UI en français, code et identifiants en anglais.
+NFR-12: Langue — surfaces publiques et coureur en français (défaut), arabe et anglais (FR-40) ; admin, PWA volontaires et app native en français ; code et identifiants en anglais. Aucun texte d'interface publique écrit en dur hors des dictionnaires ; une clé manquante dans une langue fait échouer le typecheck. (Révisée le 2026-12-01.)
 
 <!-- Extension épopée 8 -->
 
@@ -176,6 +180,12 @@ UX-DR-39: Convergence des feuilles de style — les 14 feuilles CSS actuelles d'
 UX-DR-40: Non-régression performance — budget vitrine < 300 Ko au premier chargement et premier rendu lisible < 5 s en 3G lent (NFR-2) tenus **malgré** le hero refondu et la section parcours ; carte 3D et profil chargés hors chemin critique, après le contenu textuel.
 UX-DR-41: Non-régression accessibilité — le plancher UX-DR-23 est reconduit écran par écran sur tout ce qui est refondu : focus visible 2 px, cibles ≥ 44 px jamais au bord, contrastes AA y compris sur les libellés gris, `prefers-reduced-motion` neutralisant les transitions, zoom 200 % sans perte.
 
+<!-- Avenant 2026-12-01 -->
+
+UX-DR-42: Sélecteur de langue — dans l'en-tête de chaque page publique et coureur, libellés dans la langue cible (« Français », « العربية », « English »), cible ≥ 48 dp, conserve la page courante.
+UX-DR-43: Écriture de droite à gauche — sous `/ar`, `dir="rtl"`, mise en page en miroir par propriétés CSS logiques, icônes directionnelles inversées ; carte, profil altimétrique, dossards, temps et distances restent de gauche à droite en chiffres occidentaux.
+UX-DR-44: Typographie arabe — police arabe libre en sous-ensemble arabe, chargée uniquement sous `/ar`, interlignage relevé, taille de frappe ≥ 15 px conservée (NFR-11), contrastes AA+ revérifiés.
+
 ### FR Coverage Map
 
 FR-1: Épopée 1 — Inscription email vérifié + session unique (iam)
@@ -218,6 +228,7 @@ FR-36: Épopée 11 — Bandeau profil repliable (Should)
 FR-37: Épopée 11 — Barrières horaires sur le parcours (Should, dépendance CHECKPOINT épopée 4)
 FR-38: Épopée 11 — Deux épreuves sur géométrie partagée, s par épreuve
 FR-39: Épopée 11 — Checkpoints de l'édition positionnés sur la trace, km par épreuve
+FR-40: Épopée 13 — Site multilingue (FR par défaut, AR en RTL, EN), e-mails dans la langue du coureur
 
 ### Décisions de découpage (2026-11-02)
 
@@ -274,6 +285,11 @@ Les trois outils du jour J — PWA volontaires, app coureurs, back-office — pa
 Le visiteur voit la course avant de la courir : pipeline build-time GPX → `parcours.json` avec porte de qualité, carte MapLibre à relief terrarium reprenant `poc/index.html`, profil altimétrique coloré par pente, curseur partagé carte ↔ profil par l'abscisse curviligne `s`, attributions permanentes, fond cartographique arbitré, deux épreuves sur géométrie partagée. Se branche dans la coquille livrée par la story 9.3 ; dégradation textuelle complète sans WebGL.
 **FRs covered:** FR-28, FR-28b, FR-29, FR-30, FR-31, FR-32, FR-33, FR-34, FR-35, FR-36, FR-37, FR-38, FR-39
 **UX-DRs covered:** UX-DR-25 à UX-DR-31, 35, 36, 37
+
+### Epic 13: Site multilingue
+Un coureur ou un visiteur arabophone, puis anglophone, lit la vitrine, s'inscrit, accepte ses documents, dépose sa preuve, suit son dossier et reçoit ses e-mails dans sa langue. Le français reste à `/`, inchangé ; l'arabe est servi de droite à gauche sous `/ar`, l'anglais sous `/en`. Socle i18n maison sans JavaScript client ajouté (NFR-2) ; admin, PWA volontaires et app native restent en français. Placée avant les stories 11.5 à 11.7.
+**FRs covered:** FR-40
+**UX-DRs covered:** UX-DR-42, 43, 44
 
 ## Epic 1: S'inscrire et boucler son dossier
 
@@ -1408,3 +1424,69 @@ So that une erreur de manipulation, une panne ou une perte du projet Supabase ne
 **Given** l'alternative payante
 **When** la story est lancée
 **Then** le coût d'un mois de Supabase Pro autour du jour J (sauvegardes gérées) est comparé et la décision consignée — sans remplacer la sauvegarde hors Supabase, qui protège aussi contre la perte du projet lui-même.
+
+## Epic 13: Site multilingue
+
+Un coureur ou un visiteur arabophone, puis anglophone, fait tout son parcours dans sa langue : vitrine, connexion, inscription, acceptations, preuve, espace coureur, e-mails. Lot 1 : arabe (13.1 à 13.7) ; lot 2 : anglais (13.8) ; clôture (13.9). Placée avant les stories 11.5 à 11.7.
+
+Référence : `sprint-change-proposal-2026-12-01.md` ; spine §Consistency Conventions (Langues).
+
+> **Règle cardinale de l'épopée : la version française à `/` ne change pas d'un octet visible, et aucune traduction n'est mise en ligne sans relecture d'un locuteur.**
+
+**Story 13.1 : Socle de langues et routage `/ar`, `/en`**
+As a visiteur, I want choisir ma langue et la retrouver dans l'URL, so that je puisse lire et partager le site dans ma langue.
+- **Given** une page publique ou coureur **When** elle est servie sous `/`, `/ar/…` ou `/en/…` **Then** `<html lang>` et `dir` correspondent à la langue, et `/` reste en français sans redirection.
+- **Given** les dictionnaires typés dans `packages/shared` **When** une clé existe en français mais manque en arabe ou en anglais **Then** `pnpm typecheck` échoue.
+- **Given** l'en-tête **When** le visiteur choisit une langue **Then** il arrive sur la même page dans cette langue (UX-DR-42), et chaque page porte les balises `hreflang` de ses trois versions.
+- **Given** la variable `AZZEL_LANGUES_ACTIVES` **When** une langue n'y figure pas **Then** son préfixe renvoie une 404 et le sélecteur ne la propose pas (mise en ligne progressive).
+- **Given** les routes admin, volontaires et API **When** on les préfixe par `/ar` ou `/en` **Then** elles ne sont pas servies.
+- **Given** le budget NFR-2 **When** la CI le mesure **Then** le JavaScript client de `/` n'augmente pas.
+
+**Story 13.2 : Écriture de droite à gauche et typographie arabe**
+As a visiteur arabophone, I want une mise en page qui se lit de droite à gauche avec une police lisible, so that le site soit aussi confortable qu'en français.
+- **Given** les 39 déclarations CSS physiques **When** la story est livrée **Then** elles sont en propriétés logiques, et un test du type `css-sans-litteraux` interdit leur retour.
+- **Given** `/ar` **When** une page s'affiche **Then** la mise en page est en miroir, les icônes directionnelles sont inversées, et la carte, le profil, les dossards, les temps et les distances restent de gauche à droite (UX-DR-43).
+- **Given** la police arabe **When** une page `/` est chargée **Then** la police n'est pas téléchargée ; **When** une page `/ar` est chargée **Then** elle l'est, et NFR-2 est tenu, mesuré en CI sur `/ar` (UX-DR-44).
+- **Given** les tests de contraste et de cibles tactiles **When** ils tournent sur `/ar` **Then** ils passent (NFR-11).
+
+**Story 13.3 : Vitrine en arabe**
+As a visiteur arabophone, I want lire l'accueil, le parcours, la région, les résultats et le retour en images en arabe, so that je comprenne la course sans passer par le français.
+- **Given** les pages de la vitrine, carte 3D et profil compris **When** elles sont servies sous `/ar` **Then** tout le texte d'interface vient des dictionnaires, sans reste de français hors noms propres.
+- **Given** les dates et heures **When** elles s'affichent en arabe **Then** elles passent par `Intl` en `ar-DZ` avec chiffres occidentaux, sur le fuseau d'Alger.
+- **Given** les tests actuels de la vitrine **When** ils tournent sur `/` **Then** ils passent sans modification de leurs assertions.
+
+**Story 13.4 : Parcours coureur en arabe**
+As a coureur arabophone, I want me connecter, m'inscrire, déposer ma preuve et suivre mon dossier en arabe, so that je boucle mon dossier sans aide (SM-3, SM-C1).
+- **Given** la connexion, l'inscription, les acceptations, la preuve, la checklist et l'espace coureur **When** ils sont servis sous `/ar` **Then** libellés, aides, validations et messages d'erreur sont en arabe.
+- **Given** une erreur de domaine **When** elle est montrée au coureur **Then** elle arrive par un code traduit côté interface, jamais par une chaîne française du serveur.
+- **Given** une inscription faite sous `/ar` **When** le compte est créé ou mis à jour **Then** `account.locale = 'ar'` est enregistré (migration), et le coureur peut le changer depuis son espace.
+- **Given** le canal d'assistance humaine (SM-C1) **When** il s'affiche en arabe **Then** il reste visible et indique que l'assistance répond en français, en arabe et en anglais (décision PO du 01/12/2026 : équipe surtout francophone, qui maîtrise l'arabe et l'anglais).
+
+**Story 13.5 : E-mails coureurs en arabe**
+As a coureur arabophone, I want recevoir mon code de connexion et mes notifications de dossier en arabe, so that je comprenne ce qu'on attend de moi.
+- **Given** les e-mails coureurs (code de connexion, statuts de dossier, rappels de preuve, rappel J-7) **When** `account.locale = 'ar'` **Then** l'objet, le HTML et le texte brut sont en arabe, le HTML en `dir="rtl"`.
+- **Given** un e-mail déjà en file d'envoi au moment de la livraison **When** il est rejoué **Then** il part dans la langue enregistrée à sa mise en file, sans erreur.
+- **Given** la prévisualisation Mailpit **When** elle est lancée **Then** elle produit chaque e-mail en français et en arabe.
+
+**Story 13.6 : Décharge et règlement traduits à titre indicatif**
+As a coureur arabophone, I want lire la décharge et le règlement dans ma langue, so that je sache ce que j'accepte.
+- **Given** la page d'acceptations sous `/ar` **When** elle s'affiche **Then** la traduction arabe est présentée avec la mention « seule la version française fait foi » et un accès direct à la version française.
+- **Given** une acceptation faite sous `/ar` **When** elle est horodatée **Then** l'enregistrement référence la version française du document et note la langue d'affichage.
+- **Given** une modification de la version française **When** la traduction n'a pas été mise à jour **Then** la page affiche la version française seule, plutôt qu'une traduction périmée.
+
+**Story 13.7 : Contenus éditables par langue**
+As a organisatrice, I want saisir les contenus de la vitrine en arabe et en anglais, so that la vitrine traduite reste à jour sans développeur.
+- **Given** les 7 slugs de contenus **When** la migration passe **Then** chaque contenu peut avoir un titre et un corps par langue, et les contenus français actuels sont conservés tels quels.
+- **Given** l'admin des contenus (en français) **When** l'organisatrice édite un slug **Then** elle dispose d'un onglet par langue.
+- **Given** un contenu sans version arabe **When** il est affiché sous `/ar` **Then** la version française s'affiche, marquée `lang="fr"` et `dir="ltr"`.
+
+**Story 13.8 : Anglais (lot 2)**
+As a visiteur ou coureur anglophone, I want le site et mes e-mails en anglais, so that je puisse m'inscrire depuis l'étranger.
+- **Given** les dictionnaires, les e-mails, la décharge et le règlement **When** l'anglais est ajouté **Then** il couvre tout ce que couvrent les stories 13.3 à 13.7, avec la même mention « seule la version française fait foi ».
+- **Given** `AZZEL_LANGUES_ACTIVES` **When** `en` y est ajouté **Then** `/en` est servi et proposé dans le sélecteur.
+
+**Story 13.9 : Relecture, non-régression et recette**
+As a product owner, I want une relecture humaine et une vérification de bout en bout, so that aucune traduction fautive ni régression française ne parte en production.
+- **Given** les dictionnaires arabe et anglais **When** un locuteur du comité les a relus **Then** la relecture est consignée (qui, quand, quelle version) avant d'activer la langue en production.
+- **Given** la version française **When** la suite complète tourne **Then** elle est verte, et un parcours d'inscription complet en arabe passe de bout en bout.
+- **Given** la règle de recette de `AGENTS.md` **When** l'épopée est close **Then** `scenarios-recette-epic-13.md` est livré.

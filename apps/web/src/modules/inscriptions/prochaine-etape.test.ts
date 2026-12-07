@@ -155,3 +155,38 @@ describe('prochaineEtapeCoureurPourJeton — ne lève jamais', () => {
     expect(getChecklistState).not.toHaveBeenCalled();
   });
 });
+
+describe('prochaine étape localisée (story 13.4.1)', () => {
+  it('sous ar : première pièce non faite préfixée /ar', () => {
+    expect(
+      prochaineEtapeCoureur(
+        [piece('email', true), piece('epreuve', false, '/inscription')],
+        'ar',
+      ),
+    ).toBe('/ar/inscription');
+  });
+
+  it('sous en : repli /en/espace-coureur quand tout est fait', () => {
+    expect(prochaineEtapeCoureur([piece('email', true)], 'en')).toBe('/en/espace-coureur');
+  });
+
+  it('sans langue : sortie inchangée', () => {
+    expect(prochaineEtapeCoureur([piece('epreuve', false, '/preuve')])).toBe('/preuve');
+  });
+
+  it('variante serveur sous ar, y compris sur erreur : jamais de chemin français', async () => {
+    const getSession = vi.fn().mockResolvedValue(SESSION);
+    const getChecklistState = vi
+      .fn()
+      .mockResolvedValue({ pieces: [piece('epreuve', false, '/acceptations')] });
+    await expect(
+      prochaineEtapeCoureurPourJeton('jeton', { getSession, getChecklistState, langue: 'ar' }),
+    ).resolves.toBe('/ar/acceptations');
+    await expect(
+      prochaineEtapeCoureurPourJeton('jeton', {
+        getSession: vi.fn().mockRejectedValue(new Error('boom')),
+        langue: 'ar',
+      }),
+    ).resolves.toBe('/ar/espace-coureur');
+  });
+});

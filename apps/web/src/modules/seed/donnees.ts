@@ -43,9 +43,9 @@ export interface CoureurFictif {
   epreuve: 'longue' | 'moyenne';
   tailleTshirt: TshirtSize;
   genre: Genre;
-  /** Code de wilaya ('15') ou 'ETR' — voir PROVENANCES. */
+  /** Code de wilaya ('15') — voir PROVENANCES. */
   wilaya: string;
-  /** Code ISO du pays, seulement pour 'ETR'. */
+  /** Code ISO du pays : toujours null depuis le retrait de l'option « Étranger ». */
   pays: string | null;
   stade: StadeDossier;
   /** Obligatoire si et seulement si `stade === 'refusé'`. */
@@ -188,7 +188,8 @@ const LIGNES: readonly Ligne[] = [
 /**
  * Provenances, cyclées sur la table : déterministes (même coureur, même
  * wilaya à chaque seed), à dominante Tizi Ouzou comme la vraie course, avec
- * des wilayas voisines et des participants de l'étranger. Aucun coureur
+ * des wilayas voisines et quelques participants de plus loin (l'option
+ * « Étranger » a été retirée de l'inscription). Aucun coureur
  * fictif ne demande l'hébergement : un Tizi-Ouzéen n'y a pas droit, et le
  * contingent reste entier pour la recette.
  */
@@ -200,11 +201,11 @@ const PROVENANCES: readonly { wilaya: string; pays: string | null }[] = [
   { wilaya: '10', pays: null }, // Bouira
   { wilaya: '15', pays: null },
   { wilaya: '35', pays: null }, // Boumerdès
-  { wilaya: 'ETR', pays: 'FR' }, // Étranger — France
+  { wilaya: '25', pays: null }, // Constantine
   { wilaya: '15', pays: null },
   { wilaya: '19', pays: null }, // Sétif
   { wilaya: '15', pays: null },
-  { wilaya: 'ETR', pays: 'CA' }, // Étranger — Canada
+  { wilaya: '31', pays: null }, // Oran
 ];
 
 /** Prénoms des contacts d'urgence, cyclés sur la table — tout aussi inventés. */

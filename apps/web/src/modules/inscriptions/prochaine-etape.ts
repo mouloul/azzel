@@ -1,4 +1,4 @@
-import type { ChecklistPiece } from '@azzel/shared';
+import { LANGUE_PAR_DEFAUT, cheminLocalise, type ChecklistPiece, type Langue } from '@azzel/shared';
 
 import { COUREUR_HOME_PATH } from '@/modules/iam/constants';
 import { getSession } from '@/modules/iam/service';
@@ -18,15 +18,26 @@ function estCheminInterne(href: string): boolean {
  * pas de lien (inscriptions fermées, validation en attente…) ou si tout est
  * fait, il atterrit dans son espace.
  */
-export function prochaineEtapeCoureur(pieces: readonly ChecklistPiece[]): string {
+export function prochaineEtapeCoureur(
+  pieces: readonly ChecklistPiece[],
+  langue: Langue = LANGUE_PAR_DEFAUT,
+): string {
   const premiereNonFaite = pieces.find((piece) => !piece.fait);
   const href = premiereNonFaite?.actionHref;
-  return href !== undefined && estCheminInterne(href) ? href : COUREUR_HOME_PATH;
+  // Les `actionHref` de la checklist sont des chemins français sans préfixe ;
+  // ils sont localisés ici (jamais /admin ni /volontaires : seuls des chemins
+  // coureur y figurent).
+  return cheminLocalise(
+    langue,
+    href !== undefined && estCheminInterne(href) ? href : COUREUR_HOME_PATH,
+  );
 }
 
 export interface ProchaineEtapeDeps {
   getSession?: (token: string) => Promise<SessionRecord | null>;
   getChecklistState?: (session: SessionRecord) => Promise<{ pieces: ChecklistPiece[] }>;
+  /** Langue de la page de connexion : localise la destination (défaut fr). */
+  langue?: Langue;
 }
 
 /**
@@ -39,17 +50,18 @@ export async function prochaineEtapeCoureurPourJeton(
   token: string,
   deps: ProchaineEtapeDeps = {},
 ): Promise<string> {
+  const langue = deps.langue ?? LANGUE_PAR_DEFAUT;
   const lireSession = deps.getSession ?? ((jeton: string) => getSession(jeton));
   const lireChecklist =
     deps.getChecklistState ?? ((session: SessionRecord) => getChecklistState(session));
   try {
     const session = await lireSession(token);
     if (!session) {
-      return COUREUR_HOME_PATH;
+      return cheminLocalise(langue, COUREUR_HOME_PATH);
     }
     const etat = await lireChecklist(session);
-    return prochaineEtapeCoureur(etat?.pieces ?? []);
+    return prochaineEtapeCoureur(etat?.pieces ?? [], langue);
   } catch {
-    return COUREUR_HOME_PATH;
+    return cheminLocalise(langue, COUREUR_HOME_PATH);
   }
 }

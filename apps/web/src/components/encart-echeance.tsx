@@ -1,3 +1,5 @@
+import { dictionnaire, formaterDate, type Langue } from '@azzel/shared';
+
 import { COUREUR_STATUS_EN_CONSTITUTION, FUSEAU_COURSE } from '@/modules/inscriptions/domain';
 
 /**
@@ -18,9 +20,11 @@ import { COUREUR_STATUS_EN_CONSTITUTION, FUSEAU_COURSE } from '@/modules/inscrip
 export function EncartEcheance({
   preuveDueAt,
   status,
+  langue,
 }: {
   preuveDueAt: string | null | undefined;
   status: string | null | undefined;
+  langue: Langue;
 }) {
   if (status !== COUREUR_STATUS_EN_CONSTITUTION || preuveDueAt == null) {
     return null;
@@ -29,11 +33,15 @@ export function EncartEcheance({
   if (Number.isNaN(date.getTime())) {
     return null;
   }
-  const echeance = new Intl.DateTimeFormat('fr-FR', {
-    dateStyle: 'full',
-    timeStyle: 'short',
-    timeZone: FUSEAU_COURSE,
-  }).format(date);
+  const echeance =
+    langue === 'fr'
+      ? new Intl.DateTimeFormat('fr-FR', {
+          dateStyle: 'full',
+          timeStyle: 'short',
+          timeZone: FUSEAU_COURSE,
+        }).format(date)
+      : formaterDate(langue, date.toISOString(), { dateStyle: 'full', timeStyle: 'short' });
+  const t = dictionnaire(langue).encartEcheance;
 
   return (
     <div className="encart-echeance" role="status">
@@ -56,11 +64,13 @@ export function EncartEcheance({
       </svg>
       <div className="encart-echeance__corps">
         <p className="encart-echeance__titre">
-          Ta place est réservée jusqu’au <span className="encart-echeance__date">{echeance}</span>
+          {`${t.titre} `}
+          <span className="encart-echeance__date">{echeance}</span>
         </p>
         <p className="encart-echeance__texte">
-          Dépose ta preuve de paiement avant cette date. Passé ce délai,{' '}
-          <strong>ton inscription expire et ta place est libérée</strong> pour un autre coureur.
+          {`${t.texte} `}
+          <strong>{t.fort}</strong>
+          {` ${t.fin}`}
         </p>
       </div>
     </div>

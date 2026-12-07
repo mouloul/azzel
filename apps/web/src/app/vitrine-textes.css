@@ -19,7 +19,7 @@
 .aa-corps{font-size:16px;line-height:1.6;color:var(--ink)}
 .aa-corps p{margin:0 0 var(--space-3)}
 .aa-corps p:last-child{margin-bottom:0}
-.aa-citation{margin-top:var(--space-8);padding:var(--space-6);background:var(--surface-raised);border:1px solid var(--line);border-left:4px solid var(--heading);border-radius:var(--radius-md)}
+.aa-citation{margin-top:var(--space-8);padding:var(--space-6);background:var(--surface-raised);border:1px solid var(--line);border-inline-start:4px solid var(--heading);border-radius:var(--radius-md)}
 .aa-citation__bloc{margin:var(--space-4) 0 0}
 .aa-citation__bloc p{margin:0;font-family:var(--font-display);font-weight:600;font-size:22px;line-height:1.2;color:var(--heading)}
 .aa-citation__bloc footer{margin-top:var(--space-2);font-size:13px;color:var(--ink-muted)}
@@ -55,11 +55,11 @@
 .aa-ravito__stats dd{margin:0;font-weight:600;color:var(--ink)}
 .aa-ravito__texte{margin:0;font-size:16px;line-height:1.6;color:var(--ink)}
 .aa-ravito__rubrique{display:grid;gap:var(--az-space-2)}
-.aa-ravito__rubrique--conseil{padding:var(--az-space-3) var(--az-space-4);border-left:3px solid var(--accent);border-radius:0 var(--az-radius-sm) var(--az-radius-sm) 0;background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.aa-ravito__rubrique--conseil{padding:var(--az-space-3) var(--az-space-4);border-inline-start:3px solid var(--accent);border-start-end-radius:var(--az-radius-sm);border-end-end-radius:var(--az-radius-sm);background:color-mix(in srgb,var(--accent) 7%,transparent)}
 .aa-ravito__rubrique-titre{margin:0;font-family:var(--font-display);font-weight:700;font-size:15px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
 .aa-ravito__services{display:flex;flex-wrap:wrap;gap:var(--az-space-2);margin:0;padding:0;list-style:none}
 .aa-ravitos__sante{display:grid;gap:var(--az-space-3);margin-top:var(--az-space-5)}
-.aa-ravitos__conseils{display:grid;gap:var(--az-space-2);margin:0;padding-left:var(--az-space-5);font-size:16px;line-height:1.6;color:var(--ink)}
+.aa-ravitos__conseils{display:grid;gap:var(--az-space-2);margin:0;padding-inline-start:var(--az-space-5);font-size:16px;line-height:1.6;color:var(--ink)}
 .aa-ravitos__conseils li::marker{color:var(--accent)}
 .aa-ravitos .aa-note{margin-top:var(--az-space-4)}
 @media (min-width:960px){.aa-ravitos__liste{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -81,3 +81,7 @@
 .aa-temoignage__citation p{margin:0;font-size:15px;line-height:1.6;color:var(--ink)}
 @media (min-width:640px){.aa-temoignages{grid-template-columns:repeat(2,1fr)}}
 @media (min-width:960px){.aa-temoignages{grid-template-columns:repeat(3,1fr)}}
+/* Story 13.3.3 — interligne arabe des titres serrés et des citations (fr inchangé). */
+html[lang='ar'] .aa-citation__bloc p,
+html[lang='ar'] .aa-ravitos__epreuve-titre,
+html[lang='ar'] .aa-ravito__titre{line-height:1.4}

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { formaterHeure } from './formats';
+
 import {
   CATEGORIES_AGE_CLASSEMENT,
   ETAT_VIDE_SANS_HEURE,
@@ -8,7 +10,10 @@ import {
   MAX_DERNIERS_ARRIVES,
   departagerExAequo,
   formaterDureeCourse,
+  libelleCategorieAge,
   libelleEtatVide,
+  heureLocaleCourse,
+  libelleEtatVideAttente,
   prochaineHeureDepart,
 } from './classements';
 
@@ -186,5 +191,38 @@ describe('formaterDureeCourse (story 7.2)', () => {
 describe('contrat ResultatsPublic (story 7.2)', () => {
   it('MAX_DERNIERS_ARRIVES : 10 arrivés servis, pas un de plus', () => {
     expect(MAX_DERNIERS_ARRIVES).toBe(10);
+  });
+});
+
+describe('langue des libellés de classement (story 13.3.4)', () => {
+  it('sans langue : sortie française identique', () => {
+    expect(formaterDureeCourse(7_538_000)).toBe('2 h 05 min 38 s');
+    expect(formaterDureeCourse(2_405_000)).toBe('40 min 05 s');
+    expect(formaterDureeCourse(45_000)).toBe('45 s');
+    expect(libelleEtatVide(null)).toBe('Les résultats apparaîtront au départ');
+    expect(LIBELLES_CATEGORIE_AGE_CLASSEMENT.V3).toBe('60 ans et plus');
+  });
+
+  it('ar : durées en unités arabes et chiffres occidentaux', () => {
+    expect(formaterDureeCourse(7_538_000, 'ar')).toBe('2 سا 05 د 38 ثا');
+    expect(formaterDureeCourse(2_405_000, 'ar')).toBe('40 د 05 ثا');
+    expect(formaterDureeCourse(-45_000, 'ar')).toBe('−45 ثا');
+  });
+
+  it('ar : état vide avec ou sans heure, catégories d’âge', () => {
+    expect(libelleEtatVide(null, undefined, 'ar')).toBe('ستظهر النتائج عند الانطلاق');
+    expect(libelleEtatVide('2027-03-26T07:00:00.000Z', undefined, 'ar')).toMatch(
+      /^لا يوجد مشاركون بعد — الانطلاق على الساعة 0\d:00$/,
+    );
+    expect(libelleEtatVideAttente('ar')).toBe('لا يوجد مشاركون بعد — الانطلاق على الساعة --:--');
+    expect(libelleCategorieAge('Senior', 'ar')).toBe('من 18 إلى 39 سنة');
+  });
+});
+
+describe('heureLocaleCourse — parité avec formaterHeure (story 13.3.4)', () => {
+  it.each(['ar', 'en'] as const)('%s : même heure à minuit et l’après-midi', (langue) => {
+    for (const iso of ['2027-03-25T23:00:00.000Z', '2027-03-26T13:30:00.000Z', '2027-03-26T07:05:00.000Z']) {
+      expect(heureLocaleCourse(iso, langue)).toBe(formaterHeure(langue, iso));
+    }
   });
 });

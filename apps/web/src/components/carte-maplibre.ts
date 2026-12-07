@@ -63,7 +63,49 @@ export interface OptionsCarte {
   satelliteInitial?: boolean;
   /** `prefers-reduced-motion` : les transitions de caméra deviennent instantanées. */
   mouvementReduit: boolean;
+  /** Textes du bouton « Recentrer », dans la langue de la page (fournis par le serveur). */
+  libelles: LibellesRecentrer;
+  /** Sens de lecture de la page quand il est de droite à gauche ; rien en fr et en. */
+  dir?: 'rtl';
+  /** Textes des commandes natives de MapLibre (zoom, nord, gestes, échelle) ; absents : anglais d'origine. */
+  locale?: TextesMapLibre;
 }
+
+/** Textes de la carte lus dans `carte.maplibre` du dictionnaire (hors fr). */
+export interface TextesMapLibre {
+  zoomIn: string;
+  zoomOut: string;
+  resetBearing: string;
+  aideWindows: string;
+  aideMac: string;
+  aideMobile: string;
+  kilometres: string;
+  metres: string;
+  fermerBulle: string;
+  titreCarte: string;
+}
+
+/** Table `locale` de MapLibre (identifiants d'interface de la version installée). */
+export function localeMapLibre(t: TextesMapLibre): Record<string, string> {
+  return {
+    'NavigationControl.ZoomIn': t.zoomIn,
+    'NavigationControl.ZoomOut': t.zoomOut,
+    'NavigationControl.ResetBearing': t.resetBearing,
+    'CooperativeGesturesHandler.WindowsHelpText': t.aideWindows,
+    'CooperativeGesturesHandler.MacHelpText': t.aideMac,
+    'CooperativeGesturesHandler.MobileHelpText': t.aideMobile,
+    'ScaleControl.Kilometers': t.kilometres,
+    'ScaleControl.Meters': t.metres,
+    'Popup.Close': t.fermerBulle,
+    'Map.Title': t.titreCarte,
+  };
+}
+
+export interface LibellesRecentrer {
+  titre: string;
+  aria: string;
+}
+
 
 /** Ce que l'île React peut piloter, sans jamais toucher à MapLibre. */
 export interface PiloteCarte {
@@ -92,7 +134,11 @@ const OPACITE_REPERE = '1';
 export class ControleRecentrer implements IControl {
   private conteneur: HTMLDivElement | null = null;
 
-  constructor(private readonly recentrer: () => void) {}
+  constructor(
+    private readonly recentrer: () => void,
+    private readonly libelles: LibellesRecentrer,
+    private readonly dir?: 'rtl',
+  ) {}
 
   onAdd(): HTMLElement {
     const conteneur = document.createElement('div');
@@ -100,8 +146,10 @@ export class ControleRecentrer implements IControl {
     const bouton = document.createElement('button');
     bouton.type = 'button';
     bouton.className = 'aa-carte__recentrer';
-    bouton.title = 'Recentrer sur le parcours';
-    bouton.setAttribute('aria-label', 'Recentrer la carte sur le parcours');
+    // Posé seulement en RTL : le conteneur de la carte est en ltr (axe), le bouton est du texte.
+    if (this.dir !== undefined) bouton.dir = this.dir;
+    bouton.title = this.libelles.titre;
+    bouton.setAttribute('aria-label', this.libelles.aria);
     // Viseur : cercle et quatre traits, dessiné en currentColor.
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', '0 0 20 20');
@@ -136,9 +184,11 @@ export class ControleRecentrer implements IControl {
  * Contenu d'une infobulle de repère, construit nœud par nœud : les textes
  * viennent du document publié, jamais d'HTML interprété (aucun innerHTML).
  */
-export function contenuBulle(repere: Repere): HTMLElement {
+export function contenuBulle(repere: Repere, dir?: 'rtl'): HTMLElement {
   const bulle = document.createElement('div');
   bulle.className = 'aa-carte__bulle';
+  // La carte est en ltr ; la bulle est du texte et suit le sens de la page.
+  if (dir !== undefined) bulle.dir = dir;
   const ajouter = (balise: string, classe: string, texte: string) => {
     const noeud = document.createElement(balise);
     noeud.className = classe;
@@ -188,6 +238,8 @@ export async function ouvrirCarte(options: OptionsCarte): Promise<PiloteCarte> {
     // boutons du NavigationControl.
     scrollZoom: false,
     cooperativeGestures: true,
+    // Français : pas de table, comportement d'origine (commandes en anglais).
+    ...(options.locale === undefined ? {} : { locale: localeMapLibre(options.locale) }),
   });
 
   carte.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
@@ -224,7 +276,7 @@ export async function ouvrirCarte(options: OptionsCarte): Promise<PiloteCarte> {
     // sont posés tels quels, l'altitude est relue dans les tuiles du relief.
     carte.jumpTo(cible);
   };
-  carte.addControl(new ControleRecentrer(recentrer), 'top-right');
+  carte.addControl(new ControleRecentrer(recentrer, options.libelles, options.dir), 'top-right');
 
   const poserRelief = (actif: boolean, exageration: number) => {
     carte.setTerrain(actif ? { source: IDS.relief, exaggeration: exageration } : null);
@@ -289,7 +341,7 @@ export async function ouvrirCarte(options: OptionsCarte): Promise<PiloteCarte> {
           offset: 22,
         })
           .setLngLat([repere.lon, repere.lat])
-          .setDOMContent(contenuBulle(repere));
+          .setDOMContent(contenuBulle(repere, options.dir));
         bulle.on('open', () => pastille.setAttribute('aria-expanded', 'true'));
         bulle.on('close', () => pastille.setAttribute('aria-expanded', 'false'));
         pastille.addEventListener('click', () => {

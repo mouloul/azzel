@@ -2,6 +2,8 @@ import type { ReactElement } from 'react';
 import { renderToReadableStream, renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { cheminLocalise, dictionnaire } from '@azzel/shared';
+
 // Rendu serveur pur (pas de DOM dans la suite) : l'état fermé est rendu ici ;
 // ouverture, Échap, focus et clic extérieur passent par `activerEncart`, la
 // même fonction que celle branchée par le composant, testée sur des doubles.
@@ -17,6 +19,8 @@ import {
   ContenuEncart,
   etatDepuisSession,
   ID_ENCART_MON_TRAIL,
+  LIEN_ME_CONNECTER,
+  LIEN_M_INSCRIRE,
   lireEtatSession,
   MonTrail,
   ongletVisible,
@@ -27,9 +31,14 @@ beforeEach(() => {
   navigationMock.pathname = '/';
 });
 
+// Libellés et liens arrivent en props depuis la coquille (serveur).
+const LIBELLES_FR = dictionnaire('fr').chrome.monTrail;
+const LIENS_FR = { connexion: LIEN_ME_CONNECTER, inscription: LIEN_M_INSCRIRE };
+const PROPS_FR = { libelles: LIBELLES_FR, liens: LIENS_FR };
+
 describe('MonTrail — rendu initial (encart fermé)', () => {
   it('onglet bouton : aria-expanded=false, aria-controls vers l’encart masqué', () => {
-    const html = renderToStaticMarkup(<MonTrail />);
+    const html = renderToStaticMarkup(<MonTrail {...PROPS_FR} />);
     const onglet = html.match(/<button[^>]*class="mon-trail__onglet"[^>]*>/)?.[0] ?? '';
     expect(onglet).toContain('type="button"');
     expect(onglet).toContain('aria-expanded="false"');
@@ -42,7 +51,7 @@ describe('MonTrail — rendu initial (encart fermé)', () => {
   });
 
   it('visiteur : « Me connecter » vers /connexion, « M’inscrire » vers /connexion?parcours=inscription', () => {
-    const html = renderToStaticMarkup(<MonTrail />);
+    const html = renderToStaticMarkup(<MonTrail {...PROPS_FR} />);
     expect(html).toMatch(/<a[^>]*href="\/connexion"[^>]*>Me connecter<\/a>/);
     expect(html).toMatch(
       /<a[^>]*href="\/connexion\?parcours=inscription"[^>]*>M’inscrire<\/a>/,
@@ -54,13 +63,13 @@ describe('MonTrail — rendu initial (encart fermé)', () => {
     'masqué sous %s',
     (chemin) => {
       navigationMock.pathname = chemin;
-      expect(renderToStaticMarkup(<MonTrail />)).toBe('');
+      expect(renderToStaticMarkup(<MonTrail {...PROPS_FR} />)).toBe('');
     },
   );
 
   it.each(['/', '/connexion', '/espace-coureur', '/parcours'])('présent sur %s', (chemin) => {
     navigationMock.pathname = chemin;
-    expect(renderToStaticMarkup(<MonTrail />)).toContain('mon-trail__onglet');
+    expect(renderToStaticMarkup(<MonTrail {...PROPS_FR} />)).toContain('mon-trail__onglet');
   });
 });
 
@@ -74,7 +83,7 @@ async function rendreComplet(element: ReactElement): Promise<string> {
 describe('ContenuEncart — corps de l’encart selon la session', () => {
   it('connecté (organisateur) : « Mon espace » vers /admin/dossiers + « Me déconnecter »', async () => {
     const html = await rendreComplet(
-      <ContenuEncart session={{ connecte: true, espace: '/admin/dossiers' }} chargement={false} />,
+      <ContenuEncart session={{ connecte: true, espace: '/admin/dossiers' }} chargement={false} {...PROPS_FR} />,
     );
     expect(html).toMatch(/<a[^>]*href="\/admin\/dossiers"[^>]*>Mon espace<\/a>/);
     expect(html).toMatch(/<button[^>]*>Me déconnecter<\/button>/);
@@ -84,7 +93,7 @@ describe('ContenuEncart — corps de l’encart selon la session', () => {
 
   it('chargement : aucun lien ni bouton d’action, texte neutre', async () => {
     for (const session of [SESSION_ANONYME, { connecte: true, espace: '/espace-coureur' }] as const) {
-      const html = await rendreComplet(<ContenuEncart session={session} chargement />);
+      const html = await rendreComplet(<ContenuEncart session={session} chargement {...PROPS_FR} />);
       expect(html).toContain('Chargement…');
       expect(html).not.toContain('<a');
       expect(html).not.toContain('<button');
@@ -93,11 +102,50 @@ describe('ContenuEncart — corps de l’encart selon la session', () => {
 
   it('anonyme : « Me connecter » et « M’inscrire »', async () => {
     const html = await rendreComplet(
-      <ContenuEncart session={SESSION_ANONYME} chargement={false} />,
+      <ContenuEncart session={SESSION_ANONYME} chargement={false} {...PROPS_FR} />,
     );
     expect(html).toMatch(/<a[^>]*href="\/connexion"[^>]*>Me connecter<\/a>/);
     expect(html).toMatch(/<a[^>]*href="\/connexion\?parcours=inscription"[^>]*>M’inscrire<\/a>/);
     expect(html).not.toContain('Me déconnecter');
+  });
+});
+
+describe('MonTrail — en arabe (13.3.1) : libellés et liens en props', () => {
+  const libelles = dictionnaire('ar').chrome.monTrail;
+  const liens = {
+    connexion: cheminLocalise('ar', LIEN_ME_CONNECTER),
+    inscription: cheminLocalise('ar', LIEN_M_INSCRIRE),
+  };
+
+  it('onglet, boutons et liens suivent la langue ; aucun libellé français', async () => {
+    const html = renderToStaticMarkup(<MonTrail libelles={libelles} liens={liens} />);
+    expect(html).toContain(`>${libelles.onglet}</span>`);
+    expect(html).toContain(`>${libelles.fermer}</button>`);
+    expect(html).toContain('href="/ar/connexion"');
+    expect(html).toContain('href="/ar/connexion?parcours=inscription"');
+    for (const ancien of ['Mon trail', 'Fermer', 'Me connecter', 'M’inscrire', 'Chargement']) {
+      expect(html).not.toContain(ancien);
+    }
+  });
+
+  it('chargement et session ouverte : textes arabes', async () => {
+    const chargement = await rendreComplet(
+      <ContenuEncart session={SESSION_ANONYME} chargement libelles={libelles} liens={liens} />,
+    );
+    expect(chargement).toContain(libelles.chargement);
+    const connecte = await rendreComplet(
+      <ContenuEncart
+        session={{ connecte: true, espace: '/espace-coureur' }}
+        chargement={false}
+        libelles={libelles}
+        liens={liens}
+      />,
+    );
+    expect(connecte).toContain(libelles.sessionOuverte);
+    expect(connecte).toContain(`>${libelles.monEspace}</a>`);
+    expect(connecte).toContain(`>${libelles.deconnexion}</button>`);
+    // `session.espace` reste tel quel (localisé en 13.4).
+    expect(connecte).toContain('href="/espace-coureur"');
   });
 });
 

@@ -8,10 +8,16 @@ import { empreinteApercu } from '@/lib/portail-ouverture';
 import { config, proxy } from './proxy';
 
 const SECRET = 'a'.repeat(40);
+const ORIGINE = 'http://trail-ait-aissi.com';
 const ENV_INITIAL = { ...process.env };
 
 function requete(chemin: string, entetes: Record<string, string> = {}): NextRequest {
   return new NextRequest(`http://trail-ait-aissi.com${chemin}`, { headers: entetes });
+}
+
+/** Réécriture interne produite par le routage des langues (le site normal, en français). */
+function reecritVers(reponse: Response): string | null {
+  return reponse.headers.get('x-middleware-rewrite');
 }
 
 function cookieApercu(): Record<string, string> {
@@ -97,13 +103,13 @@ describe('proxy — portail d’ouverture', () => {
   });
 
   it('cookie d’aperçu : le vrai site, API comprises', () => {
-    expect(proxy(requete('/parcours', cookieApercu())).headers.get('x-middleware-next')).toBe('1');
+    expect(reecritVers(proxy(requete('/parcours', cookieApercu())))).toBe(`${ORIGINE}/fr/parcours`);
     expect(proxy(requete('/api/inscriptions', cookieApercu())).headers.get('x-middleware-next')).toBe('1');
   });
 
   it('heure atteinte : site normal ; /bientot → 307 vers /', () => {
     vi.setSystemTime(new Date('2026-12-15T07:00:00Z'));
-    expect(proxy(requete('/parcours')).headers.get('x-middleware-next')).toBe('1');
+    expect(reecritVers(proxy(requete('/parcours')))).toBe(`${ORIGINE}/fr/parcours`);
     const r = proxy(requete('/bientot'));
     expect(r.status).toBe(307);
     expect(r.headers.get('location')).toBe('http://trail-ait-aissi.com/');
@@ -111,7 +117,7 @@ describe('proxy — portail d’ouverture', () => {
 
   it('variable absente : aucun portail', () => {
     delete process.env.AZZEL_OUVERTURE;
-    expect(proxy(requete('/parcours')).headers.get('x-middleware-next')).toBe('1');
+    expect(reecritVers(proxy(requete('/parcours')))).toBe(`${ORIGINE}/fr/parcours`);
     expect(proxy(requete('/api/inscriptions')).headers.get('x-middleware-next')).toBe('1');
   });
 
@@ -122,6 +128,77 @@ describe('proxy — portail d’ouverture', () => {
     expect(proxy(requete('/api/inscriptions')).status).toBe(503);
     expect(erreur).toHaveBeenCalledTimes(1);
     expect(erreur.mock.calls[0]?.[0]).toContain('AZZEL_OUVERTURE');
+  });
+});
+
+describe('proxy — langues', () => {
+  beforeEach(() => {
+    delete process.env.AZZEL_OUVERTURE;
+  });
+  afterEach(() => {
+    process.env = { ...ENV_INITIAL };
+  });
+
+  function appeler(chemin: string) {
+    return proxy(new NextRequest(`http://localhost:3000${chemin}`));
+  }
+
+  it('URL française historique : réécrite en interne vers /fr, sans redirection', () => {
+    const reponse = appeler('/parcours');
+    expect(reponse.status).toBe(200);
+    expect(reecritVers(reponse)).toBe('http://localhost:3000/fr/parcours');
+    expect(reponse.headers.get('location')).toBeNull();
+  });
+
+  it('racine : réécrite vers /fr', () => {
+    expect(reecritVers(appeler('/'))).toBe('http://localhost:3000/fr');
+  });
+
+  it('la requête est conservée par la réécriture', () => {
+    expect(reecritVers(appeler('/connexion?parcours=inscription'))).toBe(
+      'http://localhost:3000/fr/connexion?parcours=inscription',
+    );
+  });
+
+  it('/fr/… : 308 vers l’URL sans préfixe, requête conservée', () => {
+    const reponse = appeler('/fr/region?x=1');
+    expect(reponse.status).toBe(308);
+    expect(reponse.headers.get('location')).toBe('http://localhost:3000/region?x=1');
+  });
+
+  it('/fr : 308 vers /', () => {
+    const reponse = appeler('/fr');
+    expect(reponse.status).toBe(308);
+    expect(reponse.headers.get('location')).toBe('http://localhost:3000/');
+  });
+
+  it('/frais n’est pas un préfixe fr : réécrit vers /fr/frais', () => {
+    expect(reecritVers(appeler('/frais'))).toBe('http://localhost:3000/fr/frais');
+  });
+
+  it('/ar… et /en… : passent tels quels (ni redirection ni réécriture)', () => {
+    for (const chemin of ['/ar', '/ar/parcours', '/en', '/en/espace-coureur']) {
+      const reponse = appeler(chemin);
+      expect(reponse.status, chemin).toBe(200);
+      expect(reecritVers(reponse), chemin).toBeNull();
+      expect(reponse.headers.get('location'), chemin).toBeNull();
+    }
+  });
+
+  it('API, exploitation et page de garde : jamais préfixées, jamais réécrites', () => {
+    for (const chemin of [
+      '/api/auth/session',
+      '/api/parcours/longue/trace.json',
+      '/admin',
+      '/admin/dossiers/12',
+      '/volontaires',
+      '/volontaires/scan',
+      '/bientot',
+    ]) {
+      const reponse = appeler(chemin);
+      expect(reponse.headers.get('x-middleware-next'), chemin).toBe('1');
+      expect(reecritVers(reponse), chemin).toBeNull();
+    }
   });
 });
 
@@ -138,12 +215,29 @@ describe('proxy — matcher', () => {
     ['/api/cron/echeances', true],
     ['/api/parcours/longue/trace.json', true],
     ['/admin/dossiers', true],
+    ['/volontaires', true],
+    ['/fr/region', true],
+    ['/ar', true],
+    ['/en/resultats', true],
     ['/_next/static/chunks/app.js', false],
     ['/_next/image', false],
     ['/charte/logos/aitaissi-logo.svg', false],
+    ['/charte/fonts/inter-latin-400-normal.woff2', false],
+    ['/icon.svg', false],
+    ['/favicon.ico', false],
     ['/sw-coureur.js', false],
     ['/volontaires/manifest.webmanifest', false],
   ])('%s concerné : %s', (chemin, attendu) => {
     expect(regle.test(chemin)).toBe(attendu);
+  });
+
+  it('un préfixe de langue devant une zone d’exploitation reste dans le périmètre (404 par [lang])', () => {
+    expect(regle.test('/ar/admin')).toBe(true);
+    expect(reecritVers(proxy(requete('/ar/admin')))).toBeNull();
+  });
+
+  it('une page dont le nom commence comme une zone exclue reste couverte', () => {
+    expect(regle.test('/administration')).toBe(true);
+    expect(regle.test('/apiary')).toBe(true);
   });
 });

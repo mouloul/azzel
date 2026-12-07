@@ -5,6 +5,9 @@
 // dossard qualifié par épreuve + position horodatée — JAMAIS de nom, contact,
 // photo ni jeton (l'existence de positions en base EST l'opt-in, 6.2).
 
+import type { Langue } from './langues';
+import { libelleAge } from './libelles-course';
+
 /** [ASSUMPTION: X = 1 h, à confirmer] âge d'estompage d'une position. */
 export const POSITION_ESTOMPEE_MS = 3_600_000;
 
@@ -58,16 +61,20 @@ export function estEstompee(capteA: string, maintenant: Date): boolean {
  * illisible replie sur l'âge d'estompage (cohérent avec estEstompee :
  * jamais présentée comme fraîche) ; dans le futur → plancher (jamais négatif).
  */
-export function libelleDerniereConnue(capteA: string, maintenant: Date): string {
+export function libelleDerniereConnue(
+  capteA: string,
+  maintenant: Date,
+  langue: Langue = 'fr',
+): string {
   const capte = Date.parse(capteA);
   const ageMs = Number.isNaN(capte)
     ? POSITION_ESTOMPEE_MS
     : Math.max(0, maintenant.getTime() - capte);
   const minutes = Math.floor(ageMs / 60_000);
   if (minutes < 60) {
-    return `il y a ${Math.max(1, minutes)} min`;
+    return libelleAge(langue, Math.max(1, minutes), 'min');
   }
-  return `il y a ${Math.floor(minutes / 60)} h`;
+  return libelleAge(langue, Math.floor(minutes / 60), 'h');
 }
 
 /**

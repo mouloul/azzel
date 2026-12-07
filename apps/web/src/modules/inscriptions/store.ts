@@ -211,6 +211,11 @@ export interface EpreuveRecord {
 }
 
 export interface CoureurRecord {
+  /**
+   * Posé par `upsertCoureur` seulement : vrai quand l'appel a CRÉÉ le dossier
+   * (aucune ligne existante sous le verrou), faux pour une modification.
+   */
+  cree?: boolean;
   id: string;
   organisationId: string;
   accountId: string;
@@ -1576,7 +1581,7 @@ export function createInscriptionsStore(sql: Sql): InscriptionsStore {
               payload: { prenom: full.first_name, epreuve: full.epreuve_nom },
             });
           }
-          return toCoureurRecord(full);
+          return { ...toCoureurRecord(full), cree: existant === null };
         }),
       );
     },
@@ -2201,10 +2206,11 @@ export function createInscriptionsStore(sql: Sql): InscriptionsStore {
               last_name: string;
               jeton_edossard: string | null;
               epreuve_nom: string;
+              epreuve_slug: string;
             }[]
           >`
             SELECT c.id, c.status, c.dossard, c.first_name, c.last_name,
-                   c.jeton_edossard, e.name AS epreuve_nom
+                   c.jeton_edossard, e.name AS epreuve_nom, e.slug AS epreuve_slug
             FROM coureur c
             JOIN epreuve e ON e.id = c.epreuve_id
             WHERE c.account_id = ${input.accountId}
@@ -2243,6 +2249,7 @@ export function createInscriptionsStore(sql: Sql): InscriptionsStore {
             prenom: locked.first_name,
             nom: locked.last_name,
             epreuveNom: locked.epreuve_nom,
+            epreuveSlug: locked.epreuve_slug,
           };
         }),
       );

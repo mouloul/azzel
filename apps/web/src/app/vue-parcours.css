@@ -258,7 +258,7 @@
   font: inherit;
   font-size: 14px;
   font-weight: 600;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -282,8 +282,15 @@
   transform: rotate(-90deg);
 }
 
+/* Le chevron est un ▼ tourné de -90° quand le profil est replié : en LTR il
+   pointe vers la droite (fin de ligne). En RTL on le tourne de +90° pour qu'il
+   pointe vers la gauche, soit la fin de ligne là aussi (miroir). */
+[dir='rtl'] .vp__profil--replie .vp__chevron {
+  transform: rotate(90deg);
+}
+
 .vp__resume {
-  margin-left: auto;
+  margin-inline-start: auto;
   color: var(--vp-doux);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
@@ -368,7 +375,7 @@
   display: inline-block;
   width: 12px;
   height: 12px;
-  margin-right: var(--az-space-2);
+  margin-inline-end: var(--az-space-2);
   border-radius: 3px;
   vertical-align: -1px;
 }
@@ -417,4 +424,9 @@
   .vp__chevron {
     transition: none;
   }
+}
+
+/* Story 13.3.3 — interligne arabe du titre d'épreuve (fr inchangé). */
+html[lang='ar'] .aa-parcours-accueil__titre {
+  line-height: 1.35;
 }

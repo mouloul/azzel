@@ -1,9 +1,14 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { dictionnaire } from '@azzel/shared';
+
+import { fragmentsFrancaisPresents, texteDuHtml } from '@/test/textes-interface';
+
 import { ProfilAltimetrique } from '@/components/profil-altimetrique';
 import { ProfilCurseur, texteLecture } from '@/components/profil-curseur';
 import { SectionParcours } from '@/components/section-parcours';
+import { nomPointDePassage } from '@/modules/contenus/parcours/libelles-points';
 import { PARCOURS_DOC } from '@/modules/contenus/parcours/lecture';
 import {
   construireProfilEpreuve,
@@ -40,14 +45,21 @@ function epreuveAvecProfil(profil: ProfilEpreuve | null): EpreuveSectionParcours
   };
 }
 
+const LIBELLES_FR = { profil: dictionnaire('fr').profil, unites: dictionnaire('fr').unites };
+
 describe('profil altimetrique — SVG servi complet (story 11.4)', () => {
   const html = renderToStaticMarkup(
     <ProfilAltimetrique
+      langue="fr"
       nomEpreuve="Le 28 km — 35 km"
       profil={PROFIL_LONGUE as ProfilEpreuve}
       slugEpreuve="longue"
     />,
   );
+
+  it('le corps du profil (SVG, curseur, lecture) est de gauche à droite, même sous /ar (story 13.2)', () => {
+    expect(html).toMatch(/<div[^>]*class="aa-profil__corps"[^>]*dir="ltr"|<div[^>]*dir="ltr"[^>]*class="aa-profil__corps"/);
+  });
 
   it('SVG role="img" avec nom accessible complet (épreuve + chiffres publiés)', () => {
     expect(html).toMatch(/<svg[^>]*role="img"/);
@@ -123,7 +135,7 @@ describe('section parcours accueil — aside viz par épreuve (story 11.4)', () 
       },
     ],
   };
-  const html = renderToStaticMarkup(<SectionParcours view={vue} />);
+  const html = renderToStaticMarkup(<SectionParcours langue="fr" view={vue} />);
 
   /* Recette du 05/11/2026 : la visualisation n'est plus un aside à part avec sa
    * propre règle de bascule — elle vit DANS le panneau de son épreuve (vue du
@@ -161,6 +173,7 @@ describe('section parcours accueil — aside viz par épreuve (story 11.4)', () 
   it('moyenne (sans données) : mention « tracé provisoire » absente', () => {
     const sansProfil = renderToStaticMarkup(
       <SectionParcours
+        langue="fr"
         view={{
           epreuves: [
             epreuveAvecProfil(null),
@@ -183,6 +196,7 @@ describe('section parcours accueil — aside viz par épreuve (story 11.4)', () 
   it('moyenne (sans données) : AUCUNE visualisation ni chiffre de profil, annonce conservée', () => {
     const sansProfil = renderToStaticMarkup(
       <SectionParcours
+        langue="fr"
         view={{
           epreuves: [
             epreuveAvecProfil(null),
@@ -223,13 +237,13 @@ describe('curseur de profil — clavier, pointeur, annonce (story 11.4)', () => 
   const distanceM = 28006.4;
 
   it('texte de lecture : kilomètre, altitude, pente SIGNÉE en toutes lettres + palier', () => {
-    expect(texteLecture('longue', { sM: 5000, altitudeM: 500, pentePct: 6 })).toContain(
+    expect(texteLecture('longue', { sM: 5000, altitudeM: 500, pentePct: 6 }, 'fr', LIBELLES_FR)).toContain(
       `km${NBSP_ETROIT}5 · 500${NBSP_ETROIT}m · montée +6,0${NBSP_ETROIT}% — soutenu`,
     );
-    expect(texteLecture('longue', { sM: 0, altitudeM: 677.4, pentePct: -4.3 })).toContain(
+    expect(texteLecture('longue', { sM: 0, altitudeM: 677.4, pentePct: -4.3 }, 'fr', LIBELLES_FR)).toContain(
       `descente -4,3${NBSP_ETROIT}%`,
     );
-    expect(texteLecture('longue', { sM: 0, altitudeM: 677.4, pentePct: 0 })).toContain('plat');
+    expect(texteLecture('longue', { sM: 0, altitudeM: 677.4, pentePct: 0 }, 'fr', LIBELLES_FR)).toContain('plat');
   });
 
   it('déplacement clavier : flèches au pas nommé, bornes respectées', () => {
@@ -241,7 +255,13 @@ describe('curseur de profil — clavier, pointeur, annonce (story 11.4)', () => 
 
   it('SSR du curseur : role="slider" complet, lecture visible = aria-valuetext, UNE seule annonce', () => {
     const html = renderToStaticMarkup(
-      <ProfilCurseur distanceM={distanceM} epreuve="longue" points={points} />,
+      <ProfilCurseur
+        distanceM={distanceM}
+        epreuve="longue"
+        langue="fr"
+        libelles={LIBELLES_FR}
+        points={points}
+      />,
     );
     expect(html).toMatch(/<div[^>]*role="slider"/);
     expect(html).toContain('aria-valuemin="0"');
@@ -262,5 +282,51 @@ describe('curseur de profil — clavier, pointeur, annonce (story 11.4)', () => 
     expect(visible).toContain(`km${NBSP_ETROIT}0 · 677${NBSP_ETROIT}m`);
     // La ligne du curseur est décorative (l’information est dans le texte).
     expect(html).toMatch(/<span[^>]*aria-hidden="true"[^>]*class="aa-profil__ligne"/);
+  });
+});
+
+describe('profil altimétrique — arabe (13.3.3)', () => {
+  const ar = dictionnaire('ar');
+  // Le parent serveur (SectionParcours) traduit les noms des repères avant de les passer.
+  const brut = PROFIL_LONGUE as ProfilEpreuve;
+  const profilAr = {
+    ...brut,
+    marqueurs: brut.marqueurs.map((m) => ({ ...m, nom: nomPointDePassage('ar', m.id, m.nom) })),
+  };
+  const htmlAr = renderToStaticMarkup(
+    <ProfilAltimetrique
+      langue="ar"
+      nomEpreuve="La Grande Boucle — 35 km"
+      profil={profilAr}
+      slugEpreuve="longue"
+    />,
+  );
+
+  it('légende, synthèse et note en arabe, sans français', () => {
+    const texte = texteDuHtml(htmlAr);
+    expect(texte).toContain(ar.profil.note);
+    expect(texte).toContain(ar.profil.paliers.roulant);
+    expect(texte).toContain(ar.profil.axeKm);
+    expect(fragmentsFrancaisPresents(htmlAr, dictionnaire('fr').profil)).toEqual([]);
+    expect(texte).not.toMatch(/[\u0660-\u0669]/);
+  });
+
+  it('dir="ltr" sur le corps graphique seul : la synthèse et la légende suivent la page', () => {
+    const balises = htmlAr.match(/<[a-z0-9]+[^>]*dir="ltr"[^>]*>/g) ?? [];
+    expect(balises).toHaveLength(1);
+    expect(balises[0]).toContain('aa-profil__corps');
+    const apres = htmlAr.slice(htmlAr.indexOf('</svg>'));
+    expect(apres).toContain('aa-profil__synthese');
+  });
+
+  it('texte de lecture du curseur : arabe, chiffres occidentaux', () => {
+    const lecture = texteLecture('longue', { sM: 5000, altitudeM: 500, pentePct: 6 }, 'ar', {
+      profil: ar.profil,
+      unites: ar.unites,
+    });
+    expect(lecture).toContain(ar.profil.sens.montee);
+    expect(lecture).toContain(ar.profil.paliers.soutenu);
+    expect(lecture).toContain(ar.unites.m);
+    expect(lecture).not.toMatch(/[\u0660-\u0669]/);
   });
 });

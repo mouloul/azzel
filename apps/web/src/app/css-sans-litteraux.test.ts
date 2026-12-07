@@ -48,7 +48,7 @@ const EXCEPTIONS: readonly Exception[] = [
       'encre du bouton d’appel du voyant inconnu : teinte claire du danger non tokenisée, aucune variable ne vaut cette couleur ; identité de rendu exigée. À tokeniser si elle ressert.',
   },
   {
-    fichier: 'app/espace-coureur/e-dossard/e-dossard.css',
+    fichier: 'app/[lang]/espace-coureur/e-dossard/e-dossard.css',
     litteral: '#FFFFFF',
     nombre: 3,
     raison:

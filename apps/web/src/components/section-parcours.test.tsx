@@ -102,7 +102,7 @@ function panneau(html: string, rang: number): string {
 }
 
 describe('section parcours accueil — sélecteur sans JavaScript (story 9.3)', () => {
-  const html = renderToStaticMarkup(<SectionParcours view={VUE_ACTUELLE} />);
+  const html = renderToStaticMarkup(<SectionParcours langue="fr" view={VUE_ACTUELLE} />);
 
   it('un seul état : groupe de radios natifs, premier coché, labels liés par for/id', () => {
     expect(html).toContain('<fieldset');
@@ -182,7 +182,7 @@ describe('section parcours accueil — sélecteur sans JavaScript (story 9.3)', 
 });
 
 describe('section parcours accueil — vue épopée 11 (données non nulles)', () => {
-  const html = renderToStaticMarkup(<SectionParcours view={VUE_EPOPEE_11} />);
+  const html = renderToStaticMarkup(<SectionParcours langue="fr" view={VUE_EPOPEE_11} />);
 
   it('toutes les lignes de synthèse rendues quand les métriques existent', () => {
     expect(html).toContain('Dénivelé positif');
@@ -213,7 +213,7 @@ describe('section parcours accueil — vue épopée 11 (données non nulles)', (
 
 describe('section parcours accueil — vue vide (base indisponible, seed absent)', () => {
   it('coquille utile sans sélecteur ni chiffre inventé, lien /parcours conservé', () => {
-    const html = renderToStaticMarkup(<SectionParcours view={{ epreuves: [] }} />);
+    const html = renderToStaticMarkup(<SectionParcours langue="fr" view={{ epreuves: [] }} />);
     expect(html).toContain('titre-parcours-accueil');
     expect(html).not.toContain('type="radio"');
     expect(html).not.toContain('data-panneau');
@@ -225,6 +225,7 @@ describe('section parcours accueil — vue vide (base indisponible, seed absent)
 describe('section parcours — détail des points de passage (retour comité 2027)', () => {
   const html = renderToStaticMarkup(
     <SectionParcours
+      langue="fr"
       view={{
         epreuves: [
           {
@@ -264,11 +265,22 @@ describe('section parcours — détail des points de passage (retour comité 202
 });
 
 
+describe('section parcours — liens localisés (13.3.1)', () => {
+  it('ar : lien vers la page Parcours sous /ar, vue vide comme vue remplie', () => {
+    const vide = renderToStaticMarkup(<SectionParcours langue="ar" view={{ epreuves: [] }} />);
+    expect(vide).toContain('href="/ar/parcours"');
+    expect(vide).not.toContain('href="/parcours"');
+    const remplie = renderToStaticMarkup(<SectionParcours langue="ar" view={VUE_ACTUELLE} />);
+    expect(remplie).toContain('href="/ar/parcours"');
+    expect(remplie).not.toContain('href="/parcours"');
+  });
+});
+
 describe('section parcours — variation possible et GPX téléchargeable (retour comité)', () => {
   const echapper = (texte: string) => texte.replace(/'/g, '&#x27;');
 
   it('avertit que tracés et chiffres sont indicatifs et modifiables par l’organisation', () => {
-    const html = renderToStaticMarkup(<SectionParcours view={VUE_ACTUELLE} />);
+    const html = renderToStaticMarkup(<SectionParcours langue="fr" view={VUE_ACTUELLE} />);
     expect(html).toContain(echapper(AVERTISSEMENT_VARIATION_PARCOURS));
     // À côté du lien GPX : la réserve suit le fichier téléchargé.
     expect(html).toMatch(/Télécharger le tracé GPX<\/a><p class="aa-note aa-parcours-accueil__gpx-note"/);
@@ -276,7 +288,7 @@ describe('section parcours — variation possible et GPX téléchargeable (retou
   });
 
   it('vue vide : pas d’avertissement sans parcours affiché', () => {
-    const html = renderToStaticMarkup(<SectionParcours view={{ epreuves: [] }} />);
+    const html = renderToStaticMarkup(<SectionParcours langue="fr" view={{ epreuves: [] }} />);
     expect(html).not.toContain(echapper(AVERTISSEMENT_VARIATION_PARCOURS));
   });
 
@@ -286,6 +298,7 @@ describe('section parcours — variation possible et GPX téléchargeable (retou
     expect(profil).not.toBeNull();
     const html = renderToStaticMarkup(
       <SectionParcours
+        langue="fr"
         view={{
           epreuves: [
             {
@@ -306,7 +319,7 @@ describe('section parcours — variation possible et GPX téléchargeable (retou
   });
 
   it('GPX admin https : il prime sur le GPX généré', () => {
-    const html = renderToStaticMarkup(<SectionParcours view={VUE_ACTUELLE} />);
+    const html = renderToStaticMarkup(<SectionParcours langue="fr" view={VUE_ACTUELLE} />);
     expect(panneau(html, 0)).toContain('href="https://files.exemple.dz/longue.gpx"');
     expect(panneau(html, 0)).not.toContain('/api/parcours/longue/gpx');
   });

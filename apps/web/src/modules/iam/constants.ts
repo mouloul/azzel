@@ -1,3 +1,5 @@
+import { LANGUE_PAR_DEFAUT, cheminLocalise, type Langue } from '@azzel/shared';
+
 export const DEFAULT_ORGANISATION_SLUG = 'ait-aissi';
 
 export const CODE_TTL_MS = 10 * 60 * 1000;
@@ -46,14 +48,19 @@ export const COUREUR_HOME_PATH = '/espace-coureur';
  * rôle a UN espace. Sans cela, l'organisateur atterrissait dans l'espace
  * coureur, où aucune garde de rôle ne le renvoyait vers l'administration.
  */
-export function homePathForRole(role: AccountRole): string {
+export function homePathForRole(
+  role: AccountRole,
+  langue: Langue = LANGUE_PAR_DEFAUT,
+): string {
   if (role === ROLE_ORGANISATEUR) {
     return ADMIN_HOME_PATH;
   }
   if (role === ROLE_VOLONTAIRE) {
     return VOLONTAIRES_HOME_PATH;
   }
-  return COUREUR_HOME_PATH;
+  // Seul l'espace coureur existe dans les trois langues : /admin et
+  // /volontaires restent en français, sans préfixe, quelle que soit la langue.
+  return cheminLocalise(langue, COUREUR_HOME_PATH);
 }
 
 export const ADMIN_EMAILS_ENV_NAME = 'AZZEL_ADMIN_EMAILS';

@@ -1,3 +1,5 @@
+import type { Langue } from '@azzel/shared';
+
 import type { PointTrace, TraceCarte } from './carte';
 import type { Repere } from './reperes';
 
@@ -26,8 +28,15 @@ export interface DonneesTrace {
 
 /** La version est DANS l'URL : un nouveau tracé publié change l'adresse, et
  *  l'ancienne, cachée « à vie », n'est simplement plus demandée. */
-export function urlTrace(slug: string, version: number): string {
-  return `/api/parcours/${encodeURIComponent(slug)}/trace?v=${version}`;
+export function urlTrace(
+  slug: string,
+  version: number,
+  langue: Langue = 'fr',
+): string {
+  const base = `/api/parcours/${encodeURIComponent(slug)}/trace?v=${version}`;
+  // Le français garde l'adresse historique ; les autres langues ont la leur
+  // (repères rédigés dans la langue de la page).
+  return langue === 'fr' ? base : `${base}&lang=${langue}`;
 }
 
 function estNombre(valeur: unknown): valeur is number {
@@ -54,10 +63,11 @@ export async function chargerTrace(
   slug: string,
   version: number,
   chercher: typeof fetch = fetch,
+  langue: Langue = 'fr',
 ): Promise<DonneesTrace> {
   let reponse: Response;
   try {
-    reponse = await chercher(urlTrace(slug, version));
+    reponse = await chercher(urlTrace(slug, version, langue));
   } catch {
     throw new TraceIndisponibleError('réseau injoignable');
   }

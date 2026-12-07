@@ -103,3 +103,25 @@ describe('relevé réel (28 km, D+ 1 186 m)', () => {
     expect(a.penteMaxDescentePct).toBeGreaterThan(30);
   });
 });
+
+describe('redigerFicheTechnique — arabe et anglais (13.3.3)', () => {
+  it('fr par défaut : même texte qu’en passant la langue explicitement', () => {
+    const a = analyserProfil(profilSynthetique());
+    expect(redigerFicheTechnique(a, 'fr')).toEqual(redigerFicheTechnique(a));
+  });
+
+  it('ar : arabe, chiffres occidentaux, unités traduites, aucun fragment français', () => {
+    const texte = redigerFicheTechnique(analyserProfil(profilSynthetique()), 'ar').join(' ');
+    expect(texte).toMatch(/[؀-ۿ]/);
+    expect(texte).not.toMatch(/[٠-٩]/);
+    expect(texte).toContain('100\u202fم');
+    expect(texte).toContain('كم\u202f7');
+    expect(texte).not.toMatch(/point bas|montée|dénivelé|km-effort|\bm\b/);
+  });
+
+  it('en : anglais britannique, trois paragraphes', () => {
+    const paragraphes = redigerFicheTechnique(analyserProfil(profilSynthetique()), 'en');
+    expect(paragraphes).toHaveLength(3);
+    expect(paragraphes[1]).toContain('kilometre');
+  });
+});

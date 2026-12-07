@@ -44,7 +44,7 @@ body:has(.page-garde) .mon-trail {
   max-width: var(--container-max);
   margin-inline: auto;
   padding: var(--az-space-6) var(--az-space-margin-mobile);
-  text-align: left;
+  text-align: start;
 }
 
 /* Le contenu reste une colonne lisible, calée à gauche sur la photo. */

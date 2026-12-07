@@ -1,3 +1,5 @@
+import { libelleRegle, type ReglePayload } from '@azzel/shared';
+
 import { WILAYA_TIZI_OUZOU, estWilayaConnue } from './provenance';
 
 export const TSHIRT_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'] as const;
@@ -371,11 +373,22 @@ export interface DateCourseAffichee {
   libelle: string;
   /** « au printemps 2027 » ou « le 26 mars 2027 » : utilisable dans une phrase. */
   phrase: string;
+  /**
+   * Ce que le public a le droit de lire, sous forme structurée, pour rédiger
+   * `libelle` et `phrase` dans une autre langue que le français (story 13.3.2).
+   * Absent quand la date est inconnue. La date exacte n'y figure que si elle
+   * est publique.
+   */
+  detail?: DateCourseDetail;
   /** « 2027-03-26 » : seulement si la date est publique (JSON-LD de l'événement). */
   iso?: string;
 }
 
-type Saison = 'printemps' | 'été' | 'automne' | 'hiver';
+export type Saison = 'printemps' | 'été' | 'automne' | 'hiver';
+
+export type DateCourseDetail =
+  | { genre: 'date'; iso: string }
+  | { genre: 'saison'; saison: Saison; annee: number };
 
 const PREPOSITION_SAISON: Record<Saison, string> = {
   printemps: 'au',
@@ -415,13 +428,14 @@ export function dateCourseAffichee(raceDate: string, publique: boolean): DateCou
   }
   if (publique) {
     const lisible = formatDateFrUtc(`${iso}T00:00:00Z`);
-    return { libelle: lisible, phrase: `le ${lisible}`, iso };
+    return { libelle: lisible, phrase: `le ${lisible}`, detail: { genre: 'date', iso }, iso };
   }
   const [annee, mois, jour] = iso.split('-').map(Number) as [number, number, number];
   const saison = saisonDe(mois, jour);
   return {
     libelle: `${saison} ${annee}`,
     phrase: `${PREPOSITION_SAISON[saison]} ${saison} ${annee}`,
+    detail: { genre: 'saison', saison, annee },
   };
 }
 
@@ -687,11 +701,187 @@ export function normalizeInscriptionInput(raw: unknown): InscriptionFormInput {
   };
 }
 
-function humanList(values: readonly string[]): string {
-  if (values.length <= 1) {
-    return values.join('');
+/**
+ * Règle de validation violée par un champ : code de règle et paramètres
+ * (`{ regle: 'trop_long', params: { max: 80 } }`). Le message affiché se lit
+ * dans le dictionnaire de la langue (`erreurs.champs.<champ>.<règle>`).
+ */
+export type FieldRules = Partial<Record<keyof InscriptionFormInput, ReglePayload>>;
+
+/**
+ * Messages français des règles, tels qu'ils partent dans l'enveloppe d'API
+ * (`fields`) pour `apps/runners` et les tests. Reflet exact de
+ * `erreurs.champs` du dictionnaire français — recopié ici plutôt que lu dans le
+ * dictionnaire pour ne pas tirer les trois langues dans le bundle du
+ * formulaire ; un test garde les deux identiques.
+ */
+export const MESSAGES_REGLES_FR = {
+  epreuve: {
+    obligatoire: 'Choisis ton épreuve.',
+    aucune: 'Aucune épreuve n’est disponible pour cette édition.',
+    inconnue: 'Épreuve inconnue : choisis {liste}.',
+    inconnue_generique: 'Épreuve inconnue : choisis l’une des épreuves proposées.',
+  },
+  prenom: {
+    obligatoire: 'Ton prénom est obligatoire.',
+    trop_long: '{max} caractères maximum pour le prénom.',
+  },
+  nom: {
+    obligatoire: 'Ton nom est obligatoire.',
+    trop_long: '{max} caractères maximum pour le nom.',
+  },
+  telephone: {
+    obligatoire: 'Ton numéro de téléphone est obligatoire.',
+    format: 'Ce numéro de téléphone ne semble pas valide.',
+  },
+  contactUrgenceNom: {
+    obligatoire: 'Le nom de ton contact d’urgence est obligatoire.',
+    trop_long: '{max} caractères maximum pour le nom du contact d’urgence.',
+  },
+  contactUrgenceTelephone: {
+    obligatoire: 'Le numéro de ton contact d’urgence est obligatoire.',
+    format: 'Ce numéro d’urgence ne semble pas valide.',
+  },
+  dateNaissance: {
+    obligatoire: 'Ta date de naissance est obligatoire.',
+    invalide: 'Date de naissance invalide.',
+    futur: 'Ta date de naissance ne peut pas être dans le futur.',
+    mineur:
+      'Les épreuves sont réservées aux majeurs : tu dois avoir {min} ans révolus le jour de la course.',
+    trop_age: 'Tu dois avoir entre {min} et {max} ans à la date de la course.',
+  },
+  tailleTshirt: {
+    obligatoire: 'Choisis ta taille de t-shirt.',
+  },
+  genre: {
+    obligatoire: 'Indique si tu cours en femme ou en homme.',
+  },
+  wilaya: {
+    obligatoire: 'Choisis ta wilaya.',
+  },
+  pays: {
+    obligatoire: 'Indique ton pays de résidence.',
+  },
+  hebergement: {
+    tizi_ouzou: MESSAGE_HEBERGEMENT_TIZI_OUZOU,
+  },
+  delaiPreuveHeures: {
+    bornes: 'Indique un délai entre {min} et {max} heures (30 jours).',
+  },
+  conjonctionOu: 'ou',
+  repli: 'Cette valeur n’est pas valide.',
+} as const;
+
+/** Messages français d'un ensemble de règles (la forme historique de `FieldErrors`). */
+export function fieldErrorsFromRules(rules: FieldRules): FieldErrors {
+  const errors: FieldErrors = {};
+  for (const key of Object.keys(rules) as (keyof InscriptionFormInput)[]) {
+    const rule = rules[key];
+    if (rule !== undefined) {
+      errors[key] = libelleRegle(MESSAGES_REGLES_FR, key, rule.regle, rule.params);
+    }
   }
-  return `${values.slice(0, -1).join(', ')} ou ${values[values.length - 1] ?? ''}`;
+  return errors;
+}
+
+export function hasFieldRules(rules: FieldRules): boolean {
+  return Object.keys(rules).length > 0;
+}
+
+/**
+ * Règles violées par la saisie, sans texte : chaque interface (et chaque
+ * langue) rédige le message depuis le code de règle.
+ */
+export function checkInscriptionInput(
+  input: InscriptionFormInput,
+  epreuveSlugs: readonly string[],
+  raceDate: string,
+  today: Date = new Date(),
+): FieldRules {
+  const rules: FieldRules = {};
+
+  if (!epreuveSlugs.includes(input.epreuve)) {
+    rules.epreuve =
+      input.epreuve === ''
+        ? { regle: 'obligatoire' }
+        : epreuveSlugs.length === 0
+          ? { regle: 'aucune' }
+          : { regle: 'inconnue', params: { liste: epreuveSlugs.join(',') } };
+  }
+
+  if (input.prenom === '') {
+    rules.prenom = { regle: 'obligatoire' };
+  } else if (input.prenom.length > 80) {
+    rules.prenom = { regle: 'trop_long', params: { max: 80 } };
+  }
+
+  if (input.nom === '') {
+    rules.nom = { regle: 'obligatoire' };
+  } else if (input.nom.length > 80) {
+    rules.nom = { regle: 'trop_long', params: { max: 80 } };
+  }
+
+  if (input.telephone === '') {
+    rules.telephone = { regle: 'obligatoire' };
+  } else if (!isValidPhone(input.telephone)) {
+    rules.telephone = { regle: 'format' };
+  }
+
+  if (input.contactUrgenceNom === '') {
+    rules.contactUrgenceNom = { regle: 'obligatoire' };
+  } else if (input.contactUrgenceNom.length > 80) {
+    rules.contactUrgenceNom = { regle: 'trop_long', params: { max: 80 } };
+  }
+
+  if (input.contactUrgenceTelephone === '') {
+    rules.contactUrgenceTelephone = { regle: 'obligatoire' };
+  } else if (!isValidPhone(input.contactUrgenceTelephone)) {
+    rules.contactUrgenceTelephone = { regle: 'format' };
+  }
+
+  if (input.dateNaissance === '') {
+    rules.dateNaissance = { regle: 'obligatoire' };
+  } else if (parseIsoDate(input.dateNaissance) === null) {
+    rules.dateNaissance = { regle: 'invalide' };
+  } else if (input.dateNaissance > today.toISOString().slice(0, 10)) {
+    rules.dateNaissance = { regle: 'futur' };
+  } else {
+    const age = completedYearsAt(input.dateNaissance, raceDate);
+    if (age === null) {
+      rules.dateNaissance = { regle: 'invalide' };
+    } else if (age < MIN_AGE_AT_RACE) {
+      rules.dateNaissance = { regle: 'mineur', params: { min: MIN_AGE_AT_RACE } };
+    } else if (age > MAX_AGE_AT_RACE) {
+      rules.dateNaissance = {
+        regle: 'trop_age',
+        params: { min: MIN_AGE_AT_RACE, max: MAX_AGE_AT_RACE },
+      };
+    }
+  }
+
+  if (!(TSHIRT_SIZES as readonly string[]).includes(input.tailleTshirt)) {
+    rules.tailleTshirt = { regle: 'obligatoire' };
+  }
+
+  if (!(GENRES as readonly string[]).includes(input.genre)) {
+    rules.genre = { regle: 'obligatoire' };
+  }
+
+  // Édition nationale (décision PO, 06/12/2026) : chacun indique une wilaya —
+  // celle de résidence, ou d'origine pour un Algérien vivant à l'étranger.
+  // « Étranger » (ETR) n'est plus accepté. Les dossiers ETR déjà saisis restent
+  // lisibles (libelleProvenance), mais une modification exige une wilaya.
+  if (!estWilayaConnue(input.wilaya)) {
+    rules.wilaya = { regle: 'obligatoire' };
+  }
+
+  // Erreur NOMMÉE, jamais une correction silencieuse : décocher à la place du
+  // coureur lui ferait payer moins que ce qu'il croit avoir demandé.
+  if (input.hebergement === 'oui' && !hebergementOuvertA(input.wilaya)) {
+    rules.hebergement = { regle: 'tizi_ouzou' };
+  }
+
+  return rules;
 }
 
 export function validateInscriptionInput(
@@ -700,87 +890,7 @@ export function validateInscriptionInput(
   raceDate: string,
   today: Date = new Date(),
 ): FieldErrors {
-  const errors: FieldErrors = {};
-
-  if (!epreuveSlugs.includes(input.epreuve)) {
-    errors.epreuve =
-      input.epreuve === ''
-        ? 'Choisis ton épreuve.'
-        : epreuveSlugs.length === 0
-          ? 'Aucune épreuve n’est disponible pour cette édition.'
-          : `Épreuve inconnue : choisis ${humanList(epreuveSlugs)}.`;
-  }
-
-  if (input.prenom === '') {
-    errors.prenom = 'Ton prénom est obligatoire.';
-  } else if (input.prenom.length > 80) {
-    errors.prenom = '80 caractères maximum pour le prénom.';
-  }
-
-  if (input.nom === '') {
-    errors.nom = 'Ton nom est obligatoire.';
-  } else if (input.nom.length > 80) {
-    errors.nom = '80 caractères maximum pour le nom.';
-  }
-
-  if (input.telephone === '') {
-    errors.telephone = 'Ton numéro de téléphone est obligatoire.';
-  } else if (!isValidPhone(input.telephone)) {
-    errors.telephone = 'Ce numéro de téléphone ne semble pas valide.';
-  }
-
-  if (input.contactUrgenceNom === '') {
-    errors.contactUrgenceNom = 'Le nom de ton contact d’urgence est obligatoire.';
-  } else if (input.contactUrgenceNom.length > 80) {
-    errors.contactUrgenceNom = '80 caractères maximum pour le nom du contact d’urgence.';
-  }
-
-  if (input.contactUrgenceTelephone === '') {
-    errors.contactUrgenceTelephone = 'Le numéro de ton contact d’urgence est obligatoire.';
-  } else if (!isValidPhone(input.contactUrgenceTelephone)) {
-    errors.contactUrgenceTelephone = 'Ce numéro d’urgence ne semble pas valide.';
-  }
-
-  if (input.dateNaissance === '') {
-    errors.dateNaissance = 'Ta date de naissance est obligatoire.';
-  } else if (parseIsoDate(input.dateNaissance) === null) {
-    errors.dateNaissance = 'Date de naissance invalide.';
-  } else if (input.dateNaissance > today.toISOString().slice(0, 10)) {
-    errors.dateNaissance = 'Ta date de naissance ne peut pas être dans le futur.';
-  } else {
-    const age = completedYearsAt(input.dateNaissance, raceDate);
-    if (age === null) {
-      errors.dateNaissance = 'Date de naissance invalide.';
-    } else if (age < MIN_AGE_AT_RACE) {
-      errors.dateNaissance = `Les épreuves sont réservées aux majeurs : tu dois avoir ${MIN_AGE_AT_RACE} ans révolus le jour de la course.`;
-    } else if (age > MAX_AGE_AT_RACE) {
-      errors.dateNaissance = `Tu dois avoir entre ${MIN_AGE_AT_RACE} et ${MAX_AGE_AT_RACE} ans à la date de la course.`;
-    }
-  }
-
-  if (!(TSHIRT_SIZES as readonly string[]).includes(input.tailleTshirt)) {
-    errors.tailleTshirt = 'Choisis ta taille de t-shirt.';
-  }
-
-  if (!(GENRES as readonly string[]).includes(input.genre)) {
-    errors.genre = 'Indique si tu cours en femme ou en homme.';
-  }
-
-  // Édition nationale (décision PO, 06/12/2026) : chacun indique une wilaya —
-  // celle de résidence, ou d'origine pour un Algérien vivant à l'étranger.
-  // « Étranger » (ETR) n'est plus accepté. Les dossiers ETR déjà saisis restent
-  // lisibles (libelleProvenance), mais une modification exige une wilaya.
-  if (!estWilayaConnue(input.wilaya)) {
-    errors.wilaya = 'Choisis ta wilaya.';
-  }
-
-  // Erreur NOMMÉE, jamais une correction silencieuse : décocher à la place du
-  // coureur lui ferait payer moins que ce qu'il croit avoir demandé.
-  if (input.hebergement === 'oui' && !hebergementOuvertA(input.wilaya)) {
-    errors.hebergement = MESSAGE_HEBERGEMENT_TIZI_OUZOU;
-  }
-
-  return errors;
+  return fieldErrorsFromRules(checkInscriptionInput(input, epreuveSlugs, raceDate, today));
 }
 
 export function hasFieldErrors(errors: FieldErrors): boolean {

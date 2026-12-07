@@ -8,8 +8,9 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 
+import { directionDe, formaterNombre, interpoler, type Dictionnaire, type Langue } from '@azzel/shared';
+
 import {
-  LIBELLES_PALIERS,
   PAS_CURSEUR_M,
   deplacerCurseur,
   lecturePendantDeplacement,
@@ -47,35 +48,60 @@ import {
 
 const NBSP = '\u202f';
 
-const formatKm = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
-const formatM = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
-const formatPct = new Intl.NumberFormat('fr-FR', {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-  signDisplay: 'always',
-});
+/** Libellés du curseur, rédigés côté serveur dans la langue de la page. */
+export interface LibellesCurseur {
+  profil: Pick<
+    Dictionnaire['profil'],
+    'curseurAria' | 'lecture' | 'sens' | 'repereKm' | 'paliers'
+  >;
+  unites: Pick<Dictionnaire['unites'], 'm'>;
+}
+
+const CLES_PALIERS = {
+  roulant: 'roulant',
+  soutenu: 'soutenu',
+  raide: 'raide',
+  'tres-raide': 'tresRaide',
+} as const;
 
 /** Nom de l’événement documenté — constante partagée, pas une chaîne perdue. */
 export const EVENEMENT_CURSEUR = 'az-parcours-curseur';
 
 /** Texte de lecture complet (visible ET aria-valuetext du slider). */
-export function texteLecture(epreuve: string, point: PointProfil): string {
+export function texteLecture(
+  epreuve: string,
+  point: PointProfil,
+  langue: Langue,
+  libelles: LibellesCurseur,
+): string {
+  const { profil, unites } = libelles;
   const sens = sensPente(point.pentePct);
-  const pente =
-    sens === 'plat'
-      ? 'plat'
-      : `${sens} ${formatPct.format(point.pentePct)}${NBSP}%`;
-  return (
-    `km${NBSP}${formatKm.format(point.sM / 1000)} · ${formatM.format(point.altitudeM)}${NBSP}m · ` +
-    `${pente} — ${LIBELLES_PALIERS[palierDePente(point.pentePct)].toLowerCase()}`
-  );
+  const nomSens = { montée: profil.sens.montee, descente: profil.sens.descente, plat: profil.sens.plat }[sens];
+  const signe = formaterNombre(langue, point.pentePct, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+    signDisplay: 'always',
+  });
+  const pente = sens === 'plat' ? nomSens : `${nomSens} ${signe}${NBSP}%`;
+  return interpoler(profil.lecture, {
+    km: interpoler(profil.repereKm, {
+      valeur: formaterNombre(langue, point.sM / 1000, { maximumFractionDigits: 1 }),
+    }),
+    altitude: `${formaterNombre(langue, point.altitudeM, { maximumFractionDigits: 0 })}${NBSP}${unites.m}`,
+    pente,
+    palier: profil.paliers[CLES_PALIERS[palierDePente(point.pentePct)]].toLowerCase(),
+  });
 }
 
 export function ProfilCurseur({
   epreuve,
   points,
   distanceM,
+  langue,
+  libelles,
 }: {
+  langue: Langue;
+  libelles: LibellesCurseur;
   epreuve: string;
   points: readonly PointProfil[];
   distanceM: number;
@@ -171,12 +197,12 @@ export function ProfilCurseur({
     <>
       <div
         className="aa-profil__interaction"
-        aria-label="Curseur de lecture du profil altimétrique"
+        aria-label={libelles.profil.curseurAria}
         aria-orientation="horizontal"
         aria-valuemax={distanceM}
         aria-valuemin={0}
         aria-valuenow={sM}
-        aria-valuetext={texteLecture(epreuve, point)}
+        aria-valuetext={texteLecture(epreuve, point, langue, libelles)}
         onPointerDown={surPointeurBas}
         onPointerMove={surPointeurDeplace}
         onPointerUp={finSaisie}
@@ -196,8 +222,13 @@ export function ProfilCurseur({
       {/* Lecture VISIBLE ; l’annonce lecteur d’écran est portée par
           aria-valuetext du slider ci-dessus — pas de aria-live ici, qui
           doublerait chaque annonce (retour de revue 2026-11-04). */}
-      <p className="aa-profil__lecture">
-        {texteLecture(epreuve, point)}
+      {/* Le conteneur du graphique est en ltr : la lecture, elle, est du texte et
+          reprend le sens de la page (rtl sous /ar). */}
+      <p
+        className="aa-profil__lecture"
+        dir={directionDe(langue) === 'rtl' ? 'rtl' : undefined}
+      >
+        {texteLecture(epreuve, point, langue, libelles)}
       </p>
     </>
   );

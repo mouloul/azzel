@@ -15,8 +15,11 @@ import { fetchAvecDelai } from '@/lib/fetch-delai';
  * Une panne réseau ne doit pas faire disparaître le lien en silence — c'était
  * le cas, et l'organisateur n'avait alors plus aucun chemin vers l'admin. On
  * réessaie donc une fois avant d'abandonner, et `/admin` existe désormais.
+ *
+ * `libelle` vient de la coquille (serveur) ; le href n'est jamais préfixé par
+ * la langue : l'administration reste en français.
  */
-export function AdminHeaderLink() {
+export function AdminHeaderLink({ libelle }: { libelle: string }) {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -60,7 +63,7 @@ export function AdminHeaderLink() {
   }
   return (
     <Link className="admin-link" href={ADMIN_HOME_PATH}>
-      Administration
+      {libelle}
     </Link>
   );
 }

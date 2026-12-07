@@ -15,6 +15,33 @@ const SITE_FONT_FILES = [
   { family: 'Inter', weight: '700', file: 'inter-latin-700-normal.woff2' },
 ] as const;
 
+/**
+ * IBM Plex Sans Arabic (story 13.2), sous-ensemble arabe. Déclarée pour toutes
+ * les pages (un `@font-face` ne télécharge rien tant qu'aucune règle ne
+ * demande la famille), mais seule `html[lang='ar']` la met dans sa pile : une
+ * page française n'en télécharge jamais un octet, même quand le sélecteur y
+ * affiche « العربية ». Ne jamais basculer sur `:lang(ar)`, qui s'applique aussi
+ * au libellé du sélecteur sur une page française.
+ */
+const SITE_ARABIC_FONT_FILES = [
+  { family: 'IBM Plex Sans Arabic', weight: '400', file: 'ibm-plex-sans-arabic-arabic-400-normal.woff2' },
+  { family: 'IBM Plex Sans Arabic', weight: '700', file: 'ibm-plex-sans-arabic-arabic-700-normal.woff2' },
+] as const;
+
+/**
+ * Plage de caractères du fichier arabe (story 13.3.4) : lettres arabes de base,
+ * voyelles brèves, tatweel, ponctuation arabe et liants. Identique à
+ * ARABE_UNICODES de scripts/sous-ensemble-polices.sh. Le reste (chiffres
+ * arabo-indiens, lettres persanes ou ourdoues) n'est pas dans le fichier et
+ * retombe sur la pile (Inter, système).
+ */
+export const ARABIC_UNICODE_RANGE =
+  'U+0621-064A,U+064B-0652,U+0640,U+060C,U+061B,U+061F,U+200C-200F';
+
+/** Pile arabe : Plex Arabic pour l'arabe, Inter pour le latin et les chiffres. */
+const ARABIC_FONT_STACK =
+  '"IBM Plex Sans Arabic", Inter, "Inter Fallback", system-ui, -apple-system, "Segoe UI", sans-serif';
+
 const SITE_FONT_FALLBACKS = [
   {
     family: 'Inter Fallback',
@@ -75,11 +102,15 @@ function fontFaceDeclarations(): string {
     ({ family, weight, file }) =>
       `@font-face{font-family:'${family}';font-weight:${weight};font-style:normal;font-display:swap;src:url('${SITE_FONT_BASE}${file}') format('woff2')}`,
   );
+  const arabic = SITE_ARABIC_FONT_FILES.map(
+    ({ family, weight, file }) =>
+      `@font-face{font-family:'${family}';font-weight:${weight};font-style:normal;font-display:swap;src:url('${SITE_FONT_BASE}${file}') format('woff2');unicode-range:${ARABIC_UNICODE_RANGE}}`,
+  );
   const fallbacks = SITE_FONT_FALLBACKS.map(
     ({ family, src, ascentOverride, descentOverride, lineGapOverride, sizeAdjust }) =>
       `@font-face{font-family:'${family}';font-style:normal;font-weight:100 900;src:${src};ascent-override:${ascentOverride};descent-override:${descentOverride};line-gap-override:${lineGapOverride};size-adjust:${sizeAdjust}}`,
   );
-  return [...faces, ...fallbacks].join('\n');
+  return [...faces, ...arabic, ...fallbacks].join('\n');
 }
 
 function sitePaletteDeclarations(): string {
@@ -201,6 +232,39 @@ function spacingDeclarations(): string {
     .join('\n');
 }
 
+/**
+ * Typographie arabe, portée par `html[lang='ar']` (jamais `:lang(ar)`).
+ * - Familles de titre et de texte : Plex Arabic, Inter en repli pour le latin ;
+ *   Barlow Condensed n'est plus référencée, donc jamais téléchargée.
+ * - `letter-spacing: 0` et `text-transform: none` partout : l'espacement
+ *   casse la liaison des lettres arabes et les capitales n'existent pas. Le
+ *   `!important` est voulu : il doit battre toute règle de composant,
+ *   quelle que soit sa spécificité (`.a .b`, `:hover`, pseudo-éléments).
+ * - Interligne du texte courant relevé (les diacritiques et les hampes arabes
+ *   sont plus hautes), par une règle de spécificité nulle : un défaut que les
+ *   règles de composant (citation, nav, pastilles) gardent le droit de battre ; la frappe de 15 px minimum (NFR-11) n'est pas touchée.
+ */
+function arabicDeclarations(): string {
+  return `html[lang='ar'] {
+  --font-display: ${ARABIC_FONT_STACK};
+  --font-body: ${ARABIC_FONT_STACK};
+  --az-line-height-body: 1.9;
+  --az-line-height-body-lg: 1.95;
+}
+
+html[lang='ar'] *,
+html[lang='ar'] *::before,
+html[lang='ar'] *::after {
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+/* Spécificité nulle : simple défaut, qui ne bat aucune règle de composant. */
+:where(html[lang='ar']) :where(p, li, dd, blockquote, figcaption) {
+  line-height: 1.85;
+}`;
+}
+
 export function buildTokensCss(): string {
   return `${fontFaceDeclarations()}
 
@@ -224,5 +288,7 @@ ${spacingDeclarations()}
 ${siteThemeDeclarations('dark')}
 ${operationsDarkDeclarations()}
 }
+
+${arabicDeclarations()}
 `;
 }

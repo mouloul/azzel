@@ -81,3 +81,10 @@ describe('chargerTrace', () => {
     expect(donnees.reperes).toEqual([]);
   });
 });
+
+describe('urlTrace — langue (13.3.3)', () => {
+  it('le français garde l’adresse historique, les autres langues ont la leur', () => {
+    expect(urlTrace('longue', 2, 'fr')).toBe('/api/parcours/longue/trace?v=2');
+    expect(urlTrace('longue', 2, 'ar')).toBe('/api/parcours/longue/trace?v=2&lang=ar');
+  });
+});

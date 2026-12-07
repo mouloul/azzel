@@ -1,4 +1,7 @@
+import { LANGUE_PAR_DEFAUT, cheminLocalise } from '@azzel/shared';
 import { NextResponse, type NextRequest } from 'next/server';
+
+import { langueDuCorps } from '@/lib/langue-requete';
 
 import { ROLE_COUREUR, SESSION_COOKIE_NAME } from '@/modules/iam/constants';
 import {
@@ -100,10 +103,13 @@ export async function POST(request: NextRequest) {
   // Même logique qu'après l'inscription : on mène à la pièce suivante plutôt
   // que de renvoyer au tableau de bord. Les acceptations sont déjà écrites,
   // une panne de lecture ne doit pas faire croire à un échec.
-  let prochaineEtape = '/espace-coureur';
+  // Langue de la page (story 13.4.3) : la pièce suivante est servie dans la
+  // même langue. Sans `langue` dans le corps (clients natifs), chemins français.
+  const langue = langueDuCorps(body) ?? LANGUE_PAR_DEFAUT;
+  let prochaineEtape = cheminLocalise(langue, '/espace-coureur');
   try {
     const etat = await getChecklistState(authenticated.session);
-    prochaineEtape = prochaineEtapeCoureur(etat?.pieces ?? []);
+    prochaineEtape = prochaineEtapeCoureur(etat?.pieces ?? [], langue);
   } catch (error) {
     console.warn(
       '[inscriptions] étape suivante indéterminée après acceptation :',

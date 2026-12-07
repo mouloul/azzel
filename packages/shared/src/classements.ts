@@ -4,7 +4,9 @@
 // temps et statuts sont servis prêts à l'afficher, la vitrine filtre (catégorie
 // d'âge) sans jamais recompter.
 
-import { DEFAULT_LOCALE, formatLocalHeure } from './datetime';
+import { DEFAULT_LOCALE, FUSEAU_PRODUIT, formatLocalHeure } from './datetime';
+import type { Langue } from './langues';
+import { LIBELLES_COURSE, libellesCourse, remplirModele } from './libelles-course';
 //
 // Temps = horodatage de réception SERVEUR du premier passage ARRIVÉE arbitré
 // (AD-3) − heure de départ OFFICIELLE de l'épreuve : jamais l'heure appareil,
@@ -29,12 +31,16 @@ export type CategorieAgeClassement = (typeof CATEGORIES_AGE_CLASSEMENT)[number];
  * jamais le code technique stocké en base (calque de AGE_CATEGORY_LABELS côté
  * inscriptions — mêmes bornes, mêmes mots).
  */
-export const LIBELLES_CATEGORIE_AGE_CLASSEMENT: Record<CategorieAgeClassement, string> = {
-  Senior: '18–39 ans',
-  V1: '40–49 ans',
-  V2: '50–59 ans',
-  V3: '60 ans et plus',
-};
+export const LIBELLES_CATEGORIE_AGE_CLASSEMENT: Record<CategorieAgeClassement, string> =
+  LIBELLES_COURSE.fr.categories;
+
+/** Tranche d'âge dans la langue demandée (français par défaut). */
+export function libelleCategorieAge(
+  categorie: CategorieAgeClassement,
+  langue: Langue = 'fr',
+): string {
+  return libellesCourse(langue).categories[categorie];
+}
 
 /** Statut de course d'un partant au moment du calcul. */
 export type StatutLigneClassement = 'arrivé' | 'en-course' | 'abandonné';
@@ -175,8 +181,31 @@ export function prochaineHeureDepart(
   return aVenir ?? plusTot;
 }
 
+/**
+ * Heure HH:MM dans le fuseau produit : le français garde son format historique,
+ * les autres langues passent par `formaterHeure` (24 h, chiffres 0-9).
+ */
+export function heureLocaleCourse(
+  isoUtc: string,
+  langue: Langue = 'fr',
+  locale: string = DEFAULT_LOCALE,
+): string {
+  if (langue === 'fr') {
+    return formatLocalHeure(isoUtc, locale);
+  }
+  // Hors français : 24 h et chiffres 0-9 (même rendu que `formaterHeure` de
+  // formats.ts, sans l'importer — voir remplirModele).
+  return new Intl.DateTimeFormat(langue === 'ar' ? 'ar-DZ' : 'en-GB', {
+    numberingSystem: 'latn',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: FUSEAU_PRODUIT,
+  }).format(new Date(isoUtc));
+}
+
 /** État vide sans heure configurée : texte NEUTRE, jamais un départ à 00:00. */
-export const ETAT_VIDE_SANS_HEURE = 'Les résultats apparaîtront au départ';
+export const ETAT_VIDE_SANS_HEURE = LIBELLES_COURSE.fr.etatVideSansHeure;
 
 /**
  * Libellé de l'état vide avant départ (verbatim, vouvoiement vitrine) :
@@ -187,15 +216,24 @@ export const ETAT_VIDE_SANS_HEURE = 'Les résultats apparaîtront au départ';
 export function libelleEtatVide(
   prochaineDepartIso: string | null,
   locale: string = DEFAULT_LOCALE,
+  langue: Langue = 'fr',
 ): string {
+  const libelles = libellesCourse(langue);
   if (prochaineDepartIso === null) {
-    return ETAT_VIDE_SANS_HEURE;
+    return libelles.etatVideSansHeure;
   }
   const date = new Date(prochaineDepartIso);
   if (Number.isNaN(date.getTime())) {
-    return ETAT_VIDE_SANS_HEURE;
+    return libelles.etatVideSansHeure;
   }
-  return `Pas encore de partants — départ à ${formatLocalHeure(prochaineDepartIso, locale)}`;
+  return remplirModele(libelles.etatVide, {
+    heure: heureLocaleCourse(prochaineDepartIso, langue, locale),
+  });
+}
+
+/** État vide avant montage client : l'heure locale n'est pas encore connue (« --:-- »). */
+export function libelleEtatVideAttente(langue: Langue = 'fr'): string {
+  return remplirModele(libellesCourse(langue).etatVide, { heure: '--:--' });
 }
 
 /**
@@ -204,7 +242,7 @@ export function libelleEtatVide(
  * négatif (arrivée reçue avant une heure de départ configurée tard) reste
  * HONNÊTE : signe affiché, jamais clampé (calque departagerExAequo).
  */
-export function formaterDureeCourse(tempsMs: number): string {
+export function formaterDureeCourse(tempsMs: number, langue: Langue = 'fr'): string {
   if (!Number.isFinite(tempsMs)) {
     throw new Error('formaterDureeCourse : le temps doit être un nombre fini (ms)');
   }
@@ -214,11 +252,12 @@ export function formaterDureeCourse(tempsMs: number): string {
   const minutes = Math.floor((totalSecondes % 3600) / 60);
   const secondes = totalSecondes % 60;
   const pad = (valeur: number): string => String(valeur).padStart(2, '0');
+  const { h, min, s } = libellesCourse(langue).unites;
   if (heures > 0) {
-    return `${signe}${heures} h ${pad(minutes)} min ${pad(secondes)} s`;
+    return `${signe}${heures} ${h} ${pad(minutes)} ${min} ${pad(secondes)} ${s}`;
   }
   if (minutes > 0) {
-    return `${signe}${minutes} min ${pad(secondes)} s`;
+    return `${signe}${minutes} ${min} ${pad(secondes)} ${s}`;
   }
-  return `${signe}${secondes} s`;
+  return `${signe}${secondes} ${s}`;
 }

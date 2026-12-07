@@ -1,12 +1,14 @@
+import { dictionnaire } from '@azzel/shared';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
 import { plusLongEcartKm, RavitaillementsListe } from './ravitaillements-liste';
 import { RAVITAILLEMENTS_EPREUVES, RAVITAILLEMENTS_TOTAL } from './ravitaillements-parcours';
+import { fragmentsFrancaisPresents, texteDuHtml } from '@/test/textes-interface';
 import { PARCOURS_DOC } from '@/modules/contenus/parcours/lecture';
 
 const NBSP = ' ';
-const html = renderToStaticMarkup(<RavitaillementsListe />);
+const html = renderToStaticMarkup(<RavitaillementsListe langue="fr" />);
 const [longue, moyenne] = RAVITAILLEMENTS_EPREUVES;
 
 /** Tronçon de HTML d'une épreuve : de son titre au bloc suivant. */
@@ -15,6 +17,16 @@ function bloc(slug: string): string {
   const suite = html.indexOf('id="titre-ravitos-', debut + 1);
   return html.slice(debut, suite === -1 ? undefined : suite);
 }
+
+describe('ravitaillements — axe de distance (story 13.2)', () => {
+  it('la piste de chaque épreuve est de gauche à droite (dir="ltr"), même sous /ar', () => {
+    const pistes = html.match(/<ol[^>]*class="aa-ravitos__piste"[^>]*>/g) ?? [];
+    expect(pistes.length).toBeGreaterThanOrEqual(2);
+    for (const piste of pistes) {
+      expect(piste).toContain('dir="ltr"');
+    }
+  });
+});
 
 describe('ravitaillements — chiffres tirés de parcours.json (retour comité 2027)', () => {
   it('chaque poste reprend le kilomètre, l’altitude et le D+ du point de passage de SON épreuve', () => {
@@ -85,5 +97,38 @@ describe('plusLongEcartKm', () => {
     expect(plusLongEcartKm([8, 15, 21, 26], 28)).toBe(8);
     expect(plusLongEcartKm([5], 20)).toBe(15);
     expect(plusLongEcartKm([], 12)).toBe(12);
+  });
+});
+
+describe('ravitaillements — arabe (13.3.3)', () => {
+  const ar = dictionnaire('ar');
+  const fr = dictionnaire('fr');
+  const htmlAr = renderToStaticMarkup(<RavitaillementsListe langue="ar" />);
+  const texte = texteDuHtml(htmlAr);
+
+  it('noms, descriptions, conseils, services et libellés viennent du dictionnaire arabe', () => {
+    for (const poste of Object.values(ar.ravitaillements.postes)) {
+      expect(texte).toContain(poste.nom);
+      expect(texte).toContain(poste.detail);
+      expect(texte).toContain(poste.conseil);
+    }
+    expect(texte).toContain(ar.ravitaillements.intro);
+    expect(texte).toContain(ar.ravitaillements.services.boissonIsotonique);
+    expect(texte).toContain(ar.parcours.points.depart);
+  });
+
+  it('aucun français ; chiffres occidentaux', () => {
+    expect(fragmentsFrancaisPresents(htmlAr, fr.ravitaillements, fr.parcours.points)).toEqual([]);
+    expect(texte).not.toMatch(/[\u0660-\u0669]/);
+  });
+
+  it('garde : en fr le même contrôle trouve du français (il n’est pas vide)', () => {
+    expect(fragmentsFrancaisPresents(html, fr.ravitaillements).length).toBeGreaterThan(10);
+  });
+
+  it('dir="ltr" sur la piste seule, jamais sur les fiches ni les libellés', () => {
+    const balises = htmlAr.match(/<[a-z0-9]+[^>]*dir="ltr"[^>]*>/g) ?? [];
+    expect(balises.length).toBe(2);
+    for (const balise of balises) expect(balise).toContain('class="aa-ravitos__piste"');
   });
 });

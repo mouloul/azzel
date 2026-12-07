@@ -363,6 +363,62 @@ Revue à 4 couches (Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance
   summary: Vérifier en recette que les 3 crons (`emails:send`, `inscriptions:echeances`, `emails:j7`) appellent bien `HEARTBEAT_URL_EMAILS`/`_ECHEANCES`/`_J7` (URL pointée vers un serveur local).
   evidence: Revue 12.1 (VG), non vérifié — une faute de nom rendrait un cron muet pour le moniteur (medium) ; le câblage est derrière `invokedDirectly`, non exercé par les tests.
 
+- source_spec: `_bmad-output/implementation-artifacts/spec-13-1-socle-de-langues-et-routage.md`
+  summary: E-dossard hors ligne indisponible sous `/ar/espace-coureur` et `/en/espace-coureur` — `public/sw-coureur.js` a pour scope `/espace-coureur` et met en cache `/espace-coureur/e-dossard` en dur.
+  evidence: revue 13.1 (verification-gap, edge-case, blind) ; le scope SW est fixé dans `components/pwa-register-coureur.tsx:22` et les chemins dans `public/sw-coureur.js` (l.32, l.46). À traiter en story 13.4 avant toute activation de `ar`/`en` (NFR-6).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-13-2-ecriture-droite-a-gauche-typographie-arabe.md`
+  summary: Interligne des titres serrés (hero `.aa-hero__title` à .92, citations à 1.2) à revérifier sous `/ar` avec du vrai texte arabe — risque de diacritiques et de hampes rognés.
+  evidence: revue 13.2 (blind) ; la règle arabe ne relève que le texte courant. Le contenu de `/ar` est encore en français : impossible à juger avant la story 13.3.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-13-2-ecriture-droite-a-gauche-typographie-arabe.md`
+  summary: `dir="ltr"` posé sur des conteneurs entiers (piste des ravitos, profil, cartes) qui contiendront du texte arabe (noms de ravitos, libellés, infobulles) — limiter le `ltr` à l'axe et rendre les libellés en `dir="auto"` ou dans la langue de la page.
+  evidence: revue 13.2 (blind, edge-case) ; `ravitaillements-liste.tsx:47`, `profil-altimetrique.tsx:119`, `carte-parcours.tsx`, `carte-course.tsx`. À traiter en story 13.3 quand ces libellés seront traduits.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-13-2-ecriture-droite-a-gauche-typographie-arabe.md`
+  summary: Refixer les seuils de budget de `/ar` (aujourd'hui avertissement non bloquant dans `scripts/check-budget.sh`) une fois le contenu traduit, et les rendre de nouveau bloquants.
+  evidence: décision PO du 2026-12-01. Mesure 13.2 avec contenu encore français : chemin critique 322 Kio (seuil 300), poids réel 386 Kio (seuil 350) — Plex 400 préchargée à la place de Barlow 800, plus les graisses Inter des titres français. À reprendre en fin de story 13.3.
+
+- source_spec: none
+  summary: Story 13.3.2 — accueil, région et retour en images en arabe (dictionnaires, metadata, alt, piliers, bilan, gabarits de date de course ; contenus de base marqués lang="fr" jusqu'à 13.7).
+  evidence: découpage de la 13.3 décidé par le PO le 2026-12-01 (environ 300 chaînes, une vingtaine de fichiers) ; inventaire de l'éclaireur du 2026-12-01.
+
+- source_spec: none
+  summary: Story 13.3.3 — parcours, carte 3D, profil et ravitaillements en arabe (section-parcours, vue-parcours, profil-*, carte-parcours, ravitaillements-* traduits dans les dictionnaires), avec les reports 13.2 « titres serrés » et « dir="ltr" limité à l'axe ».
+  evidence: découpage de la 13.3 (PO, 2026-12-01) ; décision PO : les ravitaillements (ravitaillements-parcours.ts) vont dans les dictionnaires.
+
+- source_spec: none
+  summary: Story 13.3.4 — résultats en arabe (page, resultats-live, carte-course, classements.ts et fraicheur-course.ts paramétrés par la langue sans changer la sortie fr), puis seuils de budget /ar refixés et rebloquants.
+  evidence: découpage de la 13.3 (PO, 2026-12-01) ; report 13.2 sur les seuils /ar.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-13-3-2-accueil-region-retour-en-images.md`
+  summary: Glossaire arabe à valider par le comité en 13.9 — mois `ar-DZ` maghrébins (جانفي، فيفري…) gardés volontairement ; politique des noms propres (latin vs translittération : « Aït Aïssi » latin dans le texte, « آيت عيسي » dans `logoAria`, « جرجرة ») ; registre au singulier (tutoiement) ; termes dossard/espace coureur/épreuve.
+  evidence: revue 13.3.1 et 13.3.2.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-13-3-2-accueil-region-retour-en-images.md`
+  summary: `aria-label` du lien partenaire (« Visiter le site de {nom} ») lu avec la voix arabe pour un nom saisi en français — à revoir avec les contenus par langue.
+  evidence: revue 13.3.2 ; `components/section-partenaires.tsx`. Story 13.7.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-13-3-4-resultats-et-budget-ar.md`
+  summary: Boutons de zoom Leaflet de la carte des résultats à 30 px (taille par défaut), sous la cible tactile du projet — pré-existant.
+  evidence: revue 13.3.4 ; `app/[lang]/resultats/carte-course.tsx:~299`, aucune règle CSS sur `.leaflet-control-zoom`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-13-3-4-resultats-et-budget-ar.md`
+  summary: Marge du chemin critique de /ar de 826 o seulement (306 374 / 307 200) ; prochain levier si besoin : ne pas charger Inter 600/700 sous /ar. Plage Plex Arabic sans U+0670–0671 ni U+0653–0655 (alif wasla, alif suscrit, madda/hamza combinants) : rendus par la police système si un contenu les utilise (13.7).
+  evidence: revue 13.3.4 ; mesure du 2026-12-01.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-13-4-1-socle-coureur-locale-chemins-sw.md`
+  summary: Numéro d'assistance inséré sans échappement dans le `href="tel:…"` de la page hors ligne de `public/sw-coureur.js` (provient de l'URL du SW, même origine) — pré-existant.
+  evidence: revue 13.4.1 ; `public/sw-coureur.js:~287-290`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-13-4-1-socle-coureur-locale-chemins-sw.md`
+  summary: Comptes créés avant leur première connexion (volontaires invités, seed) gardent `locale='fr'` ; la connexion ne la change pas. À prendre en compte si la 13.5 envoie des e-mails à ces comptes.
+  evidence: revue 13.4.1 ; `modules/missions/store.ts:585`, `modules/seed/seed.ts:258`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-13-4-2-erreurs-connexion-inscription.md`
+  summary: Chemins d'erreur des formulaires client (connexion 429/réseau, inscription closed/401/champs) non testés automatiquement faute d'environnement DOM — à couvrir dans la recette manuelle sous /ar (scenarios-recette-epic-13.md, 13.9).
+  evidence: revue 13.4.2.
+
 - source_spec: `_bmad-output/implementation-artifacts/spec-prod-vps-page-garde.md`
   summary: Aucun test ne monte `CompteARebours` pour vérifier que le décompte à zéro déclenche bien `rechargerALOuverture` puis `location.reload`.
   evidence: vitest en environnement `node` sans jsdom ; `page.test.tsx` fait un rendu statique (effets non exécutés). Un câblage cassé ne se verrait qu'à la vérification manuelle du 15/12 à 8 h (deploiement-production-vps.md § 8).
