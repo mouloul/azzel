@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { siteTokens, operationsTokens } from '@azzel/shared';
 
-import { ARABIC_UNICODE_RANGE, buildTokensCss } from './tokens-css';
+import { ARABIC_UNICODE_RANGE, buildTokensCss, DIGITS_UNICODE_RANGE } from './tokens-css';
 
 describe('tokens-synchronises.css (fichier servi, story 2.3)', () => {
   it('est synchronisé avec buildTokensCss — sinon pnpm -F @azzel/web tokens:sync', () => {
@@ -35,7 +35,7 @@ describe('buildTokensCss', () => {
     expect(css).toContain(
       "src:url('/charte/fonts/inter-latin-400-normal.woff2') format('woff2')",
     );
-    expect(css.match(/@font-face/g)?.length).toBe(12);
+    expect(css.match(/@font-face/g)?.length).toBe(16);
     expect(css).not.toContain('fonts.googleapis');
     expect(css).toContain('font-display:swap');
   });
@@ -174,16 +174,36 @@ describe('typographie arabe (story 13.2)', () => {
   it('déclare Plex Arabic 400 et 700 en local, avec unicode-range arabe et swap', () => {
     for (const poids of ['400', '700']) {
       expect(css).toContain(
-        `@font-face{font-family:'IBM Plex Sans Arabic';font-weight:${poids};font-style:normal;font-display:swap;src:url('/charte/fonts/ibm-plex-sans-arabic-arabic-${poids}-normal.woff2') format('woff2');unicode-range:U+0621-064A,U+064B-0652,U+0640,U+060C,U+061B,U+061F,U+200C-200F}`,
+        `@font-face{font-family:'IBM Plex Sans Arabic';font-weight:${poids};font-style:normal;font-display:swap;src:url('/charte/fonts/ibm-plex-sans-arabic-arabic-${poids}-normal.woff2') format('woff2');unicode-range:U+0020,U+00A0,U+0621-064A,U+064B-0652,U+0640,U+060C,U+061B,U+061F,U+200C-200F}`,
       );
     }
     expect(css.match(/font-family:'IBM Plex Sans Arabic'/g)?.length).toBe(2);
   });
 
+  it('déclare Inter Companion : Inter 400/500 entières, 600/700 réduites aux chiffres', () => {
+    const faces: [string, string, string][] = [
+      ['400', 'inter-latin-400-normal', ''],
+      ['500', 'inter-latin-500-normal', ''],
+      ['600', 'inter-latin-chiffres-600-normal', `;unicode-range:${DIGITS_UNICODE_RANGE}`],
+      ['700', 'inter-latin-chiffres-700-normal', `;unicode-range:${DIGITS_UNICODE_RANGE}`],
+    ];
+    for (const [poids, fichier, plage] of faces) {
+      expect(css).toContain(
+        `@font-face{font-family:'Inter Companion';font-weight:${poids};font-style:normal;font-display:swap;src:url('/charte/fonts/${fichier}.woff2') format('woff2')${plage}}`,
+      );
+    }
+    expect(css.match(/font-family:'Inter Companion'/g)?.length).toBe(4);
+  });
+
+  it('la pile arabe n’appelle pas « Inter » entière, qui serait téléchargée à toute graisse', () => {
+    const bloc = css.slice(css.indexOf("html[lang='ar'] {"));
+    expect(bloc).not.toMatch(/--font-(display|body): [^;]*[ ,"]Inter,/);
+  });
+
   it('ne bascule les familles que sous html[lang=\'ar\'], jamais sous :lang(ar)', () => {
     const bloc = css.slice(css.indexOf("html[lang='ar'] {"));
-    expect(bloc).toContain('--font-display: "IBM Plex Sans Arabic", Inter,');
-    expect(bloc).toContain('--font-body: "IBM Plex Sans Arabic", Inter,');
+    expect(bloc).toContain('--font-display: "IBM Plex Sans Arabic", "Inter Companion", "Inter Fallback",');
+    expect(bloc).toContain('--font-body: "IBM Plex Sans Arabic", "Inter Companion", "Inter Fallback",');
     expect(bloc).not.toContain('Barlow');
     expect(css).not.toContain(':lang(ar)');
     // Aucune pile arabe hors du bloc html[lang='ar'] : le français ne la référence pas.
@@ -220,6 +240,12 @@ describe('plage de la police arabe (story 13.3.4)', () => {
     const script = readFileSync(`${racine}scripts/sous-ensemble-polices.sh`, 'utf8');
     const liste = /^ARABE_UNICODES='([^']+)'/m.exec(script)?.[1];
     expect(liste).toBe(ARABIC_UNICODE_RANGE);
+  });
+
+  it('égale, pour Inter Companion, la liste CHIFFRES_UNICODES du script d’élagage', () => {
+    const script = readFileSync(`${racine}scripts/sous-ensemble-polices.sh`, 'utf8');
+    const liste = /^CHIFFRES_UNICODES='([^']+)'/m.exec(script)?.[1];
+    expect(liste).toBe(DIGITS_UNICODE_RANGE);
   });
 
   it('couvre tous les caractères arabes des textes arabes (dictionnaire et libellés de course)', () => {

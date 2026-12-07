@@ -422,3 +422,10 @@ Revue à 4 couches (Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance
 - source_spec: `_bmad-output/implementation-artifacts/spec-prod-vps-page-garde.md`
   summary: Aucun test ne monte `CompteARebours` pour vérifier que le décompte à zéro déclenche bien `rechargerALOuverture` puis `location.reload`.
   evidence: vitest en environnement `node` sans jsdom ; `page.test.tsx` fait un rendu statique (effets non exécutés). Un câblage cassé ne se verrait qu'à la vérification manuelle du 15/12 à 8 h (deploiement-production-vps.md § 8).
+
+- source_spec: `fix/13-budget-ar` (correctif du 07/12/2026, commit d997207)
+  summary: Le poids réel mesuré par `scripts/mesure-chargement.mjs` n'est pas stable. Sur le même commit (main 4514574), /ar mesure 382 202 o puis 311 658 o selon le passage, Inter 600 et 700 étant comptées ou non. Le chemin critique de / et /ar varie aussi de 3 à 5 Ko selon le contenu de la base locale, qui fait varier le HTML. Avec le correctif, /ar mesure 311 165 o de chemin critique (seuil 307 200 o) et 325 174 o de poids réel dans l'environnement local du 07/12.
+  evidence: scratchpad budget.txt, budget2.txt et budget-main.txt. Preuve directe de la cause par `CSS.getPlatformFontsForNode` : les espaces et chiffres des textes arabes en gras étaient rendus en Inter-Bold. À faire : attendre la fin du chargement des polices dans la mesure (`document.fonts.ready`) et mesurer sur une base de référence (CI). Le dépassement de / est préexistant sur main.
+- source_spec: `fix/13-budget-ar`
+  summary: Sur /ar, les lettres latines en gras (« GPX », « CCP ») et les caractères absents d'Inter (U+202F, ▼) passent sur Arial (« Inter Fallback »). À vérifier visuellement en recette 13.9.
+  evidence: compromis du correctif ; Inter complète serait téléchargée dès le premier de ces caractères.

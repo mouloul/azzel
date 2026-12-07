@@ -50,3 +50,11 @@ police servie n'est pas exactement le résultat de l'élagage de sa source. Vér
 ```bash
 pnpm budget
 ```
+
+Correctif du budget de /ar : l'`unicode-range` de Plex Arabic comprend aussi
+U+0020 et U+00A0 (sans eux, chaque espace d'un texte arabe en gras tirait Inter
+600 ou 700). Deux fichiers en plus, `inter-latin-chiffres-600-normal.woff2` et
+`-700-`, sont dérivés des sources Inter 600 et 700 par le même script
+(chiffres et ponctuation de base seulement, liste CHIFFRES_UNICODES). Ils ne
+servent que sous `html[lang='ar']`, via la famille « Inter Companion » (voir
+`apps/web/src/lib/tokens-css.ts`) ; le français ne les référence jamais.

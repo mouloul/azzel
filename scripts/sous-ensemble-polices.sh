@@ -56,9 +56,16 @@ SOURCE="${ROOT}/docs/polices-source"
 CIBLE="${ROOT}/apps/web/public/charte/fonts"
 FONCTIONNALITES='kern,liga,calt,ccmp,mark,mkmk,locl,rlig,tnum'
 FONCTIONNALITES_ARABE="${FONCTIONNALITES},init,medi,fina,isol,curs"
-# U+0621–064A lettres, U+064B–0652 voyelles brèves, U+0640 tatweel, U+060C U+061B
-# U+061F ponctuation arabe, U+200C–200F liants et marques de direction.
-ARABE_UNICODES='U+0621-064A,U+064B-0652,U+0640,U+060C,U+061B,U+061F,U+200C-200F'
+# U+0020 U+00A0 espaces (sans eux, chaque espace d'un texte arabe en gras tire
+# Inter à la même graisse), U+0621–064A lettres, U+064B–0652 voyelles brèves,
+# U+0640 tatweel, U+060C U+061B U+061F ponctuation arabe, U+200C–200F liants et
+# marques de direction.
+ARABE_UNICODES='U+0020,U+00A0,U+0621-064A,U+064B-0652,U+0640,U+060C,U+061B,U+061F,U+200C-200F'
+# Chiffres et ponctuation de base d'Inter 600 et 700, pour la pile arabe seule
+# (fichiers inter-latin-chiffres-*, voir plus haut) : U+0021–0040 ponctuation
+# ASCII et chiffres, U+00B7 point médian, U+00D7 signe ×, U+2013–2014 tirets,
+# U+2026 points de suspension, U+2212 signe moins.
+CHIFFRES_UNICODES='U+0021-0040,U+00B7,U+00D7,U+2013-2014,U+2026,U+2212'
 VERIFIER=0
 
 if [ "${1:-}" = "--verifier" ]; then
@@ -82,8 +89,24 @@ total_avant=0
 total_apres=0
 ecarts=0
 
+# Tâches d'élagage « source|fichier servi|caractères restreints » : une par
+# police d'origine, plus les deux sous-ensembles de chiffres d'Inter 600 et 700.
+TACHES=()
 for origine in "${SOURCE}"/*.woff2; do
   nom="$(basename "$origine")"
+  restreint=''
+  case "$nom" in
+    *arabic*) restreint="$ARABE_UNICODES" ;;
+  esac
+  TACHES+=("${nom}|${nom}|${restreint}")
+done
+for graisse in 600 700; do
+  TACHES+=("inter-latin-${graisse}-normal.woff2|inter-latin-chiffres-${graisse}-normal.woff2|${CHIFFRES_UNICODES}")
+done
+
+for tache in "${TACHES[@]}"; do
+  IFS='|' read -r source nom restreint <<< "$tache"
+  origine="${SOURCE}/${source}"
   fonctionnalites="$FONCTIONNALITES"
   case "$nom" in
     *arabic*) fonctionnalites="$FONCTIONNALITES_ARABE" ;;
@@ -92,11 +115,8 @@ for origine in "${SOURCE}"/*.woff2; do
 
   # Liste des caractères conservés : tous ceux de la police d'origine (on ne
   # retire aucun caractère, seulement des glyphes devenus inatteignables) ; pour
-  # les polices arabes, ceux de ARABE_UNICODES présents dans la police.
-  restreint=''
-  case "$nom" in
-    *arabic*) restreint="$ARABE_UNICODES" ;;
-  esac
+  # les polices arabes et les sous-ensembles de chiffres, ceux de la liste
+  # restreinte présents dans la police.
   uv run --quiet --with 'fonttools[woff]' --with brotli python3 -I -c "
 import sys
 from fontTools.ttLib import TTFont
@@ -121,7 +141,11 @@ print(','.join('U+%04X' % point for point in sorted(points)))
 
   avant=$(wc -c < "$origine" | tr -d ' ')
   apres=$(wc -c < "${TRAVAIL}/${nom}" | tr -d ' ')
-  total_avant=$((total_avant + avant))
+  # Les sous-ensembles de chiffres sont en plus des polices d'origine : leur
+  # source est déjà comptée, ils n'entrent pas dans le total « avant ».
+  if [ "$source" = "$nom" ]; then
+    total_avant=$((total_avant + avant))
+  fi
   total_apres=$((total_apres + apres))
 
   # Garde-fou : aucun caractère conservé ne doit avoir disparu de la police

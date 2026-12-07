@@ -233,6 +233,10 @@ fi
 #   octets (307 200 − 306 374) ; ne pas élargir la plage de la police arabe.
 #   Barlow Condensed n'est jamais chargée sous /ar (vérifié plus bas) et seule
 #   Inter 400 est préchargée.
+#   Correctif du 2026-12-07 : espaces ajoutés à Plex Arabic (+68 o) et Inter 600
+#   et 700 remplacées sous /ar par des sous-ensembles de chiffres de 6 Ko
+#   (famille « Inter Companion ») : poids réel /ar −29 069 o, chemin critique
+#   +148 o. Marge du chemin critique /ar : environ 550 octets.
 AR_OK=1
 AR_ATTENDUE=0
 case ",${AZZEL_LANGUES_ACTIVES:-}," in
