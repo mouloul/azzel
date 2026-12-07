@@ -7,12 +7,12 @@ import { isProductionRuntime } from '@/modules/iam/store';
 import type postgres from 'postgres';
 import type { Sql } from 'postgres';
 
-import { DOSSARD_MAX } from '@azzel/shared';
+import { DOSSARD_MAX, type Langue } from '@azzel/shared';
 
 import { findOrganisationIdBySlug, withOrg } from '@/db/org-scope';
 import { DEFAULT_ORGANISATION_SLUG } from '@/modules/iam/constants';
 import { readEnv } from '@/modules/iam/env';
-import { insertOutboxEmail } from '@/modules/notifications/outbox-store';
+import { insertOutboxEmail, langueDuCompte } from '@/modules/notifications/outbox-store';
 
 import {
   COUREUR_STATUS_EN_CONSTITUTION,
@@ -297,6 +297,12 @@ export interface UpsertCoureurInput {
   hebergement: boolean;
   age: number;
   categorieAge: string;
+  /**
+   * Story 13.5.2 — langue de la page d'inscription. À la création du dossier,
+   * elle fige la langue de l'accusé « inscription reçue » (la route l'écrit
+   * ensuite sur le compte) ; une modification garde la langue du compte.
+   */
+  langue?: Langue;
 }
 
 export interface PreuveRecord {
@@ -962,6 +968,7 @@ export function createInscriptionsStore(sql: Sql): InscriptionsStore {
               {
                 id: string;
                 email: string;
+                locale: string;
                 first_name: string;
                 edition_nom: string;
                 preuve_due_at: Date;
@@ -982,12 +989,12 @@ export function createInscriptionsStore(sql: Sql): InscriptionsStore {
                   SELECT 1 FROM preuve AS p
                   WHERE p.coureur_id = c.id AND p.status = 'active'
                 )
-              RETURNING c.id, a.email, c.first_name, e.name AS edition_nom, c.preuve_due_at
+              RETURNING c.id, a.email, a.locale, c.first_name, e.name AS edition_nom, c.preuve_due_at
             `;
             let enfiles = 0;
             for (const ligne of lignes) {
               const inseres = await tx<{ id: string }[]>`
-                INSERT INTO email_outbox (organisation_id, destinataire, type, payload)
+                INSERT INTO email_outbox (organisation_id, destinataire, type, payload, locale)
                 VALUES (
                   ${organisationId}, ${ligne.email}, 'inscription_expiree',
                   ${tx.json({
@@ -995,7 +1002,8 @@ export function createInscriptionsStore(sql: Sql): InscriptionsStore {
                     prenom: ligne.first_name,
                     edition: ligne.edition_nom,
                     echeance: ligne.preuve_due_at.toISOString(),
-                  } as unknown as postgres.JSONValue)}
+                  } as unknown as postgres.JSONValue)},
+                  ${ligne.locale}
                 )
                 ON CONFLICT (organisation_id, (payload->>'coureurId'), (payload->>'echeance'))
                   WHERE (type = 'inscription_expiree')
@@ -1030,9 +1038,15 @@ export function createInscriptionsStore(sql: Sql): InscriptionsStore {
         for (const { id: organisationId } of organisationIds) {
           enfiles += await withOrg(sql, organisationId, async (tx) => {
             const lignes = await tx<
-              { id: string; email: string; first_name: string; preuve_due_at: Date }[]
+              {
+                id: string;
+                email: string;
+                locale: string;
+                first_name: string;
+                preuve_due_at: Date;
+              }[]
             >`
-              SELECT c.id, a.email, c.first_name, c.preuve_due_at
+              SELECT c.id, a.email, a.locale, c.first_name, c.preuve_due_at
               FROM coureur AS c
               JOIN account AS a ON a.id = c.account_id
               WHERE c.organisation_id = ${organisationId}
@@ -1048,7 +1062,7 @@ export function createInscriptionsStore(sql: Sql): InscriptionsStore {
             let total = 0;
             for (const ligne of lignes) {
               const inseres = await tx<{ id: string }[]>`
-                INSERT INTO email_outbox (organisation_id, destinataire, type, payload)
+                INSERT INTO email_outbox (organisation_id, destinataire, type, payload, locale)
                 VALUES (
                   ${organisationId}, ${ligne.email}, 'rappel_preuve',
                   ${tx.json({
@@ -1056,7 +1070,8 @@ export function createInscriptionsStore(sql: Sql): InscriptionsStore {
                     prenom: ligne.first_name,
                     limite: ligne.preuve_due_at.toISOString(),
                     echeance: ligne.preuve_due_at.toISOString(),
-                  } as unknown as postgres.JSONValue)}
+                  } as unknown as postgres.JSONValue)},
+                  ${ligne.locale}
                 )
                 ON CONFLICT (organisation_id, (payload->>'coureurId'), (payload->>'echeance'))
                   WHERE (type = 'rappel_preuve')
@@ -1564,8 +1579,8 @@ export function createInscriptionsStore(sql: Sql): InscriptionsStore {
           }
           // Notification « inscription reçue » : même transaction que l’événement
           // (un échec d’insertion fait échouer la soumission — cohérence).
-          const emailRows = await tx<{ email: string }[]>`
-            SELECT email FROM account WHERE id = ${input.accountId} LIMIT 1
+          const emailRows = await tx<{ email: string; locale: string }[]>`
+            SELECT email, locale FROM account WHERE id = ${input.accountId} LIMIT 1
           `;
           const destinataire = emailRows[0]?.email ?? '';
           if (destinataire === '') {
@@ -1578,7 +1593,15 @@ export function createInscriptionsStore(sql: Sql): InscriptionsStore {
               organisationId: input.organisationId,
               destinataire,
               type: 'inscription_recue',
-              payload: { prenom: full.first_name, epreuve: full.epreuve_nom },
+              payload: {
+                prenom: full.first_name,
+                epreuve: full.epreuve_nom,
+                epreuveSlug: full.epreuve_slug,
+              },
+              locale:
+                existant === null && input.langue !== undefined
+                  ? input.langue
+                  : langueDuCompte(emailRows[0]?.locale),
             });
           }
           return { ...toCoureurRecord(full), cree: existant === null };
@@ -2103,8 +2126,8 @@ export function createInscriptionsStore(sql: Sql): InscriptionsStore {
           }
           // Notification de décision : même transaction que l’événement ; la
           // re-validation idempotente (no-op) est revenue avant, sans insérer.
-          const decisionEmailRows = await tx<{ email: string }[]>`
-            SELECT email FROM account WHERE id = ${locked.account_id} LIMIT 1
+          const decisionEmailRows = await tx<{ email: string; locale: string }[]>`
+            SELECT email, locale FROM account WHERE id = ${locked.account_id} LIMIT 1
           `;
           const decisionDestinataire = decisionEmailRows[0]?.email ?? '';
           if (decisionDestinataire === '') {
@@ -2116,10 +2139,15 @@ export function createInscriptionsStore(sql: Sql): InscriptionsStore {
           } else {
             const payload =
               status === 'validé'
-                ? { prenom: record.first_name, epreuve: record.epreuve_nom }
+                ? {
+                    prenom: record.first_name,
+                    epreuve: record.epreuve_nom,
+                    epreuveSlug: record.epreuve_slug,
+                  }
                 : {
                     prenom: record.first_name,
                     epreuve: record.epreuve_nom,
+                    epreuveSlug: record.epreuve_slug,
                     motif: refusalReason ?? '',
                   };
             await insertOutboxEmail(tx, {
@@ -2127,6 +2155,7 @@ export function createInscriptionsStore(sql: Sql): InscriptionsStore {
               destinataire: decisionDestinataire,
               type: status === 'validé' ? 'dossier_valide' : 'dossier_refuse',
               payload,
+              locale: langueDuCompte(decisionEmailRows[0]?.locale),
             });
           }
           return toCoureurRecord(record);

@@ -2,7 +2,7 @@
 title: 'Story 13.5 — E-mails coureurs en arabe'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'review'
 baseline_commit: 'dc238c7'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -71,7 +71,7 @@ Voir `cadrage-13-5.md`.
 
 **Execution :**
 - [x] 13.5.1 : gabarit avec langue ; espace `emails` des dictionnaires ; contenus et code de connexion localisés ; dates via `formats.ts` ; tests de la matrice (lignes 1 à 5).
-- [ ] 13.5.2 : migration `email_outbox.locale` ; quatre sites d'insertion ; worker ; liens ; script de prévisualisation et commande `pnpm` ; tests d'intégration (lignes 6 à 9).
+- [x] 13.5.2 : migration `email_outbox.locale` ; quatre sites d'insertion ; worker ; liens ; script de prévisualisation et commande `pnpm` ; tests d'intégration (lignes 6 à 9).
 
 **Acceptance Criteria :**
 - Given `account.locale = 'ar'`, when un e-mail coureur part, then son objet, son HTML et son texte brut sont en arabe, avec un HTML en `dir="rtl"`.
@@ -89,6 +89,7 @@ Voir `cadrage-13-5.md`.
 ## Implementation Notes
 
 - 13.5.1 (implémenteur Sonnet, relu par la session) : `langueEmail()` ramène `en` à `fr`. En arabe, les valeurs insérées (prénom, épreuve, édition) sont entourées d'isolats Unicode FSI/PDI et les suites de chiffres de LRI/PDI ; le HTML les convertit en `<bdi>` et `<span dir="ltr">`, le texte brut les garde (invisibles). Logo `aitaissi-logo-email-ar.png` rendu depuis `aitaissi-logo-negatif-ar.svg` (crème sur forêt, comme le PNG français). `epreuveSlug?` ajouté aux payloads `inscription_recue`, `dossier_valide`, `dossier_refuse` : à renseigner aux sites d'insertion en 13.5.2 pour traduire le nom d'épreuve. Sortie fr comparée octet pour octet à HEAD sur plus de 40 combinaisons (test temporaire).
+- 13.5.2 (implémenteur Sonnet, relu par la session) : migration `inscriptions/0057_email_outbox_locale.sql` (CHECK fr/ar/en). `insertRappelJ7` lit `account.locale` en SQL si aucune langue n'est passée. Liens via `cheminLocalise(langueEmail(langue), …)`. Prévisualisation : `pnpm --filter web emails:preview` (transport vers `PREVIEW_SMTP_URL`, défaut Mailpit local ; tout hôte non local est refusé). Corrections de la session : à la création du dossier, la langue de la page (`langue` du corps) fige celle de l'accusé `inscription_recue`, car la route n'écrit `account.locale` qu'après la transaction ; le tableau du bouton arabe ne flotte plus (`align="right"` remplacé par `dir="rtl"`), le lien de secours se collait à côté.
 
 ## Spec Change Log
 

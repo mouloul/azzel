@@ -276,7 +276,7 @@ function boutonEnHtml(libelle: string, url: string, sens: Sens): string {
   const commun = dictionnaire(langue).emails.commun;
   const lien = `<a href="${href}" target="_blank" style="color:${COULEURS.action};word-break:break-all;">${href}</a>`;
   const police = langue === 'ar' ? POLICE_TEXTE_AR : POLICE_TEXTE;
-  return `<table role="presentation"${langue === 'ar' ? ' align="right"' : ''} cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 12px;">
+  return `<table role="presentation"${sens.dir} cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 12px;">
 <tr><td bgcolor="${COULEURS.action}" style="background-color:${COULEURS.action};border-radius:6px;">
 <a href="${href}" target="_blank" style="display:inline-block;padding:14px 28px;font-family:${police};font-size:16px;font-weight:700;letter-spacing:${espacement(sens, '0.04em')};line-height:1.2;color:${COULEURS.surAction};text-decoration:none;border-radius:6px;">${texteHtml(libelle, langue)}</a>
 </td></tr>

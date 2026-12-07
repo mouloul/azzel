@@ -177,6 +177,8 @@ describe('e-mails coureurs en arabe', () => {
     expect(email.html).toContain('قرية آيت عيسي، ياكوران');
     expect(email.html).toContain('text-align:right;');
     expect(email.html).toContain('<td class="az-carte" dir="rtl"');
+    // Bouton : jamais de tableau flottant (align="right"), le lien de secours venait s’y coller.
+    expect(email.html).not.toContain('align="right"');
     expect(email.html).toContain('Tahoma, Arial');
     expect(email.html).not.toContain('letter-spacing:0.28em');
     expect(email.html).not.toContain('undefined');

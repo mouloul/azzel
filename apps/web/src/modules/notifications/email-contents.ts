@@ -1,4 +1,5 @@
 import {
+  cheminLocalise,
   dictionnaire,
   formaterDate,
   formaterDateUtc,
@@ -91,13 +92,18 @@ export interface InscriptionExpireePayload {
 
 export const ESPACE_COUREUR_PATH = '/espace-coureur';
 
-export function readEspaceCoureurUrl(): string {
-  return readAppUrl(ESPACE_COUREUR_PATH);
+/**
+ * Lien vers l'espace coureur. En arabe, il est préfixé `/ar` ; en français (et en
+ * anglais, tant que les gabarits anglais n'existent pas) il reste sans préfixe.
+ * Jamais utilisé pour le lien de l'app coureurs (`readRunnersAppUrl`).
+ */
+export function readEspaceCoureurUrl(langue: Langue = 'fr'): string {
+  return readAppUrl(cheminLocalise(langueEmail(langue), ESPACE_COUREUR_PATH));
 }
 
 /** Story 3.1 — lien de l'invitation volontaire : la page de connexion unique. */
-export function readConnexionUrl(): string {
-  return readAppUrl(CONNEXION_PATH);
+export function readConnexionUrl(langue: Langue = 'fr'): string {
+  return readAppUrl(cheminLocalise(langueEmail(langue), CONNEXION_PATH));
 }
 
 /**
