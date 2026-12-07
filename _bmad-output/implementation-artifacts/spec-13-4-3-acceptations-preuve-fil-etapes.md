@@ -2,8 +2,8 @@
 title: 'Story 13.4.3 — Acceptations, preuve et fil d étapes en arabe'
 type: 'feature'
 created: '2026-12-01'
-status: 'in-progress'
-baseline_commit: ''
+status: 'done'
+baseline_commit: '7328627'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
@@ -77,6 +77,32 @@ Voir `cadrage-13-4.md` §1 à §3 :
 
 ## Implementation Notes
 
+- Implémentation confiée à l'implémenteur (Sonnet), relue par la session.
+- Fil d'étapes : `FilEtapes` reçoit `langue` ; `LIBELLES_ETAPE` est supprimé au profit de `filEtapes` du dictionnaire. Liens via `cheminLocalise`.
+- Acceptations :
+  - texte juridique (contenu en base) enveloppé dans `lang="fr" dir="ltr"` hors fr ;
+  - versions des documents isolées en `ValeurLtr` (`dejaAcceptes` découpé sur `{decharge}` puis `{reglement}` : l'ordre des jetons doit rester celui-ci dans chaque langue) ;
+  - la route `acceptances` lit `langue` (`langueDuCorps`) pour localiser `prochaineEtape`.
+- Preuve : erreurs par code (`erreurs.preuve`, `erreurs.acceptances`), règle du numéro de transaction (`numero-transaction.ts`), unité de taille paramétrable (`formatKiloBytes(octets, unite)`), dates via `dateHeureDansLaLangue`.
+- Vocabulaire : « BaridiMob » en latin ; « dossier validé » = « مصادق عليه » (distinct de l'acceptation des documents).
+- Écarts acceptés : infographie SVG BaridiMob avec texte français incrusté (signalé au PO) ; pas de bandeau « documents en français » avant la 13.6.
+- Vérifications de la session : `pnpm typecheck` OK ; suite complète verte, 3975 tests (282 fichiers), rejouée par la session après corrections de revue.
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+Passe 1 (2026-12-07) : relecteur unique (Sonnet). Tri par la session.
+
+| # | Constat | Verdict | Preuve / route |
+|---|---|---|---|
+| 1 | `etapesEdossard` encore en français (`e-dossard/page.tsx:168`) | defer | hors périmètre → 13.4.4 |
+| 2 | Versions de `dejaAcceptes` non isolées en LTR hors fr | low | patch |
+| 3 | `dir="ltr"` forcé sur un montant suffixé en arabe (tutoriel guichet) | low | patch |
+| 4 | « BaridiMob » transcrit en arabe ; « validation » confondue avec l'acceptation | low | patch |
+| 5 | Test de date de clôture trop lâche (« 2027 ») | low | patch : chaîne exacte |
+| 6 | Découpage des modèles sur jetons fragile si l'ordre change | info | avertissement de maintenance (notes) |
+| 7 | Texte juridique hors fr | conforme | `lang="fr" dir="ltr"` vérifié |
+| 8 | Repli d'erreur | low | patch (lot 2-5) |
+| 9 | Assertions de test perfectibles | info | faiblesses mineures, non retenues |
+| 10-12 | Sortie fr, absence de fuite serveur, documents | conforme | 11 (bandeau documents) signalé au PO → 13.6 |

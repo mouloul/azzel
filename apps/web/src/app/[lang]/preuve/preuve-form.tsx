@@ -1,12 +1,22 @@
 'use client';
 
+import {
+  LANGUE_PAR_DEFAUT,
+  cheminLocalise,
+  interpoler,
+  libelleErreur,
+  type Dictionnaire,
+  type Langue,
+  type SousEnsembleErreurs,
+} from '@azzel/shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 
 import { AssistanceButton } from '@/components/assistance-button';
+import { attributsContenuBase } from '@/lib/contenu-base';
+import { erreurAffichee } from '@/lib/erreur-affichee';
 
 import {
-  ACCEPTED_PROOF_FORMATS_LABEL,
   MAX_PROOF_BYTES,
   PROOF_ACCEPT_ATTRIBUTE,
   detectProofFormat,
@@ -14,21 +24,21 @@ import {
   formatKiloBytes,
   isAcceptedProofName,
 } from '@/modules/inscriptions/proof-format';
-import { normaliserNumeroTransaction } from '@/modules/inscriptions/numero-transaction';
+import {
+  NUMERO_TRANSACTION_MAX,
+  NUMERO_TRANSACTION_MIN,
+  normaliserNumeroTransaction,
+} from '@/modules/inscriptions/numero-transaction';
 import type { PreuveState, PreuveSummary } from '@/modules/inscriptions/proof-service';
 
-import { PreuveEnvoyee } from './preuve-envoyee';
+import { PreuveEnvoyee, type TextesPreuveEnvoyee } from './preuve-envoyee';
 import { doitRafraichirApresErreur, estRefusDossierEnValidation } from './rafraichir-apres-erreur';
 
-const NETWORK_ERROR = {
-  message: 'Connexion au serveur impossible.',
-  action: 'Vérifie ta connexion puis réessaie.',
-};
-
-const TIMEOUT_ERROR = {
-  message: 'Le serveur met trop de temps à répondre.',
-  action: 'Réessaie dans un instant.',
-};
+/** Textes du formulaire, passés par la page serveur (sous-ensemble utile du dictionnaire). */
+export interface TextesPreuve extends TextesPreuveEnvoyee {
+  form: Dictionnaire['preuve']['form'];
+  erreurs: SousEnsembleErreurs;
+}
 
 const COMPRESSION_SCALES = [1, 0.8, 0.65, 0.5, 0.4, 0.3];
 const COMPRESSION_QUALITIES = [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3];
@@ -87,12 +97,26 @@ export function PreuveForm({
   state,
   assistancePhone,
   children,
+  langue = LANGUE_PAR_DEFAUT,
+  textes,
+  dateCloture,
 }: {
   state: PreuveState;
   assistancePhone: string;
   children?: ReactNode;
+  langue?: Langue;
+  textes: TextesPreuve;
+  /** Date de clôture rédigée dans la langue de la page (pour `inscriptions.closed`). */
+  dateCloture: string;
 }) {
   const router = useRouter();
+  const t = textes.form;
+  const dirLatin = langue === LANGUE_PAR_DEFAUT ? undefined : 'ltr';
+  const ko = (octets: number): string => formatKiloBytes(octets, t.unite);
+  const maxProof = ko(MAX_PROOF_BYTES);
+  const reseau = () =>
+    erreurAffichee(null, { textes: textes.erreurs, langue, reseau: 'preuve.network_error' });
+  const delaiDepasse = () => libelleErreur(textes.erreurs, 'preuve.timeout');
   const [draft, setDraft] = useState<PreuveDraft | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -145,13 +169,9 @@ export function PreuveForm({
     setFieldError(null);
     if (!isAcceptedProofName(file.name)) {
       if (fileExtension(file.name) === 'heic' || fileExtension(file.name) === 'heif') {
-        setFieldError(
-          'Les photos iPhone au format HEIC ne sont pas acceptées. Ouvre Réglages > Appareil photo > Formats > « Le plus compatible », reprends la photo, puis renvoie-la.',
-        );
+        setFieldError(t.erreursFichier.heic);
       } else {
-        setFieldError(
-          `Ce format n’est pas accepté. Formats acceptés : ${ACCEPTED_PROOF_FORMATS_LABEL}.`,
-        );
+        setFieldError(interpoler(t.erreursFichier.format, { formats: t.formats }));
       }
       event.target.value = '';
       return;
@@ -160,24 +180,20 @@ export function PreuveForm({
     try {
       header = await readHeader(file);
     } catch {
-      setFieldError('Impossible de lire ce fichier. Réessaie, ou choisis une autre photo.');
+      setFieldError(t.erreursFichier.illisible);
       event.target.value = '';
       return;
     }
     const format = detectProofFormat(header);
     if (format === null) {
-      setFieldError(
-        `Ce fichier n’est pas une image ni un PDF (vérifié sur son contenu). Formats acceptés : ${ACCEPTED_PROOF_FORMATS_LABEL}.`,
-      );
+      setFieldError(interpoler(t.erreursFichier.contenu, { formats: t.formats }));
       event.target.value = '';
       return;
     }
     if (format === 'pdf') {
       if (file.size > MAX_PROOF_BYTES) {
         setFieldError(
-          `Ce PDF pèse ${formatKiloBytes(file.size)} : ${formatKiloBytes(
-            MAX_PROOF_BYTES,
-          )} maximum. Un PDF ne se compresse pas ici — exporte une version allégée.`,
+          interpoler(t.erreursFichier.pdfLourd, { taille: ko(file.size), max: maxProof }),
         );
         event.target.value = '';
         return;
@@ -189,15 +205,11 @@ export function PreuveForm({
       setPreview({ file, previewUrl: URL.createObjectURL(file), originalSizeBytes: file.size, compressed: false });
       return;
     }
-    setBusy(`Compression de ${formatKiloBytes(file.size)}…`);
+    setBusy(interpoler(t.fichier.compression, { taille: ko(file.size) }));
     try {
       const blob = await compressImage(file);
       if (blob === null) {
-        setFieldError(
-          `Impossible de compresser cette image sous ${formatKiloBytes(
-            MAX_PROOF_BYTES,
-          )}. Reprends la photo de plus près, ou exporte un PDF.`,
-        );
+        setFieldError(interpoler(t.erreursFichier.compressionImpossible, { max: maxProof }));
         event.target.value = '';
         return;
       }
@@ -209,9 +221,7 @@ export function PreuveForm({
         compressed: true,
       });
     } catch {
-      setFieldError(
-        `Impossible de lire cette image. Formats acceptés : ${ACCEPTED_PROOF_FORMATS_LABEL}.`,
-      );
+      setFieldError(interpoler(t.erreursFichier.imageIllisible, { formats: t.formats }));
       event.target.value = '';
     } finally {
       setBusy(null);
@@ -226,7 +236,14 @@ export function PreuveForm({
     setReconnect(false);
     const numero = normaliserNumeroTransaction(numeroSaisi);
     if (!numero.ok) {
-      setNumeroError(numero.message);
+      setNumeroError(
+        numero.regle === 'obligatoire'
+          ? t.numero.erreurObligatoire
+          : interpoler(t.numero.erreurFormat, {
+              min: NUMERO_TRANSACTION_MIN,
+              max: NUMERO_TRANSACTION_MAX,
+            }),
+      );
       document.getElementById('preuve-numero')?.focus();
       return;
     }
@@ -263,14 +280,21 @@ export function PreuveForm({
           setFige(true);
         }
         if (typeof payload === 'object' && payload !== null && 'error' in payload) {
-          const error = (payload as { error?: { message?: unknown; action?: unknown } }).error;
-          if (typeof error?.message === 'string' && typeof error?.action === 'string') {
-            setServerError({ message: error.message, action: error.action });
-          } else {
-            setServerError(NETWORK_ERROR);
-          }
+          setServerError(
+            erreurAffichee(payload, {
+              textes: textes.erreurs,
+              langue,
+              reseau: 'preuve.network_error',
+              valeurs: {
+                date: dateCloture,
+                formats: t.formats,
+                taille: ko(draft.file.size),
+                max: maxProof,
+              },
+            }),
+          );
         } else {
-          setServerError(NETWORK_ERROR);
+          setServerError(reseau());
         }
         return;
       }
@@ -297,13 +321,13 @@ export function PreuveForm({
         // formulaire — l'accusé de réception disparaîtrait aussitôt. Rien de
         // ce que rend le serveur n'est visible derrière l'accusé.
       } else {
-        setServerError(NETWORK_ERROR);
+        setServerError(reseau());
       }
     } catch (error) {
       if (error instanceof DOMException && error.name === 'TimeoutError') {
-        setServerError(TIMEOUT_ERROR);
+        setServerError(delaiDepasse());
       } else {
-        setServerError(NETWORK_ERROR);
+        setServerError(reseau());
       }
     } finally {
       setPending(false);
@@ -315,31 +339,28 @@ export function PreuveForm({
   return (
     <section className="auth auth-wide dossier-section">
       <article className="card">
-        <p className="surtitre">Preuve de paiement</p>
-        <h1>
-          {envoye
-            ? 'Preuve bien reçue'
-            : fige
-              ? 'Dossier en cours de validation'
-              : 'Dépose ta preuve de paiement CCP ou Baridimob'}
-        </h1>
+        <p className="surtitre">{t.surtitre}</p>
+        <h1>{envoye ? t.titreRecue : fige ? t.titreFige : t.titre}</h1>
         {recue !== null ? (
           // Les encarts serveur (montant, comptes) s'effacent : l'accusé de
           // réception les répéterait ou les contredirait (« saisis ci-dessous »
           // sans champ en dessous).
-          <PreuveEnvoyee ref={confirmationRef} preuve={recue} assistancePhone={assistancePhone} />
+          <PreuveEnvoyee
+            ref={confirmationRef}
+            preuve={recue}
+            assistancePhone={assistancePhone}
+            langue={langue}
+            textes={textes}
+          />
         ) : fige ? null : (
           <>
-            <p className="lead">
-              Photographie ou document de ton reçu de virement : elle est compressée sur ton
-              téléphone puis déposée ({formatKiloBytes(MAX_PROOF_BYTES)} maximum).
-            </p>
+            <p className="lead">{interpoler(t.lead, { max: maxProof })}</p>
             {children}
 
             <div className="socle-champ">
               <label className="socle-etiquette" htmlFor="preuve-numero">
-                Numéro de transaction
-                <span className="champ-obligatoire"> (obligatoire)</span>
+                {t.numero.libelle}
+                <span className="champ-obligatoire">{` ${t.obligatoire}`}</span>
               </label>
               <input
                 id="preuve-numero"
@@ -348,6 +369,7 @@ export function PreuveForm({
                 inputMode="text"
                 autoComplete="off"
                 autoCapitalize="characters"
+                dir={dirLatin}
                 maxLength={40}
                 value={numeroSaisi}
                 onChange={(event) => {
@@ -361,8 +383,7 @@ export function PreuveForm({
                 }
               />
               <p id="preuve-numero-aide" className="socle-champ-aide">
-                Il figure sur ton reçu (« Identifiant de transaction »). Un numéro ne peut
-                justifier qu’un seul dossier.
+                {t.numero.aide}
               </p>
               {numeroError !== null && (
                 <p id="preuve-numero-erreur" className="field-error" role="alert">
@@ -373,30 +394,29 @@ export function PreuveForm({
 
             {draft !== null ? (
               <div className="recap" role="status" aria-live="polite">
-                <p className="recap-titre">Prêt à envoyer</p>
+                <p className="recap-titre">{t.pret.titre}</p>
                 {draft.previewUrl !== null && (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
                     src={draft.previewUrl}
-                    alt="Prévisualisation de ta preuve de paiement"
+                    alt={t.pret.apercu}
                     className="preuve-apercu"
                   />
                 )}
                 <p>
                   {draft.compressed
-                    ? `Compressée sur ton téléphone : ${formatKiloBytes(
-                        draft.originalSizeBytes,
-                      )} → ${formatKiloBytes(draft.file.size)}`
-                    : `${formatKiloBytes(draft.file.size)} (déjà ${formatKiloBytes(
-                        MAX_PROOF_BYTES,
-                      )} ou moins : envoyé tel quel)`}
+                    ? interpoler(t.pret.compressee, {
+                        avant: ko(draft.originalSizeBytes),
+                        apres: ko(draft.file.size),
+                      })
+                    : interpoler(t.pret.telQuel, { taille: ko(draft.file.size), max: maxProof })}
                 </p>
               </div>
             ) : (
               <div className="socle-champ">
                 <label className="socle-etiquette" htmlFor="preuve-fichier">
-                  Ton reçu (photo ou PDF)
-                  <span className="champ-obligatoire"> (obligatoire)</span>
+                  {t.fichier.libelle}
+                  <span className="champ-obligatoire">{` ${t.obligatoire}`}</span>
                 </label>
                 <input
                   id="preuve-fichier"
@@ -416,8 +436,7 @@ export function PreuveForm({
                   }
                 />
                 <p id="preuve-aide-formats" className="socle-champ-aide">
-                  Formats acceptés : {ACCEPTED_PROOF_FORMATS_LABEL}. Aucun autre format
-                  n’est accepté.
+                  {interpoler(t.fichier.aide, { formats: t.formats })}
                 </p>
                 {busy !== null && (
                   <p className="hint" role="status" aria-live="polite">
@@ -436,10 +455,10 @@ export function PreuveForm({
               <div className="auth-alt">
                 <button type="button" className="btn-action" onClick={onSubmit} disabled={pending}>
                   {pending
-                    ? 'Envoi…'
+                    ? t.boutons.envoi
                     : serverError !== null
-                      ? 'Réessayer'
-                      : 'Envoyer ma preuve'}
+                      ? t.boutons.reessayer
+                      : t.boutons.envoyer}
                 </button>
                 <button
                   type="button"
@@ -451,7 +470,7 @@ export function PreuveForm({
                   }}
                   disabled={pending}
                 >
-                  Choisir un autre fichier
+                  {t.boutons.autreFichier}
                 </button>
               </div>
             )}
@@ -466,30 +485,36 @@ export function PreuveForm({
               {reconnect && (
                 <>
                   {' '}
-                  <a className="btn-lien" href="/connexion">
-                    Se reconnecter
+                  <a className="btn-lien" href={cheminLocalise(langue, '/connexion')}>
+                    {t.reconnecter}
                   </a>
                 </>
               )}
             </p>
             <div className="auth-alt">
               {fige ? (
-                <a className="btn-action" href="/preuve">
-                  Voir ma preuve déposée
+                <a className="btn-action" href={cheminLocalise(langue, '/preuve')}>
+                  {t.voirPreuve}
                 </a>
               ) : null}
-              <AssistanceButton phone={assistancePhone} />
+              <AssistanceButton
+                phone={assistancePhone}
+                libelle={textes.assistance.libelle}
+                mention={textes.assistance.mention}
+              />
             </div>
           </div>
         )}
 
         {edition?.messageCloture && (
-          <p className="meta">{edition.messageCloture}</p>
+          <p className="meta" {...attributsContenuBase(langue)}>
+            {edition.messageCloture}
+          </p>
         )}
         {!envoye && (
           <div className="auth-alt">
-            <a className="btn-lien" href="/espace-coureur">
-              Retour à mon espace
+            <a className="btn-lien" href={cheminLocalise(langue, '/espace-coureur')}>
+              {t.retour}
             </a>
           </div>
         )}

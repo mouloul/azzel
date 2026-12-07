@@ -708,6 +708,112 @@ export const fr = {
         action: 'Vérifie ta connexion puis réessaie.',
       },
     },
+    acceptances: {
+      both_required: {
+        message: 'Les deux acceptations sont obligatoires : décharge et règlement.',
+        action: 'Lis puis coche les deux cases avant de valider.',
+      },
+      no_coureur: {
+        message: 'Aucune inscription à ton nom pour cette édition.',
+        action: 'Complète d’abord ton inscription, puis accepte les documents.',
+      },
+      documents_missing: {
+        message: 'La décharge ou le règlement n’est pas publié : l’acceptation est impossible.',
+        action: 'Réessaie dans un instant ou contacte l’organisation.',
+      },
+      invalid_body: {
+        message: 'La requête est illisible.',
+        action: 'Recharge la page puis réessaie.',
+      },
+      body_too_large: {
+        message: 'La requête est trop volumineuse.',
+        action: 'Recharge la page puis réessaie.',
+      },
+      unauthenticated: {
+        message: 'Ta session a expiré ou a été fermée.',
+        action: 'Reconnecte-toi pour accepter les documents.',
+      },
+      db_unavailable: {
+        message: 'Connexion indisponible.',
+        action: 'Réessaie dans un instant.',
+      },
+      internal_error: {
+        message: 'Une erreur inattendue est survenue.',
+        action: 'Réessaie dans un instant.',
+      },
+      network_error: {
+        message: 'Connexion au serveur impossible.',
+        action: 'Vérifie ta connexion puis réessaie.',
+      },
+      timeout: {
+        message: 'Le serveur met trop de temps à répondre.',
+        action: 'Réessaie dans un instant.',
+      },
+    },
+    preuve: {
+      format: {
+        message: 'Ce format n’est pas accepté. Formats acceptés : {formats}.',
+        action: 'Prends ton reçu en photo (JPEG, PNG, WebP) ou exporte-le en PDF, puis renvoie-le.',
+      },
+      numero_transaction_invalide: {
+        message: 'Le numéro de transaction est invalide.',
+        action: 'Recopie-le tel qu’il figure sur ton reçu, puis renvoie ta preuve.',
+      },
+      numero_transaction_deja_utilise: {
+        message: 'Ce numéro de transaction est déjà associé à un autre dossier.',
+        action: 'Vérifie le numéro sur ton reçu. Si c’est bien le tien, appelle l’équipe.',
+      },
+      identique_refusee: {
+        message:
+          'Cette preuve identique a déjà été refusée — dépose une version différente ou appelle l’équipe.',
+        action: 'Choisis un autre fichier (photo reprise, PDF différent) puis renvoie-le.',
+      },
+      acceptations_manquantes: {
+        message:
+          'La décharge et le règlement doivent être acceptés avant le dépôt de ta preuve de paiement.',
+        action: 'Accepte-les sur la page /acceptations, puis dépose ta preuve.',
+      },
+      too_large: {
+        message: 'Ta preuve pèse encore trop lourd après compression ({taille} pour {max} autorisés).',
+        action: 'Reprends la photo de plus près, ou exporte un PDF allégé, puis renvoie-le.',
+      },
+      no_coureur: {
+        message: 'Aucune inscription à ton nom pour cette édition.',
+        action: 'Complète d’abord ton inscription, puis dépose ta preuve de paiement.',
+      },
+      no_edition: {
+        message: 'Aucune édition n’est configurée : le dépôt de preuve est impossible.',
+        action: 'Réessaie dans un instant ou contacte l’organisation.',
+      },
+      invalid_body: {
+        message: 'La requête est illisible.',
+        action: 'Recharge la page puis réessaie.',
+      },
+      body_too_large: {
+        message: 'La requête est trop volumineuse.',
+        action: 'Recharge la page puis réessaie.',
+      },
+      unauthenticated: {
+        message: 'Ta session a expiré ou a été fermée.',
+        action: 'Reconnecte-toi pour déposer ta preuve de paiement.',
+      },
+      db_unavailable: {
+        message: 'Connexion indisponible.',
+        action: 'Réessaie dans un instant.',
+      },
+      internal_error: {
+        message: 'Une erreur inattendue est survenue.',
+        action: 'Réessaie dans un instant.',
+      },
+      network_error: {
+        message: 'Connexion au serveur impossible.',
+        action: 'Vérifie ta connexion puis réessaie.',
+      },
+      timeout: {
+        message: 'Le serveur met trop de temps à répondre.',
+        action: 'Réessaie dans un instant.',
+      },
+    },
     champs: {
       epreuve: {
         obligatoire: 'Choisis ton épreuve.',
@@ -957,6 +1063,299 @@ export const fr = {
         V3: '60 ans et plus',
       },
       reconnecter: 'Se reconnecter',
+    },
+  },
+  /** Fil d'étapes du dossier coureur, partagé par les écrans d'inscription (story 13.4.3). */
+  filEtapes: {
+    aria: 'Étapes du dossier',
+    fait: 'Fait',
+    aFaire: 'À faire',
+    courante: 'Étape {n} sur {total} — en cours',
+    etapes: {
+      inscription: 'Inscription',
+      documents: 'Documents',
+      paiement: 'Paiement',
+      validation: 'Validation',
+    },
+  },
+  /**
+   * Page des acceptations (serveur : `page`) et son formulaire client (`form`),
+   * story 13.4.3. Le texte des documents (décharge, règlement) reste celui de la
+   * base, en français jusqu'à la 13.6.
+   */
+  acceptations: {
+    metadata: {
+      title: 'Décharge et règlement',
+    },
+    page: {
+      surtitre: 'Documents',
+      connexionIndisponible: 'Connexion indisponible',
+      documentsIndisponibles: 'Documents indisponibles',
+      retourEspace: 'Retour à mon espace',
+      aucuneEdition: {
+        titre: 'Aucune édition disponible',
+        texte: 'Aucune édition n’est configurée pour le moment. Réessaie plus tard.',
+      },
+      sansInscription: {
+        titre: 'Inscris-toi d’abord',
+        lead: 'La décharge de bonne santé et le règlement intérieur se signent après ton inscription.',
+        inscrire: 'M’inscrire à l’édition {slug}',
+      },
+      fermees: {
+        titre: 'Les inscriptions sont fermées',
+        lead: 'Les inscriptions se sont clôturées le {date} : les acceptations en ligne ne sont plus possibles.',
+      },
+      nonPublies:
+        'La décharge de bonne santé et le règlement intérieur ne sont pas tous les deux publiés par l’organisation. Réessaie plus tard.',
+      figee: {
+        sansInscription: {
+          titre: 'Inscris-toi d’abord',
+          texte: 'La décharge et le règlement s’acceptent après ton inscription à l’édition.',
+          lien: 'M’inscrire',
+        },
+        enValidation: {
+          titre: 'Dossier en cours de validation',
+          texte:
+            'Ta preuve est déposée : l’organisation examine ton dossier. Les acceptations ne peuvent plus être modifiées en attendant sa décision.',
+          lien: 'Voir mon inscription',
+        },
+        refuse: {
+          titre: 'Dossier refusé',
+        },
+        expiree: {
+          titre: 'Inscription expirée',
+        },
+        reprise: {
+          texte:
+            'Ton dossier doit d’abord être repris : modifie ton inscription, puis accepte les documents.',
+          lien: 'Modifier mon inscription',
+        },
+        listeAttente: {
+          titre: 'Inscription en liste d’attente',
+          texte:
+            'Les documents s’acceptent une fois une place attribuée : l’organisation te préviendra par email.',
+          lien: 'Voir mon inscription',
+        },
+        valide: {
+          titre: 'Dossier déjà validé',
+          texte:
+            'Ton dossier a été validé par l’organisation : les acceptations ne peuvent plus être modifiées en ligne.',
+          lien: 'Voir mon inscription',
+        },
+      },
+    },
+    form: {
+      surtitre: 'Documents obligatoires',
+      titre: 'Décharge et règlement',
+      lead: 'Deux documents à lire avant d’aller plus loin : la décharge de bonne santé et le règlement intérieur. Ouvre-les l’un après l’autre — la case ne se coche qu’une fois le document déroulé. Coche ensuite les deux cases, puis valide : sans ces deux accords, ton inscription ne peut pas continuer.',
+      indice:
+        'Ton acceptation est enregistrée avec la date, l’heure et la version des documents que tu as lus.',
+      dejaAcceptes:
+        'Déjà acceptés le {date} — décharge {decharge} · règlement {reglement}. Accepter à nouveau met à jour l’horodatage et la version.',
+      derouler: 'Dérouler',
+      noteAvec: 'J’ai lu et j’accepte « {titre} »',
+      noteSans: 'J’ai lu et j’accepte ce document',
+      legende: 'Acceptations — les deux cases sont obligatoires',
+      aideDerouler: 'Déroule le document ci-dessus pour pouvoir l’accepter.',
+      erreurCases: 'Coche les deux cases : les deux acceptations sont obligatoires.',
+      suite: 'Étape suivante : le dépôt de ta preuve de paiement.',
+      enregistrement: 'Enregistrement…',
+      accepterDeux: 'J’accepte les deux documents',
+      accepter: 'Accepter les documents',
+      reconnecter: 'Se reconnecter',
+    },
+  },
+  /**
+   * Page de la preuve de paiement (serveur : `page`, `comptes`, `tuto`) et ses
+   * composants client (`form`, `envoyee`), story 13.4.3.
+   */
+  preuve: {
+    metadata: {
+      title: 'Preuve de paiement CCP',
+    },
+    doute:
+      'Un doute sur le fichier envoyé ? Pas d’inquiétude, ça arrive : appelle l’équipe. Elle refusera ce dépôt, et tu pourras reprendre ton dossier avec « Modifier mon inscription » pour envoyer le bon.',
+    numeroTransaction: 'N° de transaction : {numero}',
+    page: {
+      surtitre: 'Preuve de paiement',
+      connexionIndisponible: 'Connexion indisponible',
+      depotIndisponible: 'Dépôt indisponible',
+      retourEspace: 'Retour à mon espace',
+      aucuneEdition: {
+        titre: 'Aucune édition disponible',
+        texte: 'Aucune édition n’est configurée pour le moment. Réessaie plus tard.',
+      },
+      sansInscription: {
+        titre: 'Inscris-toi d’abord',
+        lead: 'La preuve de paiement CCP se dépose après ton inscription à l’édition.',
+        inscrire: 'M’inscrire à l’édition {slug}',
+      },
+      recue: {
+        titre: 'Preuve bien reçue',
+        avant: 'Merci ! Ton dossier est',
+        gras: 'en cours de validation',
+        apres:
+          ' : l’équipe vérifie ton versement et t’envoie un email dès que c’est fait. Tu n’as plus rien à faire d’ici là, on s’occupe du reste.',
+        deposee: 'Preuve déposée',
+        deposeeLe: 'Déposée le {date} · {format}',
+        detailIndisponible: 'Ta preuve est enregistrée ; son détail est momentanément indisponible.',
+        retour: 'Retour à mon espace',
+      },
+      fermees: {
+        titre: 'Les inscriptions sont fermées',
+        lead: 'Les inscriptions se sont clôturées le {date} : le dépôt de preuve en ligne n’est plus possible.',
+      },
+      figee: {
+        refuse: 'Dossier refusé',
+        expiree: 'Inscription expirée',
+        listeAttente: 'Inscription en liste d’attente',
+        valide: 'Dossier déjà validé',
+        refusee: 'Ta preuve a été refusée.',
+        motif: 'Motif :',
+        reprise:
+          'Ton dossier doit d’abord être repris : modifie ton inscription. S’il reste une place, elle t’est réservée avec un nouveau délai pour déposer une nouvelle preuve.',
+        attente:
+          'Aucun versement n’est à faire tant qu’une place ne t’a pas été attribuée : l’organisation te préviendra par email.',
+        valideLead:
+          'Ton dossier a été validé par l’organisation : la preuve de paiement ne peut plus être modifiée en ligne.',
+        modifier: 'Modifier mon inscription',
+        voir: 'Voir mon inscription',
+      },
+      documentsManquants: {
+        titre: 'Accepte d’abord la décharge et le règlement',
+        lead: 'Ta preuve de paiement se dépose une fois la décharge de bonne santé et le règlement intérieur acceptés.',
+        lien: 'Accepter la décharge et le règlement',
+      },
+      montant: {
+        avant: 'Montant à verser :',
+        total: '{montant} DA',
+        avecHebergement:
+          ' — dossard {dossard} DA et hébergement {hebergement} DA, en un seul versement.',
+        dossardSeul: ' — le dossard seul.',
+      },
+    },
+    comptes: {
+      surtitre: 'Où verser',
+      titre: 'Rappel des comptes de l’événement',
+      introDeux: 'Verse le montant ci-dessus sur l’un des deux comptes ci-dessous, CCP ou Baridimob (pas les deux).',
+      introUn: 'Verse le montant ci-dessus sur le compte ci-dessous.',
+      ccp: 'Compte CCP',
+      titulaire: 'Titulaire',
+      ou: 'ou',
+      baridimob: 'RIP Baridimob',
+      regles: {
+        unVersement: {
+          titre: 'Un versement par personne.',
+          texte:
+            'Chaque coureur règle sa propre participation, en un seul versement : un paiement ne vaut que pour une inscription.',
+        },
+        recu: {
+          titre: 'Le reçu CCP ou Baridimob',
+          texte: 'porte un numéro de transaction. Il doit être parfaitement lisible sur la pièce jointe.',
+        },
+        unique: {
+          titre: 'Ce numéro est unique.',
+          texte:
+            'Tu le saisis ci-dessous ; le système vérifie qu’il n’a jamais servi, pour qu’un même reçu ne puisse pas valider plusieurs inscriptions.',
+        },
+      },
+    },
+    form: {
+      surtitre: 'Preuve de paiement',
+      titreRecue: 'Preuve bien reçue',
+      titreFige: 'Dossier en cours de validation',
+      titre: 'Dépose ta preuve de paiement CCP ou Baridimob',
+      lead: 'Photographie ou document de ton reçu de virement : elle est compressée sur ton téléphone puis déposée ({max} maximum).',
+      obligatoire: '(obligatoire)',
+      formats: 'JPEG, PNG, WebP ou PDF',
+      unite: 'Ko',
+      numero: {
+        libelle: 'Numéro de transaction',
+        aide: 'Il figure sur ton reçu (« Identifiant de transaction »). Un numéro ne peut justifier qu’un seul dossier.',
+        erreurObligatoire: 'Indique le numéro de transaction de ton reçu.',
+        erreurFormat:
+          'Le numéro de transaction compte {min} à {max} caractères (chiffres et lettres).',
+      },
+      pret: {
+        titre: 'Prêt à envoyer',
+        apercu: 'Prévisualisation de ta preuve de paiement',
+        compressee: 'Compressée sur ton téléphone : {avant} → {apres}',
+        telQuel: '{taille} (déjà {max} ou moins : envoyé tel quel)',
+      },
+      fichier: {
+        libelle: 'Ton reçu (photo ou PDF)',
+        aide: 'Formats acceptés : {formats}. Aucun autre format n’est accepté.',
+        compression: 'Compression de {taille}…',
+      },
+      erreursFichier: {
+        heic: 'Les photos iPhone au format HEIC ne sont pas acceptées. Ouvre Réglages > Appareil photo > Formats > « Le plus compatible », reprends la photo, puis renvoie-la.',
+        format: 'Ce format n’est pas accepté. Formats acceptés : {formats}.',
+        illisible: 'Impossible de lire ce fichier. Réessaie, ou choisis une autre photo.',
+        contenu:
+          'Ce fichier n’est pas une image ni un PDF (vérifié sur son contenu). Formats acceptés : {formats}.',
+        pdfLourd:
+          'Ce PDF pèse {taille} : {max} maximum. Un PDF ne se compresse pas ici — exporte une version allégée.',
+        compressionImpossible:
+          'Impossible de compresser cette image sous {max}. Reprends la photo de plus près, ou exporte un PDF.',
+        imageIllisible: 'Impossible de lire cette image. Formats acceptés : {formats}.',
+      },
+      boutons: {
+        envoi: 'Envoi…',
+        reessayer: 'Réessayer',
+        envoyer: 'Envoyer ma preuve',
+        autreFichier: 'Choisir un autre fichier',
+      },
+      reconnecter: 'Se reconnecter',
+      voirPreuve: 'Voir ma preuve déposée',
+      retour: 'Retour à mon espace',
+    },
+    envoyee: {
+      merci: 'Merci ! Ta preuve de paiement est bien arrivée.',
+      verifAvant: 'L’équipe d’organisation va vérifier ton versement : ton dossier est maintenant',
+      verifGras: 'en validation',
+      verifApres: '. Tu recevras un email dès que c’est fait.',
+      rien: 'Tu n’as plus rien à faire d’ici là. Tu peux souffler, on s’occupe du reste.',
+      recueLe: 'Reçue le {date}',
+      avite: 'À très vite sur les sentiers !',
+      voirDossier: 'Voir mon dossier',
+    },
+    tuto: {
+      surtitre: 'Comment payer',
+      titre: 'Le paiement pas à pas',
+      intro:
+        'Deux façons de régler : depuis l’application BaridiMob, ou au guichet d’un bureau de poste. Déroule celle qui te concerne.',
+      montant: '{montant} DA',
+      baridimob: {
+        titre: 'Payer avec BaridiMob (virement CCP à CCP)',
+        infographie: 'Infographie : payer avec BaridiMob en 9 étapes, détaillées ci-dessous.',
+        agrandir: 'Ouvrir l’image en grand',
+        aSaisir: 'À saisir dans BaridiMob',
+        rip: 'RIP du bénéficiaire (étape 4)',
+        titulaire: 'Titulaire à vérifier (étape 5)',
+        montantExact: 'Montant exact (étape 6)',
+        e1: 'Ouvre l’application BaridiMob et connecte-toi à ton compte.',
+        e2: 'Va dans la rubrique « Virements ».',
+        e3: 'Choisis « Virement vers un compte CCP ».',
+        e4: 'Saisis le numéro de compte CCP (RIP) du bénéficiaire.',
+        e5: 'Vérifie les coordonnées du bénéficiaire avant de continuer.',
+        e6: 'Saisis le montant exact des frais d’inscription.',
+        e7: 'Vérifie une dernière fois le bénéficiaire et le montant.',
+        e8: 'Confirme le virement avec ton code de sécurité.',
+        e9: 'Une fois le virement effectué, télécharge le justificatif : c’est lui que tu déposeras ci-dessous.',
+      },
+      guichet: {
+        titre: 'Verser au guichet d’un bureau de poste',
+        e1: 'Présente-toi dans un bureau de poste avec ta pièce d’identité.',
+        e2: 'Demande un bordereau de versement sur compte CCP.',
+        e3: 'Reporte le numéro de compte CCP du bénéficiaire et le nom du titulaire.',
+        e4: 'Inscris le montant exact des frais d’inscription.',
+        e5: 'Indique tes nom et prénom comme versant : le reçu doit pouvoir être rattaché à ton inscription.',
+        e6: 'Remets le bordereau et le montant au guichetier.',
+        e7: 'Récupère le reçu tamponné : il porte le numéro de l’opération.',
+        e8: 'Photographie le reçu entier, bien à plat et lisible : c’est cette photo que tu déposeras ci-dessous.',
+        compte: 'Compte CCP : {compte}',
+        montantDonnee: 'Montant : {montant}',
+      },
     },
   },
   selecteur: {

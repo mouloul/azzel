@@ -1,3 +1,4 @@
+import { dictionnaire } from '@azzel/shared';
 import { renderToReadableStream } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
@@ -15,7 +16,7 @@ const PREUVE: PreuveSummary = {
 };
 
 async function rendre(preuve: PreuveSummary = PREUVE): Promise<string> {
-  const flux = await renderToReadableStream(<PreuveEnvoyee preuve={preuve} assistancePhone="+213 555 010 200" />);
+  const flux = await renderToReadableStream(<PreuveEnvoyee preuve={preuve} assistancePhone="+213 555 010 200" textes={{ envoyee: dictionnaire('fr').preuve.envoyee, doute: dictionnaire('fr').preuve.doute, numeroTransaction: dictionnaire('fr').preuve.numeroTransaction, assistance: { libelle: dictionnaire('fr').assistance.appelerEquipe } }} />);
   return await new Response(flux).text();
 }
 

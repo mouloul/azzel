@@ -64,7 +64,7 @@ function sansFilEtapes(html: string): string {
 
 function espaces(lang: 'fr' | 'ar') {
   const d = dictionnaire(lang);
-  return [d.inscription, d.assistance.appelerEquipe, d.erreurs.champs];
+  return [d.inscription, d.assistance.appelerEquipe, d.erreurs.champs, d.filEtapes];
 }
 
 beforeEach(() => {
@@ -90,8 +90,8 @@ describe('/ar/inscription — aucun français d’interface (story 13.4.2)', () 
     const fr = await rendu('fr');
     const ar = await rendu('ar');
     // Garde non vide : la page française contient bien des fragments du dictionnaire fr.
-    expect(fragmentsFrancaisPresents(sansFilEtapes(fr), ...espaces('fr')).length).toBeGreaterThan(3);
-    expect(fragmentsFrancaisPresents(sansFilEtapes(ar), ...espaces('fr'))).toEqual([]);
+    expect(fragmentsFrancaisPresents(fr, ...espaces('fr')).length).toBeGreaterThan(3);
+    expect(fragmentsFrancaisPresents(ar, ...espaces('fr'))).toEqual([]);
   });
 
   it('liens de l’écran figé : localisés sous ar, inchangés en fr', async () => {

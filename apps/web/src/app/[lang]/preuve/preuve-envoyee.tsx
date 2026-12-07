@@ -1,8 +1,18 @@
-import { formatLocalDateTime } from '@azzel/shared';
+import { LANGUE_PAR_DEFAUT, cheminLocalise, interpoler, type Dictionnaire, type Langue } from '@azzel/shared';
 import type { Ref } from 'react';
 
 import { AssistanceButton } from '@/components/assistance-button';
+import { ModeleAvecValeur } from '@/components/valeur-ltr';
+import { dateHeureDansLaLangue } from '@/lib/date-heure';
 import type { PreuveSummary } from '@/modules/inscriptions/proof-service';
+
+/** Textes de l'accusé de réception, passés par la page serveur (composant client en aval). */
+export interface TextesPreuveEnvoyee {
+  envoyee: Dictionnaire['preuve']['envoyee'];
+  doute: string;
+  numeroTransaction: string;
+  assistance: { libelle: string; mention?: string };
+}
 
 /**
  * Accusé de réception d'une preuve : remplace le formulaire dès que le serveur
@@ -20,12 +30,17 @@ import type { PreuveSummary } from '@/modules/inscriptions/proof-service';
 export function PreuveEnvoyee({
   preuve,
   assistancePhone,
+  textes,
+  langue = LANGUE_PAR_DEFAUT,
   ref,
 }: {
   preuve: PreuveSummary;
   assistancePhone: string;
+  textes: TextesPreuveEnvoyee;
+  langue?: Langue;
   ref?: Ref<HTMLDivElement>;
 }) {
+  const t = textes.envoyee;
   return (
     <div
       ref={ref}
@@ -34,30 +49,39 @@ export function PreuveEnvoyee({
       aria-labelledby="preuve-envoyee-message"
     >
       <p id="preuve-envoyee-message" className="confirmation-message">
-        Merci ! Ta preuve de paiement est bien arrivée.
+        {t.merci}
       </p>
       <p>
-        L’équipe d’organisation va vérifier ton versement : ton dossier est maintenant{' '}
-        <strong>en validation</strong>. Tu recevras un email dès que c’est fait.
+        {`${t.verifAvant} `}
+        <strong>{t.verifGras}</strong>
+        {t.verifApres}
       </p>
-      <p>Tu n’as plus rien à faire d’ici là. Tu peux souffler, on s’occupe du reste.</p>
+      <p>{t.rien}</p>
       <p className="meta">
-        Reçue le {formatLocalDateTime(preuve.depositedAt)}
-        {preuve.numeroTransaction !== null
-          ? ` · N° de transaction : ${preuve.numeroTransaction}`
-          : ''}
+        {interpoler(t.recueLe, { date: dateHeureDansLaLangue(langue, preuve.depositedAt) })}
+        {preuve.numeroTransaction !== null ? (
+          <>
+            {' · '}
+            <ModeleAvecValeur
+              modele={textes.numeroTransaction}
+              jeton="numero"
+              valeur={preuve.numeroTransaction}
+              langue={langue}
+            />
+          </>
+        ) : null}
       </p>
-      <p className="hint">
-        Un doute sur le fichier envoyé ? Pas d’inquiétude, ça arrive : appelle l’équipe. Elle
-        refusera ce dépôt, et tu pourras reprendre ton dossier avec « Modifier mon
-        inscription » pour envoyer le bon.
-      </p>
-      <p>À très vite sur les sentiers !</p>
+      <p className="hint">{textes.doute}</p>
+      <p>{t.avite}</p>
       <div className="auth-alt">
-        <a className="btn-action" href="/espace-coureur">
-          Voir mon dossier
+        <a className="btn-action" href={cheminLocalise(langue, '/espace-coureur')}>
+          {t.voirDossier}
         </a>
-        <AssistanceButton phone={assistancePhone} />
+        <AssistanceButton
+          phone={assistancePhone}
+          libelle={textes.assistance.libelle}
+          mention={textes.assistance.mention}
+        />
       </div>
     </div>
   );

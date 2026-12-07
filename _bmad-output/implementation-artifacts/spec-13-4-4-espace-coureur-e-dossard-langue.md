@@ -67,6 +67,7 @@ Voir `cadrage-13-4.md` §1, §4 et §7 :
 - [ ] `AssistanceButton` des pages de la story : `libelle` et `mention` passés depuis le dictionnaire `assistance` (13.4.1) ; style de `.assistance-mention` (une seule fois, en 13.4.2).
 - [ ] Codes d'état et de motif sur les pièces de la checklist. Affichage par dictionnaire.
 - [ ] Dictionnaires `espaceCoureur`, `eDossard`, `checklist`, `statuts`.
+- [ ] `etapesEdossard(langue)` (`app/[lang]/espace-coureur/e-dossard/page.tsx:~168`) : étapes du e-dossard tirées du dictionnaire (reporté de la revue 13.4.3).
 - [ ] Route et réglage de la langue des e-mails, avec tests de la matrice (intégration).
 - [ ] `LogoutButton` des pages coureur : `destination` localisée et `libelleEnCours` traduit (revue 13.4.1).
 - [ ] Test transverse « aucun français sous /ar » sur les six pages coureur.

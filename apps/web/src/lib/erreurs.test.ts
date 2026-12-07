@@ -31,6 +31,18 @@ import {
   type InscriptionFormInput,
 } from '@/modules/inscriptions/domain';
 import {
+  AcceptationsManquantesError,
+  BothAcceptancesRequiredError,
+  DocumentsMissingError,
+  NoCoureurError,
+  NoEditionError,
+  NumeroTransactionDejaUtiliseError,
+  NumeroTransactionInvalideError,
+  PreuveIdenticalRefusedError,
+  ProofFormatError,
+  ProofTooLargeError,
+  toAcceptancesApiError,
+  toPreuveApiError,
   BodyTooLargeError,
   DossierAReprendreError,
   DossierEnValidationError,
@@ -292,5 +304,102 @@ describe('erreurs — matrice d’entrées/sorties (story 13.4.2)', () => {
     const api = toInscriptionsApiError(erreur);
     expect(api.fields).toEqual({ telephone: 'm' });
     expect(api.regles).toEqual({ telephone: { regle: 'format' } });
+  });
+});
+
+// Story 13.4.3 — codes `acceptances.*` et `preuve.*`.
+const ERREURS_ACCEPTANCES = [
+  new BothAcceptancesRequiredError(),
+  new NoCoureurError(),
+  new DocumentsMissingError(),
+  new InvalidBodyError(),
+  new BodyTooLargeError(),
+  new UnauthenticatedError(),
+  new DbUnavailableError(),
+  new Error('inattendue'),
+].map((erreur) => toAcceptancesApiError(erreur).envelope.error);
+
+const ERREURS_PREUVE = [
+  new ProofFormatError(),
+  new NumeroTransactionInvalideError({ numeroTransaction: 'x' }),
+  new NumeroTransactionDejaUtiliseError(),
+  new PreuveIdenticalRefusedError(),
+  new AcceptationsManquantesError(),
+  new ProofTooLargeError(500 * 1024),
+  new NoCoureurError(),
+  new NoEditionError(),
+  new InvalidBodyError(),
+  new BodyTooLargeError(),
+  new UnauthenticatedError(),
+  new DbUnavailableError(),
+  new Error('inattendue'),
+].map((erreur) => toPreuveApiError(erreur).envelope.error);
+
+const CODES_INTERFACE_PREUVE = ['acceptances.network_error', 'acceptances.timeout', 'preuve.network_error', 'preuve.timeout'];
+
+describe('erreurs — acceptations et preuve (story 13.4.3)', () => {
+  it.each([
+    ['acceptances', ERREURS_ACCEPTANCES],
+    ['preuve', ERREURS_PREUVE],
+  ] as const)('%s : codes extraits du source = clés du dictionnaire (hors codes d’interface)', (prefixe, erreurs) => {
+    const emis = codesEmisParLeSource('../modules/inscriptions/errors.ts', prefixe);
+    expect(emis.length).toBeGreaterThanOrEqual(8);
+    const cles = Object.keys(FR.erreurs[prefixe])
+      .map((nom) => `${prefixe}.${nom}`)
+      .filter((code) => !CODES_INTERFACE_PREUVE.includes(code));
+    expect(cles.sort()).toEqual(emis);
+    for (const erreur of erreurs) {
+      const code = erreur.code;
+      const connu = emis.includes(code) || code.startsWith('inscriptions.');
+      expect(connu, code).toBe(true);
+    }
+  });
+
+  it('fr : le dictionnaire reprend mot pour mot les chaînes du serveur', () => {
+    const valeurs = { formats: 'JPEG, PNG, WebP ou PDF', taille: '500 Ko', max: '300 Ko' };
+    for (const erreur of [...ERREURS_ACCEPTANCES, ...ERREURS_PREUVE]) {
+      if (erreur.code.startsWith('inscriptions.')) continue;
+      const libelle = libelleErreur(FR.erreurs, erreur.code, valeurs);
+      expect(libelle.message, erreur.code).toBe(erreur.message);
+      expect(libelle.action, erreur.code).toBe(erreur.action);
+    }
+  });
+
+  it('ar et en : chaque code émis a un libellé non vide', () => {
+    for (const langue of ['ar', 'en'] as const) {
+      for (const erreur of [...ERREURS_ACCEPTANCES, ...ERREURS_PREUVE]) {
+        const libelle = libelleErreur(dictionnaire(langue).erreurs, erreur.code, { date: 'X' });
+        expect(libelle.message, `${langue}:${erreur.code}`).not.toBe('');
+        expect(libelle.action, `${langue}:${erreur.code}`).not.toBe('');
+      }
+    }
+  });
+
+  it('numéro de transaction invalide sous ar : message arabe', () => {
+    const libelle = libelleErreur(AR.erreurs, 'preuve.numero_transaction_invalide');
+    expect(libelle.message).toBe(AR.erreurs.preuve.numero_transaction_invalide.message);
+    expect(libelle.message).toMatch(/[؀-ۿ]/);
+    expect(libelle.message).not.toBe(FR.erreurs.preuve.numero_transaction_invalide.message);
+  });
+
+  it('too_large sous ar : taille et plafond interpolés en chiffres occidentaux', () => {
+    const libelle = libelleErreur(AR.erreurs, 'preuve.too_large', { taille: '500 كيلوبايت', max: '300 كيلوبايت' });
+    expect(libelle.message).toContain('500 كيلوبايت');
+    expect(libelle.message).toContain('300 كيلوبايت');
+    expect(libelle.message).not.toContain('{');
+  });
+
+  it('numéro de transaction : messages du module = dictionnaire fr, règle portée', async () => {
+    const { normaliserNumeroTransaction, NUMERO_TRANSACTION_MIN, NUMERO_TRANSACTION_MAX } = await import(
+      '@/modules/inscriptions/numero-transaction'
+    );
+    const vide = normaliserNumeroTransaction('');
+    expect(vide).toMatchObject({ ok: false, regle: 'obligatoire' });
+    expect(vide.ok ? '' : vide.message).toBe(FR.preuve.form.numero.erreurObligatoire);
+    const court = normaliserNumeroTransaction('AB');
+    expect(court).toMatchObject({ ok: false, regle: 'format' });
+    expect(court.ok ? '' : court.message).toBe(
+      interpoler(FR.preuve.form.numero.erreurFormat, { min: NUMERO_TRANSACTION_MIN, max: NUMERO_TRANSACTION_MAX }),
+    );
   });
 });

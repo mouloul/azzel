@@ -685,6 +685,112 @@ export const en: Dictionnaire = {
         action: 'Check your connection and try again.',
       },
     },
+    acceptances: {
+      both_required: {
+        message: 'Both acceptances are required: waiver and rules.',
+        action: 'Read the documents, then tick both boxes before submitting.',
+      },
+      no_coureur: {
+        message: 'There is no registration in your name for this edition.',
+        action: 'Complete your registration first, then accept the documents.',
+      },
+      documents_missing: {
+        message: 'The waiver or the rules are not published: acceptance is not possible.',
+        action: 'Try again in a moment or contact the organisers.',
+      },
+      invalid_body: {
+        message: 'The request could not be read.',
+        action: 'Reload the page and try again.',
+      },
+      body_too_large: {
+        message: 'The request is too large.',
+        action: 'Reload the page and try again.',
+      },
+      unauthenticated: {
+        message: 'Your session has expired or been closed.',
+        action: 'Sign in again to accept the documents.',
+      },
+      db_unavailable: {
+        message: 'Connection unavailable.',
+        action: 'Try again in a moment.',
+      },
+      internal_error: {
+        message: 'An unexpected error occurred.',
+        action: 'Try again in a moment.',
+      },
+      network_error: {
+        message: 'Unable to reach the server.',
+        action: 'Check your connection and try again.',
+      },
+      timeout: {
+        message: 'The server is taking too long to respond.',
+        action: 'Try again in a moment.',
+      },
+    },
+    preuve: {
+      format: {
+        message: 'This format is not accepted. Accepted formats: {formats}.',
+        action: 'Take a photo of your receipt (JPEG, PNG, WebP) or export it as a PDF, then send it again.',
+      },
+      numero_transaction_invalide: {
+        message: 'The transaction number is invalid.',
+        action: 'Copy it exactly as it appears on your receipt, then send your proof again.',
+      },
+      numero_transaction_deja_utilise: {
+        message: 'This transaction number is already linked to another file.',
+        action: 'Check the number on your receipt. If it really is yours, call the team.',
+      },
+      identique_refusee: {
+        message:
+          'This identical proof has already been refused — submit a different version or call the team.',
+        action: 'Choose another file (a new photo, a different PDF), then send it again.',
+      },
+      acceptations_manquantes: {
+        message:
+          'The waiver and the rules must be accepted before you submit your proof of payment.',
+        action: 'Accept them on the documents page, then submit your proof.',
+      },
+      too_large: {
+        message: 'Your proof is still too large after compression ({taille} against {max} allowed).',
+        action: 'Retake the photo closer up, or export a lighter PDF, then send it again.',
+      },
+      no_coureur: {
+        message: 'There is no registration in your name for this edition.',
+        action: 'Complete your registration first, then submit your proof of payment.',
+      },
+      no_edition: {
+        message: 'No edition is configured: submitting a proof is not possible.',
+        action: 'Try again in a moment or contact the organisers.',
+      },
+      invalid_body: {
+        message: 'The request could not be read.',
+        action: 'Reload the page and try again.',
+      },
+      body_too_large: {
+        message: 'The request is too large.',
+        action: 'Reload the page and try again.',
+      },
+      unauthenticated: {
+        message: 'Your session has expired or been closed.',
+        action: 'Sign in again to submit your proof of payment.',
+      },
+      db_unavailable: {
+        message: 'Connection unavailable.',
+        action: 'Try again in a moment.',
+      },
+      internal_error: {
+        message: 'An unexpected error occurred.',
+        action: 'Try again in a moment.',
+      },
+      network_error: {
+        message: 'Unable to reach the server.',
+        action: 'Check your connection and try again.',
+      },
+      timeout: {
+        message: 'The server is taking too long to respond.',
+        action: 'Try again in a moment.',
+      },
+    },
     champs: {
       epreuve: {
         obligatoire: 'Choose your race.',
@@ -930,6 +1036,287 @@ export const en: Dictionnaire = {
         V3: '60 years and over',
       },
       reconnecter: 'Sign in again',
+    },
+  },
+  filEtapes: {
+    aria: 'Steps of your file',
+    fait: 'Done',
+    aFaire: 'To do',
+    courante: 'Step {n} of {total} — in progress',
+    etapes: {
+      inscription: 'Registration',
+      documents: 'Documents',
+      paiement: 'Payment',
+      validation: 'Validation',
+    },
+  },
+  acceptations: {
+    metadata: {
+      title: 'Waiver and rules',
+    },
+    page: {
+      surtitre: 'Documents',
+      connexionIndisponible: 'Connection unavailable',
+      documentsIndisponibles: 'Documents unavailable',
+      retourEspace: 'Back to my area',
+      aucuneEdition: {
+        titre: 'No edition available',
+        texte: 'No edition is configured at the moment. Try again later.',
+      },
+      sansInscription: {
+        titre: 'Register first',
+        lead: 'The health waiver and the rules are signed after you have registered.',
+        inscrire: 'Register for the {slug} edition',
+      },
+      fermees: {
+        titre: 'Registration is closed',
+        lead: 'Registration closed on {date}: online acceptance is no longer possible.',
+      },
+      nonPublies:
+        'The organisers have not yet published both the health waiver and the rules. Try again later.',
+      figee: {
+        sansInscription: {
+          titre: 'Register first',
+          texte: 'The waiver and the rules are accepted after you have registered for the edition.',
+          lien: 'Register',
+        },
+        enValidation: {
+          titre: 'File under review',
+          texte:
+            'Your proof has been submitted: the organisers are reviewing your file. The acceptances can no longer be changed until they decide.',
+          lien: 'View my registration',
+        },
+        refuse: {
+          titre: 'File refused',
+        },
+        expiree: {
+          titre: 'Registration expired',
+        },
+        reprise: {
+          texte: 'Your file must be resumed first: edit your registration, then accept the documents.',
+          lien: 'Edit my registration',
+        },
+        listeAttente: {
+          titre: 'Registration on the waiting list',
+          texte:
+            'The documents are accepted once a place has been allocated: the organisers will let you know by email.',
+          lien: 'View my registration',
+        },
+        valide: {
+          titre: 'File already approved',
+          texte:
+            'Your file has been approved by the organisers: the acceptances can no longer be changed online.',
+          lien: 'View my registration',
+        },
+      },
+    },
+    form: {
+      surtitre: 'Required documents',
+      titre: 'Waiver and rules',
+      lead: 'Two documents to read before going any further: the health waiver and the rules. Open them one after the other — a box can only be ticked once its document has been opened. Then tick both boxes and submit: without these two agreements, your registration cannot continue.',
+      indice: 'Your acceptance is recorded with the date, the time and the version of the documents you read.',
+      dejaAcceptes:
+        'Already accepted on {date} — waiver {decharge} · rules {reglement}. Accepting again updates the timestamp and the version.',
+      derouler: 'Expand',
+      noteAvec: 'I have read and I accept “{titre}”',
+      noteSans: 'I have read and I accept this document',
+      legende: 'Acceptances — both boxes are required',
+      aideDerouler: 'Open the document above to be able to accept it.',
+      erreurCases: 'Tick both boxes: both acceptances are required.',
+      suite: 'Next step: submitting your proof of payment.',
+      enregistrement: 'Saving…',
+      accepterDeux: 'I accept both documents',
+      accepter: 'Accept the documents',
+      reconnecter: 'Sign in again',
+    },
+  },
+  preuve: {
+    metadata: {
+      title: 'CCP proof of payment',
+    },
+    doute:
+      'Unsure about the file you sent? Don’t worry, it happens: call the team. They will refuse this submission, and you can resume your file with “Edit my registration” to send the right one.',
+    numeroTransaction: 'Transaction number: {numero}',
+    page: {
+      surtitre: 'Proof of payment',
+      connexionIndisponible: 'Connection unavailable',
+      depotIndisponible: 'Submission unavailable',
+      retourEspace: 'Back to my area',
+      aucuneEdition: {
+        titre: 'No edition available',
+        texte: 'No edition is configured at the moment. Try again later.',
+      },
+      sansInscription: {
+        titre: 'Register first',
+        lead: 'The CCP proof of payment is submitted after you have registered for the edition.',
+        inscrire: 'Register for the {slug} edition',
+      },
+      recue: {
+        titre: 'Proof received',
+        avant: 'Thank you! Your file is',
+        gras: 'under review',
+        apres:
+          ': the team is checking your payment and will email you as soon as it is done. You have nothing more to do until then, we will take care of the rest.',
+        deposee: 'Proof submitted',
+        deposeeLe: 'Submitted on {date} · {format}',
+        detailIndisponible: 'Your proof is recorded; its details are temporarily unavailable.',
+        retour: 'Back to my area',
+      },
+      fermees: {
+        titre: 'Registration is closed',
+        lead: 'Registration closed on {date}: submitting a proof online is no longer possible.',
+      },
+      figee: {
+        refuse: 'File refused',
+        expiree: 'Registration expired',
+        listeAttente: 'Registration on the waiting list',
+        valide: 'File already approved',
+        refusee: 'Your proof was refused.',
+        motif: 'Reason:',
+        reprise:
+          'Your file must be resumed first: edit your registration. If a place is left, it is reserved for you with a new deadline to submit a new proof.',
+        attente:
+          'No payment is due until a place has been allocated to you: the organisers will let you know by email.',
+        valideLead:
+          'Your file has been approved by the organisers: the proof of payment can no longer be changed online.',
+        modifier: 'Edit my registration',
+        voir: 'View my registration',
+      },
+      documentsManquants: {
+        titre: 'Accept the waiver and the rules first',
+        lead: 'Your proof of payment is submitted once the health waiver and the rules have been accepted.',
+        lien: 'Accept the waiver and the rules',
+      },
+      montant: {
+        avant: 'Amount to pay:',
+        total: '{montant} DA',
+        avecHebergement:
+          ' — bib {dossard} DA and accommodation {hebergement} DA, in a single payment.',
+        dossardSeul: ' — the bib only.',
+      },
+    },
+    comptes: {
+      surtitre: 'Where to pay',
+      titre: 'Reminder of the event accounts',
+      introDeux: 'Pay the amount above into one of the two accounts below, CCP or Baridimob (not both).',
+      introUn: 'Pay the amount above into the account below.',
+      ccp: 'CCP account',
+      titulaire: 'Account holder',
+      ou: 'or',
+      baridimob: 'Baridimob RIP',
+      regles: {
+        unVersement: {
+          titre: 'One payment per person.',
+          texte:
+            'Each runner pays their own participation, in a single payment: one payment is valid for one registration only.',
+        },
+        recu: {
+          titre: 'The CCP or Baridimob receipt',
+          texte: 'carries a transaction number. It must be perfectly legible on the attached file.',
+        },
+        unique: {
+          titre: 'This number is unique.',
+          texte:
+            'You enter it below; the system checks that it has never been used, so that a single receipt cannot validate several registrations.',
+        },
+      },
+    },
+    form: {
+      surtitre: 'Proof of payment',
+      titreRecue: 'Proof received',
+      titreFige: 'File under review',
+      titre: 'Submit your CCP or Baridimob proof of payment',
+      lead: 'A photo or document of your transfer receipt: it is compressed on your phone, then submitted ({max} maximum).',
+      obligatoire: '(required)',
+      formats: 'JPEG, PNG, WebP or PDF',
+      unite: 'KB',
+      numero: {
+        libelle: 'Transaction number',
+        aide: 'It appears on your receipt (“Transaction identifier”). A number can only support one file.',
+        erreurObligatoire: 'Enter the transaction number from your receipt.',
+        erreurFormat:
+          'The transaction number is {min} to {max} characters long (digits and letters).',
+      },
+      pret: {
+        titre: 'Ready to send',
+        apercu: 'Preview of your proof of payment',
+        compressee: 'Compressed on your phone: {avant} → {apres}',
+        telQuel: '{taille} (already {max} or less: sent as it is)',
+      },
+      fichier: {
+        libelle: 'Your receipt (photo or PDF)',
+        aide: 'Accepted formats: {formats}. No other format is accepted.',
+        compression: 'Compressing {taille}…',
+      },
+      erreursFichier: {
+        heic: 'iPhone photos in HEIC format are not accepted. Open Settings > Camera > Formats > “Most Compatible”, retake the photo, then send it again.',
+        format: 'This format is not accepted. Accepted formats: {formats}.',
+        illisible: 'Unable to read this file. Try again, or choose another photo.',
+        contenu:
+          'This file is neither an image nor a PDF (checked on its content). Accepted formats: {formats}.',
+        pdfLourd:
+          'This PDF is {taille}: {max} maximum. A PDF cannot be compressed here — export a lighter version.',
+        compressionImpossible:
+          'Unable to compress this image below {max}. Retake the photo closer up, or export a PDF.',
+        imageIllisible: 'Unable to read this image. Accepted formats: {formats}.',
+      },
+      boutons: {
+        envoi: 'Sending…',
+        reessayer: 'Try again',
+        envoyer: 'Send my proof',
+        autreFichier: 'Choose another file',
+      },
+      reconnecter: 'Sign in again',
+      voirPreuve: 'View my submitted proof',
+      retour: 'Back to my area',
+    },
+    envoyee: {
+      merci: 'Thank you! Your proof of payment has arrived.',
+      verifAvant: 'The organising team will check your payment: your file is now',
+      verifGras: 'under review',
+      verifApres: '. You will receive an email as soon as it is done.',
+      rien: 'You have nothing more to do until then. Take a breath, we will take care of the rest.',
+      recueLe: 'Received on {date}',
+      avite: 'See you soon on the trails!',
+      voirDossier: 'View my file',
+    },
+    tuto: {
+      surtitre: 'How to pay',
+      titre: 'Paying step by step',
+      intro:
+        'Two ways to pay: from the BaridiMob app, or at the counter of a post office. Open the one that applies to you.',
+      montant: '{montant} DA',
+      baridimob: {
+        titre: 'Pay with BaridiMob (CCP-to-CCP transfer)',
+        infographie: 'Infographic: paying with BaridiMob in 9 steps, detailed below.',
+        agrandir: 'Open the image full size',
+        aSaisir: 'To enter in BaridiMob',
+        rip: 'Beneficiary RIP (step 4)',
+        titulaire: 'Account holder to check (step 5)',
+        montantExact: 'Exact amount (step 6)',
+        e1: 'Open the BaridiMob app and sign in to your account.',
+        e2: 'Go to the “Transfers” section.',
+        e3: 'Choose “Transfer to a CCP account”.',
+        e4: 'Enter the beneficiary’s CCP account number (RIP).',
+        e5: 'Check the beneficiary’s details before continuing.',
+        e6: 'Enter the exact amount of the registration fee.',
+        e7: 'Check the beneficiary and the amount one last time.',
+        e8: 'Confirm the transfer with your security code.',
+        e9: 'Once the transfer is made, download the confirmation: this is what you will submit below.',
+      },
+      guichet: {
+        titre: 'Pay at the counter of a post office',
+        e1: 'Go to a post office with your identity document.',
+        e2: 'Ask for a payment slip for a CCP account.',
+        e3: 'Fill in the beneficiary’s CCP account number and the account holder’s name.',
+        e4: 'Write the exact amount of the registration fee.',
+        e5: 'Give your first and last names as the payer: the receipt must be linkable to your registration.',
+        e6: 'Hand the slip and the money to the clerk.',
+        e7: 'Take the stamped receipt: it carries the transaction number.',
+        e8: 'Photograph the whole receipt, flat and legible: this is the photo you will submit below.',
+        compte: 'CCP account: {compte}',
+        montantDonnee: 'Amount: {montant}',
+      },
     },
   },
   selecteur: {

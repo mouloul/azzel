@@ -1,8 +1,20 @@
-import { formatLocalDateTime } from '@azzel/shared';
+import {
+  cheminLocalise,
+  dictionnaire,
+  formaterDateUtc,
+  interpoler,
+  libelleErreur,
+  type Langue,
+} from '@azzel/shared';
 
 import { AssistanceButton } from '@/components/assistance-button';
+import { ContenuBase } from '@/components/contenu-base';
 import { FilEtapes, etapesPreuve } from '@/components/fil-etapes';
+import { ModeleAvecValeur } from '@/components/valeur-ltr';
 import { lireTelephoneAssistance } from '@/lib/assistance-phone';
+import { textesAssistance } from '@/lib/assistance-textes';
+import { attributsContenuBase } from '@/lib/contenu-base';
+import { dateHeureDansLaLangue } from '@/lib/date-heure';
 import { lectureBornee, lectureBorneeOuIndisponible } from '@/lib/lecture-bornee';
 import { DbUnavailableError, toApiError } from '@/modules/iam/errors';
 import { requireRolePage } from '@/modules/iam/session';
@@ -13,6 +25,7 @@ import {
   COUREUR_STATUS_LISTE_ATTENTE,
   COUREUR_STATUS_REFUSE,
   canDepositPreuve,
+  formatDateFrUtc,
 } from '@/modules/inscriptions/domain';
 import { toApiError as toInscriptionsApiError } from '@/modules/inscriptions/errors';
 import { getPreuveState, type PreuveState } from '@/modules/inscriptions/proof-service';
@@ -25,16 +38,25 @@ import { metadonneesDePage, type PropsLangue, langueDePage } from '@/lib/alterna
 
 export const dynamic = 'force-dynamic';
 
-const metadata = {
-  title: 'Preuve de paiement CCP',
-};
-
-export function generateMetadata({ params }: PropsLangue) {
-  return metadonneesDePage(params, '/preuve', metadata);
+export async function generateMetadata({ params }: PropsLangue) {
+  const langue = await langueDePage(params);
+  return metadonneesDePage(params, '/preuve', {
+    title: dictionnaire(langue).preuve.metadata.title,
+  });
 }
 
 export default async function PreuvePage({ params }: Partial<PropsLangue> = {}) {
   const langue = await langueDePage(params);
+  const d = dictionnaire(langue);
+  const t = d.preuve.page;
+  const tc = d.preuve.comptes;
+  const assistance = textesAssistance(langue);
+  const espace = cheminLocalise(langue, '/espace-coureur');
+  const inscription = cheminLocalise(langue, '/inscription');
+  const dirLatin = langue === 'fr' ? undefined : 'ltr';
+  const assistanceBouton = (phone: string) => (
+    <AssistanceButton phone={phone} libelle={assistance.libelle} mention={assistance.mention} />
+  );
   // Garde de RÔLE, pas seulement de session : un organisateur ou un
   // volontaire est renvoyé vers son espace au lieu de rester ici.
   const result = await requireRolePage('coureur', langue);
@@ -43,11 +65,11 @@ export default async function PreuvePage({ params }: Partial<PropsLangue> = {}) 
     return (
       <section className="auth">
         <article className="card">
-          <p className="surtitre">Preuve de paiement</p>
-          <h1>Connexion indisponible</h1>
+          <p className="surtitre">{t.surtitre}</p>
+          <h1>{t.connexionIndisponible}</h1>
           <div role="alert" aria-live="assertive" className="error-box">
-            <p className="error-message">{envelope.error.message}</p>
-            <p className="error-action">{envelope.error.action}</p>
+            <p className="error-message">{messageErreur(envelope.error, d, langue).message}</p>
+            <p className="error-action">{messageErreur(envelope.error, d, langue).action}</p>
           </div>
         </article>
       </section>
@@ -68,15 +90,15 @@ export default async function PreuvePage({ params }: Partial<PropsLangue> = {}) 
     return (
       <section className="auth">
         <article className="card">
-          <p className="surtitre">Preuve de paiement</p>
-          <h1>Dépôt indisponible</h1>
+          <p className="surtitre">{t.surtitre}</p>
+          <h1>{t.depotIndisponible}</h1>
           <div role="alert" aria-live="assertive" className="error-box">
-            <p className="error-message">{envelope.error.message}</p>
-            <p className="error-action">{envelope.error.action}</p>
+            <p className="error-message">{messageErreur(envelope.error, d, langue).message}</p>
+            <p className="error-action">{messageErreur(envelope.error, d, langue).action}</p>
           </div>
           <div className="auth-alt">
-            <a className="btn-contour" href="/espace-coureur">
-              Retour à mon espace
+            <a className="btn-contour" href={espace}>
+              {t.retourEspace}
             </a>
           </div>
         </article>
@@ -88,12 +110,10 @@ export default async function PreuvePage({ params }: Partial<PropsLangue> = {}) 
     return (
       <section className="auth">
         <article className="card">
-          <p className="surtitre">Preuve de paiement</p>
-          <h1>Aucune édition disponible</h1>
-          <p className="hint">Aucune édition n’est configurée pour le moment. Réessaie plus tard.</p>
-          <div className="auth-alt">
-            <AssistanceButton phone={assistancePhone} />
-          </div>
+          <p className="surtitre">{t.surtitre}</p>
+          <h1>{t.aucuneEdition.titre}</h1>
+          <p className="hint">{t.aucuneEdition.texte}</p>
+          <div className="auth-alt">{assistanceBouton(assistancePhone)}</div>
         </article>
       </section>
     );
@@ -103,14 +123,12 @@ export default async function PreuvePage({ params }: Partial<PropsLangue> = {}) 
     return (
       <section className="auth">
         <article className="card">
-          <p className="surtitre">Preuve de paiement</p>
-          <h1>Inscris-toi d’abord</h1>
-          <p className="lead">
-            La preuve de paiement CCP se dépose après ton inscription à l’édition.
-          </p>
+          <p className="surtitre">{t.surtitre}</p>
+          <h1>{t.sansInscription.titre}</h1>
+          <p className="lead">{t.sansInscription.lead}</p>
           <div className="auth-alt">
-            <a className="btn-action" href="/inscription">
-              M’inscrire à l’édition {state.edition.slug}
+            <a className="btn-action" href={inscription}>
+              {interpoler(t.sansInscription.inscrire, { slug: state.edition.slug })}
             </a>
           </div>
         </article>
@@ -128,39 +146,46 @@ export default async function PreuvePage({ params }: Partial<PropsLangue> = {}) 
     return (
       <section className="auth">
         <article className="card">
-          <p className="surtitre">Preuve de paiement</p>
-          <FilEtapes etapes={etapesPreuve(state.coureurStatus, state.documentsAcceptes)} />
-          <h1>Preuve bien reçue</h1>
+          <p className="surtitre">{t.surtitre}</p>
+          <FilEtapes
+            etapes={etapesPreuve(state.coureurStatus, state.documentsAcceptes, langue)}
+            langue={langue}
+          />
+          <h1>{t.recue.titre}</h1>
           <p className="encart-attente" role="status">
-            Merci ! Ton dossier est <strong>en cours de validation</strong> : l’équipe vérifie
-            ton versement et t’envoie un email dès que c’est fait. Tu n’as plus rien à faire
-            d’ici là, on s’occupe du reste.
+            {`${t.recue.avant} `}
+            <strong>{t.recue.gras}</strong>
+            {t.recue.apres}
           </p>
           {preuve !== null ? (
             <div className="recap">
-              <p className="recap-titre">Preuve déposée</p>
+              <p className="recap-titre">{t.recue.deposee}</p>
               <p>
-                Déposée le {formatLocalDateTime(preuve.depositedAt)} · {preuve.format}
+                {interpoler(t.recue.deposeeLe, {
+                  date: dateHeureDansLaLangue(langue, preuve.depositedAt),
+                  format: preuve.format,
+                })}
               </p>
               {preuve.numeroTransaction !== null ? (
-                <p>N° de transaction : {preuve.numeroTransaction}</p>
+                <p>
+                  <ModeleAvecValeur
+                    modele={d.preuve.numeroTransaction}
+                    jeton="numero"
+                    valeur={preuve.numeroTransaction}
+                    langue={langue}
+                  />
+                </p>
               ) : null}
             </div>
           ) : (
-            <p className="hint">
-              Ta preuve est enregistrée ; son détail est momentanément indisponible.
-            </p>
+            <p className="hint">{t.recue.detailIndisponible}</p>
           )}
-          <p className="hint">
-            Un doute sur le fichier envoyé ? Pas d’inquiétude, ça arrive : appelle l’équipe.
-            Elle refusera ce dépôt, et tu pourras reprendre ton dossier avec « Modifier mon
-            inscription » pour envoyer le bon.
-          </p>
+          <p className="hint">{d.preuve.doute}</p>
           <div className="auth-alt">
-            <a className="btn-contour" href="/espace-coureur">
-              Retour à mon espace
+            <a className="btn-contour" href={espace}>
+              {t.recue.retour}
             </a>
-            <AssistanceButton phone={assistancePhone} />
+            {assistanceBouton(assistancePhone)}
           </div>
         </article>
       </section>
@@ -171,16 +196,16 @@ export default async function PreuvePage({ params }: Partial<PropsLangue> = {}) 
     return (
       <section className="auth">
         <article className="card">
-          <p className="surtitre">Preuve de paiement</p>
-          <h1>Les inscriptions sont fermées</h1>
+          <p className="surtitre">{t.surtitre}</p>
+          <h1>{t.fermees.titre}</h1>
           <p className="lead">
-            Les inscriptions se sont clôturées le{' '}
-            {formatLocalDateTime(state.edition.registrationClosesAt)} : le dépôt de preuve en
-            ligne n’est plus possible.
+            {interpoler(t.fermees.lead, {
+              date: dateHeureDansLaLangue(langue, state.edition.registrationClosesAt),
+            })}
           </p>
           <div className="auth-alt">
-            <a className="btn-contour" href="/espace-coureur">
-              Retour à mon espace
+            <a className="btn-contour" href={espace}>
+              {t.retourEspace}
             </a>
           </div>
         </article>
@@ -195,40 +220,39 @@ export default async function PreuvePage({ params }: Partial<PropsLangue> = {}) 
     return (
       <section className="auth">
         <article className="card">
-          <p className="surtitre">Preuve de paiement</p>
+          <p className="surtitre">{t.surtitre}</p>
           <h1>
             {aReprendre
               ? refuse
-                ? 'Dossier refusé'
-                : 'Inscription expirée'
+                ? t.figee.refuse
+                : t.figee.expiree
               : enAttente
-                ? 'Inscription en liste d’attente'
-                : 'Dossier déjà validé'}
+                ? t.figee.listeAttente
+                : t.figee.valide}
           </h1>
           {refuse && state.refusalReason !== null ? (
             <div role="alert" aria-live="assertive" className="error-box">
-              <p className="error-message">Ta preuve a été refusée.</p>
-              <p className="error-action">Motif : {state.refusalReason}</p>
+              <p className="error-message">{t.figee.refusee}</p>
+              <p className="error-action">
+                {`${t.figee.motif} `}
+                <ContenuBase langue={langue}>{state.refusalReason}</ContenuBase>
+              </p>
             </div>
           ) : null}
           <p className="lead">
-            {aReprendre
-              ? 'Ton dossier doit d’abord être repris : modifie ton inscription. S’il reste une place, elle t’est réservée avec un nouveau délai pour déposer une nouvelle preuve.'
-              : enAttente
-                ? 'Aucun versement n’est à faire tant qu’une place ne t’a pas été attribuée : l’organisation te préviendra par email.'
-                : 'Ton dossier a été validé par l’organisation : la preuve de paiement ne peut plus être modifiée en ligne.'}
+            {aReprendre ? t.figee.reprise : enAttente ? t.figee.attente : t.figee.valideLead}
           </p>
           <div className="auth-alt">
             {aReprendre ? (
-              <a className="btn-action" href="/inscription">
-                Modifier mon inscription
+              <a className="btn-action" href={inscription}>
+                {t.figee.modifier}
               </a>
             ) : (
-              <a className="btn-contour" href="/espace-coureur">
-                Voir mon inscription
+              <a className="btn-contour" href={espace}>
+                {t.figee.voir}
               </a>
             )}
-            {aReprendre ? <AssistanceButton phone={assistancePhone} /> : null}
+            {aReprendre ? assistanceBouton(assistancePhone) : null}
           </div>
         </article>
       </section>
@@ -241,16 +265,16 @@ export default async function PreuvePage({ params }: Partial<PropsLangue> = {}) 
     return (
       <section className="auth">
         <article className="card">
-          <p className="surtitre">Preuve de paiement</p>
-          <FilEtapes etapes={etapesPreuve(state.coureurStatus, state.documentsAcceptes)} />
-          <h1>Accepte d’abord la décharge et le règlement</h1>
-          <p className="lead">
-            Ta preuve de paiement se dépose une fois la décharge de bonne santé et le règlement
-            intérieur acceptés.
-          </p>
+          <p className="surtitre">{t.surtitre}</p>
+          <FilEtapes
+            etapes={etapesPreuve(state.coureurStatus, state.documentsAcceptes, langue)}
+            langue={langue}
+          />
+          <h1>{t.documentsManquants.titre}</h1>
+          <p className="lead">{t.documentsManquants.lead}</p>
           <div className="auth-alt">
-            <a className="btn-action" href="/acceptations">
-              Accepter la décharge et le règlement
+            <a className="btn-action" href={cheminLocalise(langue, '/acceptations')}>
+              {t.documentsManquants.lien}
             </a>
           </div>
         </article>
@@ -261,57 +285,83 @@ export default async function PreuvePage({ params }: Partial<PropsLangue> = {}) 
   const comptes = await lectureBornee(getComptesPaiement(session), null, 'comptes CCP');
   return (
     <>
-      <PreuveForm state={state} assistancePhone={assistancePhone}>
+      <PreuveForm
+        state={state}
+        assistancePhone={assistancePhone}
+        langue={langue}
+        textes={{
+          form: d.preuve.form,
+          envoyee: d.preuve.envoyee,
+          doute: d.preuve.doute,
+          numeroTransaction: d.preuve.numeroTransaction,
+          erreurs: {
+            iam: d.erreurs.iam,
+            inscriptions: d.erreurs.inscriptions,
+            preuve: d.erreurs.preuve,
+          },
+          assistance,
+        }}
+        dateCloture={
+          langue === 'fr'
+            ? formatDateFrUtc(state.edition.registrationClosesAt)
+            : formaterDateUtc(langue, state.edition.registrationClosesAt)
+        }
+      >
         <FilEtapes
-          etapes={etapesPreuve(state.coureurStatus, state.documentsAcceptes)}
+          etapes={etapesPreuve(state.coureurStatus, state.documentsAcceptes, langue)}
+          langue={langue}
         />
         {montant !== null ? (
           <p className="encart-montant" role="status">
-            Montant à verser :{' '}
-            <strong>{`${montant.totalDa} DA`}</strong>
+            {`${t.montant.avant} `}
+            <strong>{interpoler(t.montant.total, { montant: montant.totalDa })}</strong>
             {montant.avecHebergement
-              ? ` — dossard ${montant.prixDossardDa} DA et hébergement ${montant.prixHebergementDa} DA, en un seul versement.`
-              : ` — le dossard seul.`}
+              ? interpoler(t.montant.avecHebergement, {
+                  dossard: montant.prixDossardDa,
+                  hebergement: montant.prixHebergementDa,
+                })
+              : t.montant.dossardSeul}
           </p>
         ) : null}
         {comptes !== null ? (
           <section className="encart-comptes" aria-labelledby="titre-comptes">
-            <p className="encart-comptes__surtitre">Où verser</p>
+            <p className="encart-comptes__surtitre">{tc.surtitre}</p>
             <h2 id="titre-comptes" className="encart-comptes__titre">
-              Rappel des comptes de l’événement
+              {tc.titre}
             </h2>
             <p className="encart-comptes__intro">
-              Verse le montant ci-dessus sur{' '}
-              {comptes.ccp !== null && comptes.baridimob !== null
-                ? 'l’un des deux comptes ci-dessous, CCP ou Baridimob (pas les deux).'
-                : 'le compte ci-dessous.'}
+              {comptes.ccp !== null && comptes.baridimob !== null ? tc.introDeux : tc.introUn}
             </p>
             <div className="encart-comptes__liste">
               {comptes.ccp !== null ? (
                 <dl className="encart-comptes__compte">
-                  <dt>Compte CCP</dt>
-                  <dd className="encart-comptes__numero">{comptes.ccp}</dd>
+                  <dt>{tc.ccp}</dt>
+                  <dd className="encart-comptes__numero" dir={dirLatin}>
+                    {comptes.ccp}
+                  </dd>
                   {comptes.titulaireCcp !== null ? (
                     <>
-                      <dt>Titulaire</dt>
-                      <dd>{comptes.titulaireCcp}</dd>
+                      <dt>{tc.titulaire}</dt>
+                      <dd {...attributsContenuBase(langue)}>{comptes.titulaireCcp}</dd>
                     </>
                   ) : null}
                 </dl>
               ) : null}
               {comptes.ccp !== null && comptes.baridimob !== null ? (
                 <p className="encart-comptes__ou" aria-hidden="true">
-                  ou
+                  {tc.ou}
                 </p>
               ) : null}
               {comptes.baridimob !== null ? (
                 <dl className="encart-comptes__compte">
-                  <dt>RIP Baridimob</dt>
-                  <dd className="encart-comptes__numero">{comptes.baridimob}</dd>
+                  <dt>{tc.baridimob}</dt>
+                  <dd className="encart-comptes__numero" dir={dirLatin}>
+                    {comptes.baridimob}
+                  </dd>
                   {comptes.titulaireBaridimob !== null ? (
                     <>
-                      <dt>Titulaire</dt>
-                      <dd>{comptes.titulaireBaridimob}</dd>
+                      <dt>{tc.titulaire}</dt>
+                      <dd {...attributsContenuBase(langue)}>{comptes.titulaireBaridimob}</dd>
                     </>
                   ) : null}
                 </dl>
@@ -319,24 +369,31 @@ export default async function PreuvePage({ params }: Partial<PropsLangue> = {}) 
             </div>
             <ul className="encart-comptes__regles">
               <li>
-                <strong>Un versement par personne.</strong> Chaque coureur règle sa propre
-                participation, en un seul versement : un paiement ne vaut que pour une
-                inscription.
+                <strong>{tc.regles.unVersement.titre}</strong>
+                {` ${tc.regles.unVersement.texte}`}
               </li>
               <li>
-                <strong>Le reçu CCP ou Baridimob</strong> porte un numéro de transaction.
-                Il doit être parfaitement lisible sur la pièce jointe.
+                <strong>{tc.regles.recu.titre}</strong>
+                {` ${tc.regles.recu.texte}`}
               </li>
               <li>
-                <strong>Ce numéro est unique.</strong> Tu le saisis ci-dessous ; le système
-                vérifie qu’il n’a jamais servi, pour qu’un même reçu ne puisse pas valider
-                plusieurs inscriptions.
+                <strong>{tc.regles.unique.titre}</strong>
+                {` ${tc.regles.unique.texte}`}
               </li>
             </ul>
           </section>
         ) : null}
-        <TutoPaiement comptes={comptes} montantDa={montant?.totalDa ?? null} />
+        <TutoPaiement comptes={comptes} montantDa={montant?.totalDa ?? null} langue={langue} />
       </PreuveForm>
     </>
   );
+}
+
+/** Libellé d'une erreur de domaine dans la langue de la page : le serveur en `fr`, le dictionnaire ailleurs. */
+function messageErreur(
+  error: { code: string; message: string; action: string },
+  d: ReturnType<typeof dictionnaire>,
+  langue: Langue,
+): { message: string; action: string } {
+  return langue === 'fr' ? error : libelleErreur(d.erreurs, error.code);
 }

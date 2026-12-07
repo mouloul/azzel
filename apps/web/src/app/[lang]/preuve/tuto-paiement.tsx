@@ -1,32 +1,37 @@
+import { LANGUE_PAR_DEFAUT, dictionnaire, interpoler, type Langue } from '@azzel/shared';
+
+import { ModeleAvecValeur } from '@/components/valeur-ltr';
+import { attributsContenuBase } from '@/lib/contenu-base';
 import type { ComptesPaiement } from '@/modules/inscriptions/store';
 
 type TutoPaiementProps = {
   comptes: ComptesPaiement | null;
   montantDa: number | null;
+  /** Langue de la page ; sans elle, le français d'avant. */
+  langue?: Langue;
 };
 
 /* Maquette d’écran purement décorative : tout ce qu’elle montre est déjà dit
    dans le texte de l’étape, d’où l’aria-hidden. Ce n’est pas une capture de
    BaridiMob (l’application change sans prévenir), seulement un repère visuel. */
-export function TutoPaiement({ comptes, montantDa }: TutoPaiementProps) {
+export function TutoPaiement({ comptes, montantDa, langue = LANGUE_PAR_DEFAUT }: TutoPaiementProps) {
+  const t = dictionnaire(langue).preuve.tuto;
+  const dirLatin = langue === LANGUE_PAR_DEFAUT ? undefined : 'ltr';
   const rip = comptes?.baridimob ?? null;
   const ccp = comptes?.ccp ?? null;
   const titulaire = comptes?.titulaireBaridimob ?? comptes?.titulaireCcp ?? null;
-  const montant = montantDa !== null ? `${montantDa} DA` : null;
+  const montant = montantDa !== null ? interpoler(t.montant, { montant: montantDa }) : null;
 
   return (
     <section className="tuto-paiement" aria-labelledby="titre-tuto">
-      <p className="tuto-paiement__surtitre">Comment payer</p>
+      <p className="tuto-paiement__surtitre">{t.surtitre}</p>
       <h2 id="titre-tuto" className="tuto-paiement__titre">
-        Le paiement pas à pas
+        {t.titre}
       </h2>
-      <p className="tuto-paiement__intro">
-        Deux façons de régler : depuis l’application BaridiMob, ou au guichet d’un bureau de
-        poste. Déroule celle qui te concerne.
-      </p>
+      <p className="tuto-paiement__intro">{t.intro}</p>
 
       <details className="tuto-canal">
-        <summary className="tuto-canal__titre">Payer avec BaridiMob (virement CCP à CCP)</summary>
+        <summary className="tuto-canal__titre">{t.baridimob.titre}</summary>
         <div className="tuto-canal__corps">
           {/* Deux compositions de la même infographie : sous 640 px, une étape
               par ligne pour que les légendes restent lisibles au téléphone. */}
@@ -39,7 +44,7 @@ export function TutoPaiement({ comptes, montantDa }: TutoPaiementProps) {
               height={1000}
               loading="lazy"
               decoding="async"
-              alt="Infographie : payer avec BaridiMob en 9 étapes, détaillées ci-dessous."
+              alt={t.baridimob.infographie}
             />
           </picture>
           <a
@@ -48,29 +53,35 @@ export function TutoPaiement({ comptes, montantDa }: TutoPaiementProps) {
             target="_blank"
             rel="noopener"
           >
-            Ouvrir l’image en grand
+            {t.baridimob.agrandir}
           </a>
 
           {rip !== null || titulaire !== null || montant !== null ? (
             <div className="tuto-a-saisir">
-              <p className="tuto-a-saisir__titre">À saisir dans BaridiMob</p>
+              <p className="tuto-a-saisir__titre">{t.baridimob.aSaisir}</p>
               <dl>
               {rip !== null ? (
                 <div>
-                  <dt>RIP du bénéficiaire (étape 4)</dt>
-                  <dd className="tuto-a-saisir__valeur">{rip}</dd>
+                  <dt>{t.baridimob.rip}</dt>
+                  <dd className="tuto-a-saisir__valeur" dir={dirLatin}>
+                    {rip}
+                  </dd>
                 </div>
               ) : null}
               {titulaire !== null ? (
                 <div>
-                  <dt>Titulaire à vérifier (étape 5)</dt>
-                  <dd className="tuto-a-saisir__valeur">{titulaire}</dd>
+                  <dt>{t.baridimob.titulaire}</dt>
+                  <dd className="tuto-a-saisir__valeur" {...attributsContenuBase(langue)}>
+                    {titulaire}
+                  </dd>
                 </div>
               ) : null}
               {montant !== null ? (
                 <div>
-                  <dt>Montant exact (étape 6)</dt>
-                  <dd className="tuto-a-saisir__valeur">{montant}</dd>
+                  <dt>{t.baridimob.montantExact}</dt>
+                  <dd className="tuto-a-saisir__valeur" dir={dirLatin}>
+                    {montant}
+                  </dd>
                 </div>
               ) : null}
               </dl>
@@ -78,68 +89,64 @@ export function TutoPaiement({ comptes, montantDa }: TutoPaiementProps) {
           ) : null}
 
           <ol className="visually-hidden">
-            <li>Ouvre l’application BaridiMob et connecte-toi à ton compte.</li>
-            <li>Va dans la rubrique « Virements ».</li>
-            <li>Choisis « Virement vers un compte CCP ».</li>
-            <li>Saisis le numéro de compte CCP (RIP) du bénéficiaire.</li>
-            <li>Vérifie les coordonnées du bénéficiaire avant de continuer.</li>
-            <li>Saisis le montant exact des frais d’inscription.</li>
-            <li>Vérifie une dernière fois le bénéficiaire et le montant.</li>
-            <li>Confirme le virement avec ton code de sécurité.</li>
-            <li>
-              Une fois le virement effectué, télécharge le justificatif : c’est lui que tu
-              déposeras ci-dessous.
-            </li>
+            <li>{t.baridimob.e1}</li>
+            <li>{t.baridimob.e2}</li>
+            <li>{t.baridimob.e3}</li>
+            <li>{t.baridimob.e4}</li>
+            <li>{t.baridimob.e5}</li>
+            <li>{t.baridimob.e6}</li>
+            <li>{t.baridimob.e7}</li>
+            <li>{t.baridimob.e8}</li>
+            <li>{t.baridimob.e9}</li>
           </ol>
         </div>
       </details>
 
       <details className="tuto-canal">
-        <summary className="tuto-canal__titre">Verser au guichet d’un bureau de poste</summary>
+        <summary className="tuto-canal__titre">{t.guichet.titre}</summary>
         <ol className="tuto-etapes" role="list">
           <li className="tuto-etape">
-            <p className="tuto-etape__texte">
-              Présente-toi dans un bureau de poste avec ta pièce d’identité.
-            </p>
+            <p className="tuto-etape__texte">{t.guichet.e1}</p>
           </li>
           <li className="tuto-etape">
-            <p className="tuto-etape__texte">Demande un bordereau de versement sur compte CCP.</p>
+            <p className="tuto-etape__texte">{t.guichet.e2}</p>
           </li>
           <li className="tuto-etape">
             <p className="tuto-etape__texte">
-              Reporte le numéro de compte CCP du bénéficiaire et le nom du titulaire.
+              {t.guichet.e3}
               {ccp !== null ? (
-                <span className="tuto-etape__donnee">{`Compte CCP : ${ccp}`}</span>
+                <span className="tuto-etape__donnee">
+                  <ModeleAvecValeur
+                    modele={t.guichet.compte}
+                    jeton="compte"
+                    valeur={ccp}
+                    langue={langue}
+                  />
+                </span>
               ) : null}
             </p>
           </li>
           <li className="tuto-etape">
             <p className="tuto-etape__texte">
-              Inscris le montant exact des frais d’inscription.
+              {t.guichet.e4}
               {montant !== null ? (
-                <span className="tuto-etape__donnee">{`Montant : ${montant}`}</span>
+                <span className="tuto-etape__donnee">
+                  {interpoler(t.guichet.montantDonnee, { montant })}
+                </span>
               ) : null}
             </p>
           </li>
           <li className="tuto-etape">
-            <p className="tuto-etape__texte">
-              Indique tes nom et prénom comme versant : le reçu doit pouvoir être rattaché à ton
-              inscription.
-            </p>
+            <p className="tuto-etape__texte">{t.guichet.e5}</p>
           </li>
           <li className="tuto-etape">
-            <p className="tuto-etape__texte">Remets le bordereau et le montant au guichetier.</p>
+            <p className="tuto-etape__texte">{t.guichet.e6}</p>
           </li>
           <li className="tuto-etape">
-            <p className="tuto-etape__texte">
-              Récupère le reçu tamponné : il porte le numéro de l’opération.
-            </p>
+            <p className="tuto-etape__texte">{t.guichet.e7}</p>
           </li>
           <li className="tuto-etape">
-            <p className="tuto-etape__texte">
-              Photographie le reçu entier, bien à plat et lisible : c’est cette photo que tu
-              déposeras ci-dessous.
-            </p>
+            <p className="tuto-etape__texte">{t.guichet.e8}</p>
           </li>
         </ol>
       </details>

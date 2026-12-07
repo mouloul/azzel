@@ -1,39 +1,86 @@
 'use client';
 
-import { formatLocalDateTime } from '@azzel/shared';
+import {
+  LANGUE_PAR_DEFAUT,
+  cheminLocalise,
+  interpoler,
+  libelleErreur,
+  type Dictionnaire,
+  type Langue,
+  type SousEnsembleErreurs,
+} from '@azzel/shared';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent, type ReactNode } from 'react';
 
 import { AssistanceButton } from '@/components/assistance-button';
+import { ValeurLtr } from '@/components/valeur-ltr';
+import { attributsContenuBase } from '@/lib/contenu-base';
+import { dateHeureDansLaLangue } from '@/lib/date-heure';
+import { erreurAffichee } from '@/lib/erreur-affichee';
 
 import type { AcceptancesState, DocumentSummary } from '@/modules/inscriptions/service';
 
-const NETWORK_ERROR = {
-  message: 'Connexion au serveur impossible.',
-  action: 'Vérifie ta connexion puis réessaie.',
-};
-
-const TIMEOUT_ERROR = {
-  message: 'Le serveur met trop de temps à répondre.',
-  action: 'Réessaie dans un instant.',
-};
-
-function documentNote(document: DocumentSummary | undefined): string {
-  return document
-    ? `J’ai lu et j’accepte « ${document.titre} »`
-    : 'J’ai lu et j’accepte ce document';
+/** Textes du formulaire, passés par la page serveur (sous-ensemble utile du dictionnaire). */
+export interface TextesAcceptations {
+  form: Dictionnaire['acceptations']['form'];
+  erreurs: SousEnsembleErreurs;
+  assistance: { libelle: string; mention?: string };
 }
 
 export function AcceptancesForm({
   state,
   assistancePhone,
   children,
+  langue = LANGUE_PAR_DEFAUT,
+  textes,
+  dateCloture,
 }: {
   state: AcceptancesState;
   assistancePhone: string;
   children?: ReactNode;
+  langue?: Langue;
+  textes: TextesAcceptations;
+  /** Date de clôture rédigée dans la langue de la page (pour `inscriptions.closed`). */
+  dateCloture: string;
 }) {
   const router = useRouter();
+  const t = textes.form;
+  const contenuBase = attributsContenuBase(langue);
+  const reseau = () =>
+    erreurAffichee(null, { textes: textes.erreurs, langue, reseau: 'acceptances.network_error' });
+  const delaiDepasse = () => libelleErreur(textes.erreurs, 'acceptances.timeout');
+
+  /** Versions isolées en `dir="ltr"` : le modèle est découpé sur ses jetons restants. */
+  function dejaAcceptesLtr(modele: string, decharge: string, reglement: string): ReactNode {
+    const [avant = '', milieu = '', apres = ''] = modele.split(/\{decharge\}|\{reglement\}/);
+    return (
+      <>
+        {avant}
+        <ValeurLtr langue={langue}>{decharge}</ValeurLtr>
+        {milieu}
+        <ValeurLtr langue={langue}>{reglement}</ValeurLtr>
+        {apres}
+      </>
+    );
+  }
+
+  /** « J'ai lu et j'accepte « titre » » : le titre est un contenu de base, marqué hors français. */
+  function documentNote(document: DocumentSummary | undefined): ReactNode {
+    if (!document) {
+      return t.noteSans;
+    }
+    if (langue === LANGUE_PAR_DEFAUT) {
+      return interpoler(t.noteAvec, { titre: document.titre });
+    }
+    const [avant = '', apres = ''] = t.noteAvec.split('{titre}');
+    return (
+      <>
+        {avant}
+        <span {...contenuBase}>{document.titre}</span>
+        {apres}
+      </>
+    );
+  }
   // Retour sur l'écran après acceptation : les cases restent cochées (l'acceptation
   // est déjà enregistrée côté serveur) et les documents comptent comme déroulés.
   const [decharge, setDecharge] = useState(state.acceptances.decharge !== null);
@@ -99,7 +146,7 @@ export function AcceptancesForm({
       const response = await fetch('/api/inscriptions/acceptances', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ decharge: true, reglement: true }),
+        body: JSON.stringify({ decharge: true, reglement: true, langue }),
         signal: AbortSignal.timeout(15_000),
       });
       if (!response.ok) {
@@ -116,19 +163,22 @@ export function AcceptancesForm({
           payload = null;
         }
         if (typeof payload === 'object' && payload !== null && 'error' in payload) {
-          const error = (payload as { error?: { message?: unknown; action?: unknown } }).error;
-          if (typeof error?.message === 'string' && typeof error?.action === 'string') {
-            setServerError({ message: error.message, action: error.action });
-          } else {
-            setServerError(NETWORK_ERROR);
-          }
+          const code = (payload as { error?: { code?: unknown } }).error?.code;
+          setServerError(
+            erreurAffichee(payload, {
+              textes: textes.erreurs,
+              langue,
+              reseau: 'acceptances.network_error',
+              valeurs: code === 'inscriptions.closed' ? { date: dateCloture } : undefined,
+            }),
+          );
         } else {
-          setServerError(NETWORK_ERROR);
+          setServerError(reseau());
         }
         return;
       }
       // Le serveur indique la pièce suivante ; chemin interne uniquement.
-      let suite = '/espace-coureur';
+      let suite = cheminLocalise(langue, '/espace-coureur');
       try {
         const charge = (await response.json()) as { prochaineEtape?: unknown };
         if (
@@ -144,9 +194,9 @@ export function AcceptancesForm({
       router.replace(suite);
     } catch (error) {
       if (error instanceof DOMException && error.name === 'TimeoutError') {
-        setServerError(TIMEOUT_ERROR);
+        setServerError(delaiDepasse());
       } else {
-        setServerError(NETWORK_ERROR);
+        setServerError(reseau());
       }
     } finally {
       setPending(false);
@@ -156,23 +206,25 @@ export function AcceptancesForm({
   return (
     <section className="auth auth-wide dossier-section">
       <article className="card">
-        <p className="surtitre">Documents obligatoires</p>
-        <h1>Décharge et règlement</h1>
-        <p className="lead">
-          Deux documents à lire avant d’aller plus loin : la décharge de bonne santé et le
-          règlement intérieur. Ouvre-les l’un après l’autre — la case ne se coche qu’une fois
-          le document déroulé. Coche ensuite les deux cases, puis valide : sans ces deux
-          accords, ton inscription ne peut pas continuer.
-        </p>
-        <p className="hint">
-          Ton acceptation est enregistrée avec la date, l’heure et la version des documents
-          que tu as lus.
-        </p>
+        <p className="surtitre">{t.surtitre}</p>
+        <h1>{t.titre}</h1>
+        <p className="lead">{t.lead}</p>
+        <p className="hint">{t.indice}</p>
         {dechargeAccepte !== null && reglementAccepte !== null && (
           <p className="hint">
-            Déjà acceptés le {formatLocalDateTime(dechargeAccepte.acceptedAt)} — décharge{' '}
-            {dechargeAccepte.version} · règlement {reglementAccepte.version}. Accepter à
-            nouveau met à jour l’horodatage et la version.
+            {langue === LANGUE_PAR_DEFAUT
+              ? interpoler(t.dejaAcceptes, {
+                  date: dateHeureDansLaLangue(langue, dechargeAccepte.acceptedAt),
+                  decharge: dechargeAccepte.version,
+                  reglement: reglementAccepte.version,
+                })
+              : dejaAcceptesLtr(
+                  interpoler(t.dejaAcceptes, {
+                    date: dateHeureDansLaLangue(langue, dechargeAccepte.acceptedAt),
+                  }),
+                  dechargeAccepte.version,
+                  reglementAccepte.version,
+                )}
           </p>
         )}
         {children}
@@ -189,24 +241,26 @@ export function AcceptancesForm({
               }}
             >
               <summary>
-                <span>{document.titre}</span>
+                <span {...contenuBase}>{document.titre}</span>
                 {/* Le titre du <summary> porte déjà l'action pour un lecteur
                     d'écran ; le chevron est décoratif et son infobulle ne
                     sert qu'au survol. */}
-                <span className="document-chevron" title="Dérouler" aria-hidden="true">
+                <span className="document-chevron" title={t.derouler} aria-hidden="true">
                   <svg viewBox="0 0 24 24" focusable="false" role="presentation">
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </span>
               </summary>
-              <div className="document-content">{document.content}</div>
+              <div className="document-content" {...contenuBase}>
+                {document.content}
+              </div>
             </details>
           ))}
         </div>
 
         <form className="dossier-form" onSubmit={onSubmit} noValidate>
           <fieldset className="fieldset">
-            <legend>Acceptations — les deux cases sont obligatoires</legend>
+            <legend>{t.legende}</legend>
             {(
               [
                 ['decharge', decharge, setDecharge],
@@ -251,7 +305,7 @@ export function AcceptancesForm({
                       disparaît dès que le document a été ouvert. */}
                   {verrouille && (
                     <p id={aideDeroulerId(slug)} className="socle-champ-aide">
-                      Déroule le document ci-dessus pour pouvoir l’accepter.
+                      {t.aideDerouler}
                     </p>
                   )}
                 </div>
@@ -259,17 +313,15 @@ export function AcceptancesForm({
             })}
             {missingError && (
               <p id="acceptations-erreur" className="field-error" role="alert">
-                Coche les deux cases : les deux acceptations sont obligatoires.
+                {t.erreurCases}
               </p>
             )}
           </fieldset>
 
           <div className="dossier-envoi">
-            <p className="dossier-envoi__suite">
-              Étape suivante : le dépôt de ta preuve de paiement.
-            </p>
+            <p className="dossier-envoi__suite">{t.suite}</p>
             <button type="submit" className="btn-action" disabled={pending}>
-              {pending ? 'Enregistrement…' : both ? 'J’accepte les deux documents' : 'Accepter les documents'}
+              {pending ? t.enregistrement : both ? t.accepterDeux : t.accepter}
             </button>
           </div>
         </form>
@@ -282,14 +334,18 @@ export function AcceptancesForm({
               {reconnect && (
                 <>
                   {' '}
-                  <a className="btn-lien" href="/connexion">
-                    Se reconnecter
+                  <a className="btn-lien" href={cheminLocalise(langue, '/connexion')}>
+                    {t.reconnecter}
                   </a>
                 </>
               )}
             </p>
             <div className="auth-alt">
-              <AssistanceButton phone={assistancePhone} />
+              <AssistanceButton
+                phone={assistancePhone}
+                libelle={textes.assistance.libelle}
+                mention={textes.assistance.mention}
+              />
             </div>
           </div>
         )}

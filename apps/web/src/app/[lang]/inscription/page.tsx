@@ -235,7 +235,7 @@ export default async function InscriptionPage({ params }: Partial<PropsLangue> =
       dateCloture={dateCloture}
       paysLocalises={langue === 'fr' ? undefined : paysDansLaLangue(langue)}
     >
-      <FilEtapes etapes={etapesInscription(state.coureur)} />
+      <FilEtapes etapes={etapesInscription(state.coureur, langue)} langue={langue} />
       <CompteurPlaces places={places} langue={langue} />
       {refuse ? (
         <div role="alert" aria-live="assertive" className="error-box">
