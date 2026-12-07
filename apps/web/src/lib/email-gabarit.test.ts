@@ -1,6 +1,11 @@
+import { dictionnaire, interpoler } from '@azzel/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { buildLoginCodeEmailHtml } from '@/modules/iam/email';
+import {
+  buildLoginCodeEmailHtml,
+  buildLoginCodeEmailSubject,
+  buildLoginCodeEmailText,
+} from '@/modules/iam/email';
 import {
   NOTIFICATION_TYPES,
   buildNotificationEmail,
@@ -10,6 +15,7 @@ import {
 
 import {
   LOGO_EMAIL_PATH,
+  LOGO_EMAIL_PATH_AR,
   echapperHtml,
   rendreEmail,
   type ContenuEmail,
@@ -131,5 +137,129 @@ describe('code de connexion — HTML', () => {
     expect(html).toContain('>654321</td>');
     expect(html).toContain('valable 10 minutes');
     expect(html).toContain('<title>Ton code de connexion Azzel</title>');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Story 13.5 — e-mails en arabe
+// ---------------------------------------------------------------------------
+
+const TYPES_COUREUR = NOTIFICATION_TYPES.filter((type) => type !== 'invitation_volontaire');
+
+function textesFrancais(): string[] {
+  const feuilles: string[] = [];
+  const parcourir = (noeud: unknown): void => {
+    if (typeof noeud === 'string') {
+      feuilles.push(noeud);
+    } else {
+      Object.values(noeud as Record<string, unknown>).forEach(parcourir);
+    }
+  };
+  parcourir(dictionnaire('fr').emails);
+  // Les modèles à jetons sont comparés par leurs morceaux fixes ; la marque et
+  // les sigles écrits à l'identique en arabe ne comptent pas comme du français.
+  return feuilles
+    .flatMap((texte) => interpoler(texte, {}).split(/\{\w+\}/))
+    .map((texte) => texte.trim())
+    .filter((texte) => /\p{L}{4,}/u.test(texte) && !/^(Azzel|CCP)$/.test(texte));
+}
+
+describe('e-mails coureurs en arabe', () => {
+  it.each(TYPES_COUREUR)('%s : objet, texte et HTML en arabe, lang="ar" dir="rtl"', (type) => {
+    const email = buildNotificationEmail(type, PAYLOADS[type], { ...OPTIONS, langue: 'ar' });
+    for (const [nom, valeur] of [['objet', email.subject], ['texte', email.text], ['html', email.html]] as const) {
+      expect(valeur, nom).toMatch(/[\u0600-\u06FF]/);
+      expect(valeur, nom).not.toMatch(/[\u0660-\u0669]/);
+    }
+    expect(email.html).toContain('<html lang="ar" dir="rtl">');
+    expect(email.html).toContain(`src="${echapperHtml(`http://localhost:3000${LOGO_EMAIL_PATH_AR}`)}"`);
+    expect(email.html).toContain('alt="تظاهرة آيت عيسي الرياضية"');
+    expect(email.html).toContain('قرية آيت عيسي، ياكوران');
+    expect(email.html).toContain('text-align:right;');
+    expect(email.html).toContain('<td class="az-carte" dir="rtl"');
+    expect(email.html).toContain('Tahoma, Arial');
+    expect(email.html).not.toContain('letter-spacing:0.28em');
+    expect(email.html).not.toContain('undefined');
+    expect(email.text).not.toContain('undefined');
+  });
+
+  it.each(TYPES_COUREUR)('%s : aucun fragment français du dictionnaire fr', (type) => {
+    const email = buildNotificationEmail(type, PAYLOADS[type], { ...OPTIONS, langue: 'ar' });
+    const ensemble = `${email.subject}\n${email.text}\n${email.html}`;
+    // Le motif de refus et l'épreuve de la charge utile restent tels que saisis.
+    const sansSaisie = ensemble.replaceAll('Reçu illisible', '').replaceAll('Le 28 km — 35 km', '');
+    const fautifs = textesFrancais().filter((fragment) => sansSaisie.includes(fragment));
+    expect(fautifs).toEqual([]);
+  });
+
+  it('isole prénom, chiffres et téléphone, et garde les chiffres occidentaux', () => {
+    const rappel = buildNotificationEmail('rappel_preuve', PAYLOADS.rappel_preuve, {
+      ...OPTIONS,
+      langue: 'ar',
+    });
+    expect(rappel.html).toContain('<bdi>Yani</bdi>');
+    expect(rappel.html).toContain('<span dir="ltr">20</span>');
+    expect(rappel.html).toContain('<span dir="ltr">2027</span>');
+    expect(rappel.html).toContain('<span dir="ltr">23:59</span>');
+    expect(rappel.html).toContain('<span dir="ltr"><a href="tel:+213555010200"');
+    expect(rappel.html).toContain('<span dir="ltr"><a href="https://azzel.dz/espace-coureur"');
+    expect(rappel.html).toContain('border-right:4px solid');
+    expect(rappel.html).not.toContain('border-left:4px solid');
+    expect(rappel.html).not.toContain('&nbsp;:');
+    const j7 = buildNotificationEmail('rappel_j7', PAYLOADS.rappel_j7, { ...OPTIONS, langue: 'ar' });
+    expect(j7.html).toContain('<span dir="ltr">26</span> مارس <span dir="ltr">2027</span>');
+  });
+
+  it('traduit le nom de l’épreuve par son slug, et garde le nom saisi à défaut', () => {
+    const avecSlug = buildNotificationEmail(
+      'dossier_valide',
+      { prenom: 'Yani', epreuve: 'Le 28 km', epreuveSlug: 'longue' },
+      { ...OPTIONS, langue: 'ar' },
+    );
+    expect(avecSlug.html).toContain(dictionnaire('ar').accueil.epreuves.nomLongue);
+    expect(avecSlug.html).not.toContain('Le 28 km');
+    const sansSlug = buildNotificationEmail('dossier_valide', PAYLOADS.dossier_valide, {
+      ...OPTIONS,
+      langue: 'ar',
+    });
+    expect(sansSlug.html).toContain('Le 28 km — 35 km');
+  });
+
+  it('le français n’emploie ni dir ni police arabe, et l’anglais rend le français', () => {
+    const fr = buildNotificationEmail('dossier_valide', PAYLOADS.dossier_valide, OPTIONS);
+    expect(fr.html).toContain('<html lang="fr">');
+    expect(fr.html).not.toContain('dir=');
+    expect(fr.html).not.toContain('Tahoma');
+    expect(fr.html).toContain(`src="${echapperHtml(`http://localhost:3000${LOGO_EMAIL_PATH}`)}"`);
+    const en = buildNotificationEmail('dossier_valide', PAYLOADS.dossier_valide, {
+      ...OPTIONS,
+      langue: 'en',
+    });
+    expect(en).toEqual(fr);
+  });
+
+  it('l’invitation des volontaires reste en français quelle que soit la langue', () => {
+    const fr = buildNotificationEmail('invitation_volontaire', PAYLOADS.invitation_volontaire, OPTIONS);
+    const ar = buildNotificationEmail('invitation_volontaire', PAYLOADS.invitation_volontaire, {
+      ...OPTIONS,
+      langue: 'ar',
+    });
+    expect(ar).toEqual(fr);
+  });
+
+  it('code de connexion en arabe : objet, texte et HTML, code en chiffres occidentaux de gauche à droite', () => {
+    expect(buildLoginCodeEmailSubject('ar')).toMatch(/[\u0600-\u06FF]/);
+    expect(buildLoginCodeEmailSubject('ar')).not.toBe(buildLoginCodeEmailSubject('fr'));
+    const texte = buildLoginCodeEmailText('654321', 'ar');
+    expect(texte).toMatch(/[\u0600-\u06FF]/);
+    expect(texte).toContain('654321');
+    expect(texte).toContain('10');
+    const html = buildLoginCodeEmailHtml('654321', 'ar');
+    expect(html).toContain('<html lang="ar" dir="rtl">');
+    expect(html).toContain('dir="ltr" bgcolor');
+    expect(html).toContain('>654321</td>');
+    expect(html).not.toContain('Saisis ce code');
+    expect(html).not.toContain('Salut');
+    expect(html).not.toMatch(/[\u0660-\u0669]/);
   });
 });

@@ -1,5 +1,22 @@
+import {
+  dictionnaire,
+  formaterDate,
+  formaterDateUtc,
+  interpoler,
+  type Langue,
+} from '@azzel/shared';
+
 import { DEFAULT_APP_URL, readAppUrl } from '@/lib/app-url';
-import { rendreEmail, type ContenuEmail, type EmailRendu } from '@/lib/email-gabarit';
+import {
+  isolerChiffres,
+  isolerValeur,
+  langueEmail,
+  rendreEmail,
+  type ContenuEmail,
+  type EmailRendu,
+  type LangueEmail,
+} from '@/lib/email-gabarit';
+import { nomEpreuveTraduit } from '@/lib/nom-epreuve';
 import { CONNEXION_PATH } from '@/modules/iam/constants';
 import { readEnv } from '@/modules/iam/env';
 
@@ -20,16 +37,20 @@ export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 export interface InscriptionRecuePayload {
   prenom: string;
   epreuve: string;
+  /** Slug de l'épreuve : sert à traduire son nom dans les e-mails hors français. */
+  epreuveSlug?: string;
 }
 
 export interface DossierValidePayload {
   prenom: string;
   epreuve: string;
+  epreuveSlug?: string;
 }
 
 export interface DossierRefusePayload {
   prenom: string;
   epreuve: string;
+  epreuveSlug?: string;
   motif: string;
 }
 
@@ -105,175 +126,172 @@ export interface NotificationEmailOptions {
   connexionUrl: string;
   /** Story 6.4 — lien vers l'app coureurs (RUNNERS_APP_URL, repli APP_URL). */
   runnersAppUrl: string;
+  /**
+   * Story 13.5 — langue de l'e-mail (défaut `fr`). `en` rend le français tant que
+   * les gabarits anglais n'existent pas (13.8). L'invitation volontaire reste en français.
+   */
+  langue?: Langue;
 }
 
 export type BuiltNotificationEmail = EmailRendu;
 
-export const INSCRIPTION_RECUE_SUBJECT = 'Azzel — ton inscription est bien reçue';
+const FR = dictionnaire('fr').emails;
 
-export const DOSSIER_VALIDE_SUBJECT = 'Azzel — ton dossier est validé';
+export const INSCRIPTION_RECUE_SUBJECT = FR.inscriptionRecue.objet;
 
-export const DOSSIER_REFUSE_SUBJECT = 'Azzel — ton dossier est refusé';
+export const DOSSIER_VALIDE_SUBJECT = FR.dossierValide.objet;
+
+export const DOSSIER_REFUSE_SUBJECT = FR.dossierRefuse.objet;
 
 export const INVITATION_VOLONTAIRE_SUBJECT = 'Azzel — ton accès volontaire';
 
-export const RAPPEL_J7_SUBJECT = 'Ta course approche — prépare ta batterie';
+export const RAPPEL_J7_SUBJECT = FR.rappelJ7.objet;
 
-export const RAPPEL_PREUVE_SUBJECT = 'Azzel — ta place t’attend encore jusqu’à demain';
+export const RAPPEL_PREUVE_SUBJECT = FR.rappelPreuve.objet;
 
-export const INSCRIPTION_EXPIREE_SUBJECT = 'Azzel — ton inscription a expiré';
+export const INSCRIPTION_EXPIREE_SUBJECT = FR.inscriptionExpiree.objet;
 
 /**
  * Échéance rendue à l'heure d'Alger : l'instant est stocké en UTC, mais le
  * coureur vit à l'heure de la course. Lui écrire « 22h59 » le ferait rater
- * d'une heure.
+ * d'une heure. Chiffres occidentaux dans toutes les langues (`formats.ts`).
  */
-function formaterEcheanceAlger(iso: string): string | null {
-  const instant = new Date(iso);
-  if (Number.isNaN(instant.getTime())) {
-    return null;
-  }
+function formaterEcheanceAlger(iso: string, langue: LangueEmail): string | null {
   try {
-    return new Intl.DateTimeFormat('fr-FR', {
-      dateStyle: 'full',
-      timeStyle: 'short',
-      timeZone: 'Africa/Algiers',
-    }).format(instant);
+    return formaterDate(langue, iso, { dateStyle: 'full', timeStyle: 'short' });
   } catch {
     return null;
   }
 }
 
 /**
- * Story 6.4 — date de course `YYYY-MM-DD` en français lisible, ou NULL si la
- * date est invalide/inexistante (aller-retour : 2027-02-31 est rejeté, pas
- * glissé au 3 mars). `timeZone: 'UTC'` obligatoire : une date civile formatée
- * dans le fuseau du serveur glisserait d'un jour selon l'hôte.
+ * Story 6.4 — date de course `YYYY-MM-DD` lisible, ou NULL si la date est
+ * invalide/inexistante (aller-retour : 2027-02-31 est rejeté, pas glissé au
+ * 3 mars). Lue en UTC : une date civile formatée dans le fuseau du serveur
+ * glisserait d'un jour selon l'hôte.
  */
-function formaterDateCourseFr(dateCourse: string): string | null {
+function formaterDateCourse(dateCourse: string, langue: LangueEmail): string | null {
   if (/^\d{4}-\d{2}-\d{2}$/.test(dateCourse)) {
     const ms = Date.parse(`${dateCourse}T00:00:00.000Z`);
     if (!Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === dateCourse) {
-      return new Intl.DateTimeFormat('fr-FR', {
-        dateStyle: 'long',
-        timeZone: 'UTC',
-      }).format(new Date(ms));
+      return formaterDateUtc(langue, new Date(ms).toISOString());
     }
   }
   return null;
+}
+
+/**
+ * Valeurs insérées dans un texte : en arabe, chaque valeur de direction inconnue
+ * (prénom, épreuve, édition) est isolée, et les chiffres des dates restent de
+ * gauche à droite. Le français garde les valeurs telles quelles.
+ */
+function valeurTexte(valeur: string, langue: LangueEmail): string {
+  return langue === 'ar' ? isolerValeur(valeur) : valeur;
+}
+
+function valeurDate(valeur: string, langue: LangueEmail): string {
+  return langue === 'ar' ? isolerChiffres(valeur) : valeur;
+}
+
+/** Nom d'épreuve dans la langue de l'e-mail : traduit par slug hors français, sinon le nom stocké. */
+function nomEpreuve(
+  payload: { epreuve: string; epreuveSlug?: string },
+  langue: LangueEmail,
+): string {
+  const nom = langue === 'fr' ? null : nomEpreuveTraduit(langue, payload.epreuveSlug);
+  return valeurTexte(nom ?? payload.epreuve, langue);
 }
 
 function contenuNotification(
   type: NotificationType,
   payload: NotificationPayload,
   options: NotificationEmailOptions,
+  langue: LangueEmail,
 ): ContenuEmail {
+  const t = dictionnaire(langue).emails;
+  const salutation = (prenom: string): string =>
+    interpoler(t.commun.salutation, { prenom: valeurTexte(prenom, langue) });
+
   if (type === 'rappel_preuve') {
     const rappel = payload as RappelPreuvePayload;
-    const echeance = formaterEcheanceAlger(rappel.limite);
+    const echeance = formaterEcheanceAlger(rappel.limite, langue);
+    const c = t.rappelPreuve;
     return {
-      objet: RAPPEL_PREUVE_SUBJECT,
-      apercu: 'Ta preuve de paiement manque encore : dépose-la à temps pour garder ta place.',
-      surtitre: 'Rappel',
-      titre: 'Ta place t’attend encore',
-      salutation: `Salut ${rappel.prenom},`,
+      objet: c.objet,
+      apercu: c.apercu,
+      surtitre: c.surtitre,
+      titre: c.titre,
+      salutation: salutation(rappel.prenom),
       blocs: [
-        {
-          type: 'paragraphe',
-          texte: 'Ta place est réservée, mais ta preuve de paiement manque encore.',
-        },
+        { type: 'paragraphe', texte: c.paragraphe },
         {
           type: 'encart',
           ton: 'alerte',
           texte:
             echeance === null
-              ? 'Elle doit être déposée avant la fin de ton délai, sinon ta place repart.'
-              : `Dépose-la avant le ${echeance}, sinon ta place repart aux autres coureurs.`,
+              ? c.sansEcheance
+              : interpoler(c.avecEcheance, { echeance: valeurDate(echeance, langue) }),
         },
-        { type: 'bouton', libelle: 'Déposer ma preuve', url: options.espaceCoureurUrl },
-        {
-          type: 'assistance',
-          libelle: 'Une question ? Appelle l’équipe',
-          telephone: options.assistancePhone,
-        },
+        { type: 'bouton', libelle: c.bouton, url: options.espaceCoureurUrl },
+        { type: 'assistance', libelle: c.assistance, telephone: options.assistancePhone },
       ],
     };
   }
 
   if (type === 'inscription_expiree') {
     const expiree = payload as InscriptionExpireePayload;
+    const c = t.inscriptionExpiree;
     return {
-      objet: INSCRIPTION_EXPIREE_SUBJECT,
-      apercu: 'Ta place a été rendue, mais tu peux encore reprendre ton inscription.',
-      surtitre: 'Inscription',
-      titre: 'Ton inscription a expiré',
-      salutation: `Salut ${expiree.prenom},`,
+      objet: c.objet,
+      apercu: c.apercu,
+      surtitre: c.surtitre,
+      titre: c.titre,
+      salutation: salutation(expiree.prenom),
       blocs: [
         {
           type: 'paragraphe',
-          texte: `Faute de preuve de paiement dans le délai, ton inscription à ${expiree.edition} a expiré et ta place a été rendue.`,
+          texte: interpoler(c.paragraphe, { edition: valeurTexte(expiree.edition, langue) }),
         },
-        {
-          type: 'paragraphe',
-          texte:
-            'Rien n’est perdu : depuis ton espace coureur, clique sur « Modifier mon inscription » et enregistre-la de nouveau.',
-        },
-        {
-          type: 'encart',
-          texte:
-            'S’il reste une place, elle t’est réservée avec un nouveau délai pour déposer ta preuve ; sinon, tu passes en liste d’attente.',
-        },
-        { type: 'bouton', libelle: 'Reprendre mon inscription', url: options.espaceCoureurUrl },
-        {
-          type: 'assistance',
-          libelle: 'Si tu as versé à temps, appelle l’équipe',
-          telephone: options.assistancePhone,
-        },
+        { type: 'paragraphe', texte: c.reprise },
+        { type: 'encart', texte: c.encart },
+        { type: 'bouton', libelle: c.bouton, url: options.espaceCoureurUrl },
+        { type: 'assistance', libelle: c.assistance, telephone: options.assistancePhone },
       ],
     };
   }
 
   if (type === 'rappel_j7') {
     const rappel = payload as RappelJ7Payload;
-    const dateLisible = formaterDateCourseFr(rappel.dateCourse);
+    const dateLisible = formaterDateCourse(rappel.dateCourse, langue);
+    const c = t.rappelJ7;
     return {
-      objet: RAPPEL_J7_SUBJECT,
-      apercu: 'Batterie chargée, application ouverte : trois réflexes pour le jour J.',
-      surtitre: 'J-7',
-      titre: 'Ta course approche',
-      salutation: `Salut ${rappel.prenom},`,
+      objet: c.objet,
+      apercu: c.apercu,
+      surtitre: c.surtitre,
+      titre: c.titre,
+      salutation: salutation(rappel.prenom),
       blocs: [
         {
           type: 'paragraphe',
           texte:
             dateLisible === null
-              ? 'Ta course arrive bientôt.'
-              : `Ta course est le ${dateLisible} — c’est bientôt.`,
+              ? c.courseBientot
+              : interpoler(c.courseLe, { date: valeurDate(dateLisible, langue) }),
         },
         {
           type: 'etapes',
-          intro: 'Pour que ton suivi et ton e-dossard tiennent jusqu’à l’arrivée :',
-          items: [
-            'Pars avec une batterie chargée à 100 %.',
-            'Ne tue pas l’application Azzel pendant la course — verrouille l’écran, mais laisse l’app ouverte.',
-            'Batterie fragile ? Une powerbank est en vente au village des partenaires.',
-          ],
+          intro: c.introEtapes,
+          items: [c.etape1, c.etape2, c.etape3],
         },
-        {
-          type: 'paragraphe',
-          texte: 'Ton e-dossard et ton suivi t’attendent dans l’application.',
-        },
-        { type: 'bouton', libelle: 'Ouvrir l’application', url: options.runnersAppUrl },
-        {
-          type: 'assistance',
-          libelle: 'Une question ? Appelle l’équipe',
-          telephone: options.assistancePhone,
-        },
+        { type: 'paragraphe', texte: c.rappelApplication },
+        { type: 'bouton', libelle: c.bouton, url: options.runnersAppUrl },
+        { type: 'assistance', libelle: c.assistance, telephone: options.assistancePhone },
       ],
     };
   }
 
   if (type === 'invitation_volontaire') {
+    // Hors périmètre de la 13.5 : l'invitation des volontaires reste en français.
     const invitation = payload as InvitationVolontairePayload;
     return {
       objet: INVITATION_VOLONTAIRE_SUBJECT,
@@ -310,73 +328,68 @@ function contenuNotification(
   if (type === 'dossier_refuse') {
     const refuse = payload as DossierRefusePayload;
     const motif = refuse.motif.trim();
+    const c = t.dossierRefuse;
     return {
-      objet: DOSSIER_REFUSE_SUBJECT,
-      apercu: 'Ton dossier est à reprendre : voici pourquoi, et comment faire.',
-      surtitre: 'Dossier',
-      titre: 'Ton dossier est refusé',
-      salutation: `Salut ${refuse.prenom},`,
+      objet: c.objet,
+      apercu: c.apercu,
+      surtitre: c.surtitre,
+      titre: c.titre,
+      salutation: salutation(refuse.prenom),
       blocs: [
         {
           type: 'paragraphe',
-          texte: `Ton dossier pour l’épreuve « ${refuse.epreuve} » a été refusé.`,
+          texte: interpoler(c.paragraphe, { epreuve: nomEpreuve(refuse, langue) }),
         },
         ...(motif === ''
           ? []
-          : [{ type: 'encart' as const, ton: 'alerte' as const, libelle: 'Motif', texte: motif }]),
-        {
-          type: 'paragraphe',
-          texte:
-            'Pour le reprendre, clique sur « Modifier mon inscription » depuis ton espace coureur, puis dépose une nouvelle preuve de paiement (la preuve refusée ne compte plus).',
-        },
-        {
-          type: 'paragraphe',
-          texte:
-            'S’il reste une place, elle t’est réservée avec un nouveau délai ; sinon, tu passes en liste d’attente.',
-        },
-        { type: 'bouton', libelle: 'Reprendre mon dossier', url: options.espaceCoureurUrl },
-        { type: 'assistance', libelle: 'Appeler l’équipe', telephone: options.assistancePhone },
+          : [
+              {
+                type: 'encart' as const,
+                ton: 'alerte' as const,
+                libelle: c.libelleMotif,
+                texte: motif,
+              },
+            ]),
+        { type: 'paragraphe', texte: c.reprise },
+        { type: 'paragraphe', texte: c.place },
+        { type: 'bouton', libelle: c.bouton, url: options.espaceCoureurUrl },
+        { type: 'assistance', libelle: c.assistance, telephone: options.assistancePhone },
       ],
     };
   }
 
   if (type === 'dossier_valide') {
     const valide = payload as DossierValidePayload;
+    const c = t.dossierValide;
+    const epreuve = nomEpreuve(valide, langue);
     return {
-      objet: DOSSIER_VALIDE_SUBJECT,
-      apercu: `Bonne nouvelle : ton dossier pour « ${valide.epreuve} » est validé.`,
-      surtitre: 'Dossier',
-      titre: 'Ton dossier est validé',
-      salutation: `Salut ${valide.prenom},`,
+      objet: c.objet,
+      apercu: interpoler(c.apercu, { epreuve }),
+      surtitre: c.surtitre,
+      titre: c.titre,
+      salutation: salutation(valide.prenom),
       blocs: [
-        {
-          type: 'encart',
-          ton: 'succes',
-          texte: `Bonne nouvelle : ton dossier pour l’épreuve « ${valide.epreuve} » est validé.`,
-        },
-        { type: 'paragraphe', texte: 'Rien d’autre à faire — on se retrouve au départ.' },
+        { type: 'encart', ton: 'succes', texte: interpoler(c.encart, { epreuve }) },
+        { type: 'paragraphe', texte: c.rienAFaire },
       ],
     };
   }
 
   const inscription = payload as InscriptionRecuePayload;
+  const c = t.inscriptionRecue;
   return {
-    objet: INSCRIPTION_RECUE_SUBJECT,
-    apercu: 'Il reste deux étapes pour compléter ton dossier.',
-    surtitre: 'Inscription',
-    titre: 'Inscription bien reçue',
-    salutation: `Salut ${inscription.prenom},`,
+    objet: c.objet,
+    apercu: c.apercu,
+    surtitre: c.surtitre,
+    titre: c.titre,
+    salutation: salutation(inscription.prenom),
     blocs: [
       {
         type: 'paragraphe',
-        texte: `Ton inscription à l’épreuve « ${inscription.epreuve} » est bien reçue.`,
+        texte: interpoler(c.paragraphe, { epreuve: nomEpreuve(inscription, langue) }),
       },
-      {
-        type: 'etapes',
-        intro: 'Il reste à compléter ton dossier, depuis ton espace coureur :',
-        items: ['Accepte la décharge et le règlement.', 'Dépose ta preuve de paiement CCP.'],
-      },
-      { type: 'bouton', libelle: 'Compléter mon dossier', url: options.espaceCoureurUrl },
+      { type: 'etapes', intro: c.introEtapes, items: [c.etape1, c.etape2] },
+      { type: 'bouton', libelle: c.bouton, url: options.espaceCoureurUrl },
     ],
   };
 }
@@ -386,7 +399,10 @@ export function buildNotificationEmail(
   payload: NotificationPayload,
   options: NotificationEmailOptions,
 ): BuiltNotificationEmail {
-  return rendreEmail(contenuNotification(type, payload, options));
+  // L'invitation volontaire n'est pas traduite : elle part en français quelle
+  // que soit la langue demandée.
+  const langue = type === 'invitation_volontaire' ? 'fr' : langueEmail(options.langue);
+  return rendreEmail(contenuNotification(type, payload, options, langue), langue);
 }
 
 function payloadString(record: Record<string, unknown>, key: string): string {
@@ -425,9 +441,11 @@ export function normalizeNotificationPayload(
       edition: payloadString(record, 'edition').trim(),
     };
   }
+  const epreuveSlug = payloadString(record, 'epreuveSlug').trim();
   const base = {
     prenom: payloadString(record, 'prenom').trim(),
     epreuve: payloadString(record, 'epreuve').trim(),
+    ...(epreuveSlug === '' ? {} : { epreuveSlug }),
   };
   if (type === 'dossier_refuse') {
     return { ...base, motif: payloadString(record, 'motif').trim() };

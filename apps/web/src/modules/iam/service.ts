@@ -2,6 +2,8 @@ import { createHash, randomBytes, randomInt } from 'node:crypto';
 
 import type { Langue } from '@azzel/shared';
 
+import { langueEmail } from '@/lib/email-gabarit';
+
 import {
   CODE_REQUEST_GLOBAL_WINDOW_MS,
   CODE_REQUEST_IP_WINDOW_MS,
@@ -47,7 +49,7 @@ export function normalizeLoginCode(rawCode: string): string | null {
   return digits.length === 6 ? digits : null;
 }
 
-export type SendCodeFn = (email: string, code: string) => Promise<void>;
+export type SendCodeFn = (email: string, code: string, langue?: Langue) => Promise<void>;
 
 export interface IamServiceDeps {
   store?: IamStore;
@@ -76,8 +78,9 @@ export interface RequestContext {
   /** IP de l'appelant, extraite par la route. Absente → pas de quota par IP. */
   clientIp?: string | null;
   /**
-   * Langue de la page de connexion (déjà validée). Transmise pour la 13.5 (code
-   * par e-mail dans la langue du coureur) : le message reste en français ici.
+   * Langue de la page de connexion (déjà validée) : le code répond à un geste
+   * fait sur cette page, il part dans sa langue. Absente (client natif), la
+   * langue du compte existant (`account.locale`) prend le relais, puis `fr`.
    */
   langue?: Langue;
 }
@@ -114,7 +117,12 @@ export async function requestLoginCode(
     perEmailCutoff: new Date(now - CODE_REQUEST_WINDOW_MS),
     hourlyCutoff: new Date(now - CODE_REQUEST_GLOBAL_WINDOW_MS),
   });
-  await sendCode(email, code);
+  const langue = langueEmail(
+    context.langue ??
+      (await store.findAccountLocaleByEmail({ organisationId, email })) ??
+      undefined,
+  );
+  await sendCode(email, code, langue);
 }
 
 export interface LoginSession {

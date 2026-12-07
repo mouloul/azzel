@@ -1,3 +1,4 @@
+import type { Langue } from '@azzel/shared';
 import type { Sql } from 'postgres';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -93,6 +94,46 @@ describe('buildLoginCodeEmailText', () => {
     expect(buildLoginCodeEmailText('654321')).toBe(
       'Ton code Azzel : 654321 — valable 10 minutes.',
     );
+  });
+});
+
+describe('requestLoginCode — langue du code (story 13.5)', () => {
+  async function langueEnvoyee(options: {
+    pageLangue?: Langue;
+    compte?: Langue | null;
+  }): Promise<{ langue: Langue | undefined; lectures: number }> {
+    const findAccountLocaleByEmail = vi.fn(async () => options.compte ?? null);
+    const sendCode = vi.fn(async (_email: string, _code: string, _langue?: Langue) => {});
+    const store = createFakeStore({ findAccountLocaleByEmail });
+    await requestLoginCode(
+      'coureur@exemple.dz',
+      { store, sendCode },
+      options.pageLangue === undefined ? {} : { langue: options.pageLangue },
+    );
+    return { langue: sendCode.mock.calls[0]?.[2], lectures: findAccountLocaleByEmail.mock.calls.length };
+  }
+
+  it('page arabe, nouveau compte : le code part en arabe', async () => {
+    expect((await langueEnvoyee({ pageLangue: 'ar' })).langue).toBe('ar');
+  });
+
+  it('compte arabe, demande sans langue (client natif) : le code part en arabe', async () => {
+    expect((await langueEnvoyee({ compte: 'ar' })).langue).toBe('ar');
+  });
+
+  it('page française, compte arabe : la page l’emporte, le code part en français', async () => {
+    const { langue, lectures } = await langueEnvoyee({ pageLangue: 'fr', compte: 'ar' });
+    expect(langue).toBe('fr');
+    expect(lectures).toBe(0);
+  });
+
+  it('ni page ni compte : français', async () => {
+    expect((await langueEnvoyee({})).langue).toBe('fr');
+  });
+
+  it('anglais (page ou compte) : français tant que la 13.8 n’est pas faite', async () => {
+    expect((await langueEnvoyee({ pageLangue: 'en' })).langue).toBe('fr');
+    expect((await langueEnvoyee({ compte: 'en' })).langue).toBe('fr');
   });
 });
 
@@ -212,6 +253,7 @@ function createFakeStore(overrides: Partial<IamStore> = {}): IamStore {
     recordCodeRequestIp: async () => {},
     insertLoginCode: async () => {},
     verifyCodeAndStartSession: async () => ({ ok: false, reason: 'code_invalid' }),
+    findAccountLocaleByEmail: async () => null,
     setAccountLocale: async () => {},
     findSessionByTokenHash: async () => null,
     revokeSessionByTokenHash: async () => {},
@@ -303,7 +345,11 @@ describe('connexion par code unifiée — aucun refus par rôle (story 3.1)', ()
     const store = createFakeStore({ insertLoginCode });
     await requestLoginCode('volontaire@exemple.dz', { store, sendCode });
     expect(insertLoginCode).toHaveBeenCalledTimes(1);
-    expect(sendCode).toHaveBeenCalledWith('volontaire@exemple.dz', expect.stringMatching(/^\d{6}$/));
+    expect(sendCode).toHaveBeenCalledWith(
+      'volontaire@exemple.dz',
+      expect.stringMatching(/^\d{6}$/),
+      'fr',
+    );
   });
 
   it('vérification : un compte volontaire ouvre sa session, le rôle revient du store', async () => {
