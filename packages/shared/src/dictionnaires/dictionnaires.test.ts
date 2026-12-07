@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { LANGUES } from '../langues';
 import { dictionnaire } from './index';
+import { kab } from './kab';
 
 function cles(objet: unknown, prefixe = ''): string[] {
   if (typeof objet === 'string') {
@@ -125,5 +126,46 @@ describe('dictionnaire arabe — aucune feuille recopiée du français', () => {
       return cible === source || !/[؀-ۿ]/.test(cible);
     });
     expect(fautives).toEqual([]);
+  });
+});
+
+describe('dictionnaire kabyle (brouillon, story 13.10 — pas encore une langue du site)', () => {
+  const feuilles = (objet: unknown, prefixe = ''): [string, string][] =>
+    typeof objet === 'string'
+      ? [[prefixe, objet]]
+      : Object.entries(objet as Record<string, unknown>).flatMap(([cle, valeur]) =>
+          feuilles(valeur, prefixe === '' ? cle : `${prefixe}.${cle}`),
+        );
+  const source = feuilles(dictionnaire('fr'));
+  const traduites = new Map(feuilles(kab));
+  const jetons = (texte: string): string[] => (texte.match(/\{\w+\}/g) ?? []).sort();
+
+  it('mêmes clés que le français, aucune valeur vide', () => {
+    expect([...traduites.keys()].sort()).toEqual(source.map(([chemin]) => chemin).sort());
+    for (const [chemin, texte] of source) {
+      if (texte !== '') expect(traduites.get(chemin), chemin).not.toBe('');
+    }
+  });
+
+  it('mêmes jetons {…} que le français dans chaque modèle', () => {
+    for (const [chemin, texte] of source) {
+      expect(jetons(traduites.get(chemin) ?? ''), chemin).toEqual(jetons(texte));
+    }
+  });
+
+  it('écriture latine berbère : ni tifinagh, ni arabe, ni chiffres arabes-indiens ; glossaire appliqué', () => {
+    const tout = [...traduites.values()].join('\n');
+    expect(tout).not.toMatch(/[ⴰ-⵿؀-ۿ]/);
+    expect(kab.coquille.nomLieu).toBe('At Ɛisi');
+    expect(tout).not.toMatch(/Aït Aïssi|Yakouren/);
+  });
+
+  it('aucune phrase recopiée du français (hors unités, montants, sigles)', () => {
+    const PERMIS = /^(\{\w+\} ?(km|DA)|[A-Za-z\-]{1,6}|T-shirt|RIP Baridimob|Topo|J-7)$/;
+    const recopiees = source
+      .filter(([chemin, texte]) => /\p{L}{3,}/u.test(texte.replace(/\{\w+\}/g, '')) && traduites.get(chemin) === texte)
+      .filter(([, texte]) => !PERMIS.test(texte))
+      .map(([chemin]) => chemin);
+    expect(recopiees).toEqual([]);
   });
 });
