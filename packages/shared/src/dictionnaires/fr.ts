@@ -1522,6 +1522,106 @@ export const fr = {
     listeAttente: 'Liste d’attente',
     expiree: 'Expirée',
   },
+  /**
+   * E-mails coureurs (story 13.5) : objets, corps et boutons. Le français reprend
+   * mot pour mot les textes historiques ; l'anglais en est la copie tant que ses
+   * gabarits n'existent pas (13.8) : un compte réglé sur `en` reçoit le français.
+   */
+  emails: {
+    commun: {
+      nomEvenement: 'Week-end Sportif Aït Aïssi',
+      lieu: 'Village d’Aït Aïssi, Yakouren',
+      signature: 'L’équipe Azzel',
+      auRevoir: 'À bientôt,',
+      messageAutomatique: 'Message automatique envoyé par Azzel.',
+      boutonSecours: 'Le bouton ne s’ouvre pas ? Copie ce lien :',
+      salutation: 'Salut {prenom},',
+      salutationAnonyme: 'Salut,',
+    },
+    inscriptionRecue: {
+      objet: 'Azzel — ton inscription est bien reçue',
+      apercu: 'Il reste deux étapes pour compléter ton dossier.',
+      surtitre: 'Inscription',
+      titre: 'Inscription bien reçue',
+      paragraphe: 'Ton inscription à l’épreuve « {epreuve} » est bien reçue.',
+      introEtapes: 'Il reste à compléter ton dossier, depuis ton espace coureur :',
+      etape1: 'Accepte la décharge et le règlement.',
+      etape2: 'Dépose ta preuve de paiement CCP.',
+      bouton: 'Compléter mon dossier',
+    },
+    dossierValide: {
+      objet: 'Azzel — ton dossier est validé',
+      apercu: 'Bonne nouvelle : ton dossier pour « {epreuve} » est validé.',
+      surtitre: 'Dossier',
+      titre: 'Ton dossier est validé',
+      encart: 'Bonne nouvelle : ton dossier pour l’épreuve « {epreuve} » est validé.',
+      rienAFaire: 'Rien d’autre à faire — on se retrouve au départ.',
+    },
+    dossierRefuse: {
+      objet: 'Azzel — ton dossier est refusé',
+      apercu: 'Ton dossier est à reprendre : voici pourquoi, et comment faire.',
+      surtitre: 'Dossier',
+      titre: 'Ton dossier est refusé',
+      paragraphe: 'Ton dossier pour l’épreuve « {epreuve} » a été refusé.',
+      libelleMotif: 'Motif',
+      reprise:
+        'Pour le reprendre, clique sur « Modifier mon inscription » depuis ton espace coureur, puis dépose une nouvelle preuve de paiement (la preuve refusée ne compte plus).',
+      place:
+        'S’il reste une place, elle t’est réservée avec un nouveau délai ; sinon, tu passes en liste d’attente.',
+      bouton: 'Reprendre mon dossier',
+      assistance: 'Appeler l’équipe',
+    },
+    rappelJ7: {
+      objet: 'Ta course approche — prépare ta batterie',
+      apercu: 'Batterie chargée, application ouverte : trois réflexes pour le jour J.',
+      surtitre: 'J-7',
+      titre: 'Ta course approche',
+      courseLe: 'Ta course est le {date} — c’est bientôt.',
+      courseBientot: 'Ta course arrive bientôt.',
+      introEtapes: 'Pour que ton suivi et ton e-dossard tiennent jusqu’à l’arrivée :',
+      etape1: 'Pars avec une batterie chargée à 100 %.',
+      etape2:
+        'Ne tue pas l’application Azzel pendant la course — verrouille l’écran, mais laisse l’app ouverte.',
+      etape3: 'Batterie fragile ? Une powerbank est en vente au village des partenaires.',
+      rappelApplication: 'Ton e-dossard et ton suivi t’attendent dans l’application.',
+      bouton: 'Ouvrir l’application',
+      assistance: 'Une question ? Appelle l’équipe',
+    },
+    rappelPreuve: {
+      objet: 'Azzel — ta place t’attend encore jusqu’à demain',
+      apercu: 'Ta preuve de paiement manque encore : dépose-la à temps pour garder ta place.',
+      surtitre: 'Rappel',
+      titre: 'Ta place t’attend encore',
+      paragraphe: 'Ta place est réservée, mais ta preuve de paiement manque encore.',
+      avecEcheance: 'Dépose-la avant le {echeance}, sinon ta place repart aux autres coureurs.',
+      sansEcheance: 'Elle doit être déposée avant la fin de ton délai, sinon ta place repart.',
+      bouton: 'Déposer ma preuve',
+      assistance: 'Une question ? Appelle l’équipe',
+    },
+    inscriptionExpiree: {
+      objet: 'Azzel — ton inscription a expiré',
+      apercu: 'Ta place a été rendue, mais tu peux encore reprendre ton inscription.',
+      surtitre: 'Inscription',
+      titre: 'Ton inscription a expiré',
+      paragraphe:
+        'Faute de preuve de paiement dans le délai, ton inscription à {edition} a expiré et ta place a été rendue.',
+      reprise:
+        'Rien n’est perdu : depuis ton espace coureur, clique sur « Modifier mon inscription » et enregistre-la de nouveau.',
+      encart:
+        'S’il reste une place, elle t’est réservée avec un nouveau délai pour déposer ta preuve ; sinon, tu passes en liste d’attente.',
+      bouton: 'Reprendre mon inscription',
+      assistance: 'Si tu as versé à temps, appelle l’équipe',
+    },
+    codeConnexion: {
+      objet: 'Ton code de connexion Azzel',
+      apercu: 'Ton code Azzel : {code} — valable {minutes} minutes.',
+      surtitre: 'Connexion',
+      titre: 'Ton code de connexion',
+      intro: 'Saisis ce code sur la page de connexion :',
+      validite:
+        'Il est valable {minutes} minutes. Si tu n’as rien demandé, ignore simplement cet email : personne ne peut se connecter sans ce code.',
+    },
+  },
   selecteur: {
     aria: 'Langue',
   },

@@ -880,6 +880,8 @@ export async function submitInscription(
       { dateNaissance: { regle: 'invalide' } },
     );
   }
+  // Langue de la page : fige celle de l'accusé si la soumission crée le dossier.
+  const langue = langueDuCorps(rawInput);
   const record = await store.upsertCoureur({
     organisationId: session.organisationId,
     accountId: session.accountId,
@@ -899,6 +901,7 @@ export async function submitInscription(
     hebergement: input.hebergement === 'oui',
     age: derived.age,
     categorieAge: derived.category,
+    ...(langue ? { langue } : {}),
   });
   notifyOutbox(deps);
   // `cree` : la soumission a créé le dossier (la route n'écrit la langue des

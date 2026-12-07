@@ -1,4 +1,4 @@
-import { LANGUE_PAR_DEFAUT, type Langue } from '@azzel/shared';
+import { LANGUE_PAR_DEFAUT, estLangue, type Langue } from '@azzel/shared';
 import type { Sql } from 'postgres';
 
 import { getDbClient } from '@/db/client';
@@ -60,6 +60,12 @@ export interface IamStore {
     perEmailCutoff: Date;
     hourlyCutoff: Date;
   }): Promise<void>;
+  /**
+   * Langue des e-mails d'un compte existant (`account.locale`), ou NULL si
+   * l'adresse n'a pas encore de compte. Sert à choisir la langue du code de
+   * connexion quand la demande n'indique pas celle de la page.
+   */
+  findAccountLocaleByEmail(input: { organisationId: string; email: string }): Promise<Langue | null>;
   verifyCodeAndStartSession(input: {
     email: string;
     codeHash: string;
@@ -379,6 +385,23 @@ export function createIamStore(sql: Sql, options: CreateIamStoreOptions = {}): I
       });
     },
 
+    async findAccountLocaleByEmail(input: {
+      organisationId: string;
+      email: string;
+    }): Promise<Langue | null> {
+      return withDb(() =>
+        withOrg(sql, input.organisationId, async (tx) => {
+          const rows = await tx<{ locale: string }[]>`
+            SELECT locale FROM account
+            WHERE organisation_id = ${input.organisationId} AND email = ${input.email}
+            LIMIT 1
+          `;
+          const locale = rows[0]?.locale;
+          return estLangue(locale) ? locale : null;
+        }),
+      );
+    },
+
     async setAccountLocale(input: {
       accountId: string;
       organisationId: string;
@@ -471,6 +494,7 @@ function createUnavailableStore(): IamStore {
     getDefaultOrganisationId: unavailable,
     recordCodeRequestIp: unavailable,
     insertLoginCode: unavailable,
+    findAccountLocaleByEmail: unavailable,
     verifyCodeAndStartSession: unavailable,
     setAccountLocale: unavailable,
     findSessionByTokenHash: unavailable,

@@ -8,6 +8,8 @@ import { isProductionRuntime } from '@/modules/iam/store';
 import { listOrganisationIds, withOrg } from '@/db/org-scope';
 import { DbUnavailableError } from '@/modules/iam/errors';
 
+import { estLangue, type Langue } from '@azzel/shared';
+
 import type { NotificationType, RappelJ7Payload } from './email-contents';
 
 // 'cancelled' (0019) : email d'une invitation révoquée avant envoi — jamais
@@ -38,6 +40,8 @@ export interface OutboxRow {
   destinataire: string;
   type: NotificationType;
   payload: Record<string, unknown>;
+  /** Langue figée à la mise en file (`account.locale`) ; absente ou inconnue = `fr`. */
+  locale?: Langue;
   statut: OutboxStatus;
   attempts: number;
   lastError: string | null;
@@ -51,12 +55,16 @@ export interface InsertOutboxInput {
   destinataire: string;
   type: NotificationType;
   payload: Record<string, unknown>;
+  /** Story 13.5.2 — `account.locale` du destinataire, figée dans la ligne (défaut `fr`). */
+  locale?: Langue;
 }
 
 /** Story 6.4 — payload du rappel J-7 (photo à l'enfilement : prénom + date de course). */
 export interface InsertRappelJ7Input {
   destinataire: string;
   payload: RappelJ7Payload;
+  /** Langue à figer ; sans valeur, `account.locale` du destinataire est lue à l'insertion. */
+  locale?: Langue;
 }
 
 type Queryable = Sql | postgres.TransactionSql;
@@ -67,12 +75,18 @@ interface OutboxDbRow {
   destinataire: string;
   type: NotificationType;
   payload: Record<string, unknown>;
+  locale: string | null;
   statut: OutboxStatus;
   attempts: number;
   last_error: string | null;
   next_attempt_at: Date | null;
   sent_at: Date | null;
   created_at: Date;
+}
+
+/** Langue d'un compte lue en base : valeur inconnue ou absente → français. */
+export function langueDuCompte(valeur: string | null | undefined): Langue {
+  return estLangue(valeur) ? valeur : 'fr';
 }
 
 function toOutboxRow(row: OutboxDbRow): OutboxRow {
@@ -82,6 +96,7 @@ function toOutboxRow(row: OutboxDbRow): OutboxRow {
     destinataire: row.destinataire,
     type: row.type,
     payload: row.payload,
+    locale: langueDuCompte(row.locale),
     statut: row.statut,
     attempts: row.attempts,
     lastError: row.last_error,
@@ -99,8 +114,11 @@ export async function insertOutboxEmail(
   input: InsertOutboxInput,
 ): Promise<string> {
   const rows = await tx<{ id: string }[]>`
-    INSERT INTO email_outbox (organisation_id, destinataire, type, payload)
-    VALUES (${input.organisationId}, ${input.destinataire}, ${input.type}, ${tx.json(input.payload as postgres.JSONValue)})
+    INSERT INTO email_outbox (organisation_id, destinataire, type, payload, locale)
+    VALUES (
+      ${input.organisationId}, ${input.destinataire}, ${input.type},
+      ${tx.json(input.payload as postgres.JSONValue)}, ${input.locale ?? 'fr'}
+    )
     RETURNING id
   `;
   const row = rows[0];
@@ -133,7 +151,7 @@ export interface OutboxStore {
 export const MAX_LAST_ERROR_LENGTH = 500;
 
 const OUTSTANDING_COLUMNS = `
-  id, organisation_id, destinataire, type, payload, statut,
+  id, organisation_id, destinataire, type, payload, locale, statut,
   attempts, last_error, next_attempt_at, sent_at, created_at
 `;
 
@@ -243,10 +261,19 @@ export function createOutboxStore(sql: Sql): OutboxStore {
     ): Promise<boolean> {
       return withOrg(sql, organisationId, async (tx) => {
         const rows = await tx<{ id: string }[]>`
-          INSERT INTO email_outbox (organisation_id, destinataire, type, payload)
+          INSERT INTO email_outbox (organisation_id, destinataire, type, payload, locale)
           VALUES (
             ${organisationId}, ${input.destinataire}, 'rappel_j7',
-            ${tx.json(input.payload as unknown as postgres.JSONValue)}
+            ${tx.json(input.payload as unknown as postgres.JSONValue)},
+            COALESCE(
+              ${input.locale ?? null}::text,
+              (
+                SELECT a.locale FROM account AS a
+                WHERE a.organisation_id = ${organisationId} AND a.email = ${input.destinataire}
+                LIMIT 1
+              ),
+              'fr'
+            )
           )
           ON CONFLICT (organisation_id, destinataire, (payload->>'dateCourse')) WHERE (type = 'rappel_j7')
           DO NOTHING
