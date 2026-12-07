@@ -108,8 +108,9 @@ main {
   }
 }
 
-/* Logo par langue (décision PO du 07/12/2026) : « week-end sportif » en arabe
-   ou en anglais. Sélecteurs sur html[lang] (jamais :lang(), voir
+/* Logo par langue (décision PO du 07/12/2026) : « week-end sportif » en arabe,
+   en anglais ou en amazigh (html[lang='kab'] : `ta` est le tamoul en BCP 47,
+   voir baliseLang). Sélecteurs sur html[lang] (jamais :lang(), voir
    lib/tokens-css.ts) ; le symbole seul, sur mobile, ne change pas — d'où les
    règles symbole rejouées dans la requête média, à spécificité égale. */
 html[lang='ar'] .header-logo {
@@ -120,6 +121,10 @@ html[lang='en'] .header-logo {
   background-image: url('/charte/logos/aitaissi-logo-en.svg');
 }
 
+html[lang='kab'] .header-logo {
+  background-image: url('/charte/logos/aitaissi-logo-ta.svg');
+}
+
 html[lang='ar'][data-theme='dark'] .header-logo {
   background-image: url('/charte/logos/aitaissi-logo-negatif-ar.svg');
 }
@@ -128,14 +133,20 @@ html[lang='en'][data-theme='dark'] .header-logo {
   background-image: url('/charte/logos/aitaissi-logo-negatif-en.svg');
 }
 
+html[lang='kab'][data-theme='dark'] .header-logo {
+  background-image: url('/charte/logos/aitaissi-logo-negatif-ta.svg');
+}
+
 @media (max-width: 480px) {
   html[lang='ar'] .header-logo,
-  html[lang='en'] .header-logo {
+  html[lang='en'] .header-logo,
+  html[lang='kab'] .header-logo {
     background-image: url('/charte/logos/aitaissi-symbole.svg');
   }
 
   html[lang='ar'][data-theme='dark'] .header-logo,
-  html[lang='en'][data-theme='dark'] .header-logo {
+  html[lang='en'][data-theme='dark'] .header-logo,
+  html[lang='kab'][data-theme='dark'] .header-logo {
     background-image: url('/charte/logos/aitaissi-symbole-negatif.svg');
   }
 }
@@ -1833,9 +1844,14 @@ html[lang='en'] body:has(.aa-hero--plein) .header-logo {
   background-image: url('/charte/logos/aitaissi-logo-negatif-en.svg');
 }
 
+html[lang='kab'] body:has(.aa-hero--plein) .header-logo {
+  background-image: url('/charte/logos/aitaissi-logo-negatif-ta.svg');
+}
+
 @media (max-width: 480px) {
   html[lang='ar'] body:has(.aa-hero--plein) .header-logo,
-  html[lang='en'] body:has(.aa-hero--plein) .header-logo {
+  html[lang='en'] body:has(.aa-hero--plein) .header-logo,
+  html[lang='kab'] body:has(.aa-hero--plein) .header-logo {
     background-image: url('/charte/logos/aitaissi-symbole-negatif.svg');
   }
 }

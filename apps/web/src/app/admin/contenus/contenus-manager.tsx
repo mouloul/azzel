@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { NOMS_LANGUES, type Langue } from '@azzel/shared';
+import { baliseLang, NOMS_LANGUES, type Langue } from '@azzel/shared';
 
 import { estErreurDelai, fetchAvecDelai } from '@/lib/fetch-delai';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
@@ -424,7 +424,7 @@ function TraductionForm({
     );
   }
 
-  const langueAttributs = { lang: locale, dir: rtl ? ('rtl' as const) : ('ltr' as const) };
+  const langueAttributs = { lang: baliseLang(locale), dir: rtl ? ('rtl' as const) : ('ltr' as const) };
 
   return (
     <form onSubmit={onSubmit} noValidate>
@@ -515,7 +515,7 @@ function BlocLangues({ bloc, onTermine }: { bloc: ContenuBlocAdmin; onTermine: (
               aria-controls={`contenu-${bloc.slug}-panneau-${langue}`}
               className="contenu-onglet"
               onClick={() => setActif(langue)}
-              lang={langue}
+              lang={baliseLang(langue)}
             >
               {NOMS_LANGUES[langue]}
               {etat !== null && (

@@ -16,6 +16,37 @@ const SITE_FONT_FILES = [
 ] as const;
 
 /**
+ * Écriture latine berbère (story 13.10, amazigh) : lettres absentes du
+ * sous-ensemble `latin`. Identique à TAMAZIGHT_UNICODES de
+ * scripts/sous-ensemble-polices.sh, découpée pour que les plages ne se
+ * chevauchent pas.
+ *
+ * Barlow Condensed n'a que č Č ǧ (fichier `latin-ext` élagué) ; ɛ ɣ ḍ ṭ ẓ ṛ ṣ ḥ
+ * Ɛ Ɣ Ḍ Ṭ Ẓ Ṛ Ṣ Ḥ Ǧ n'existent pas dans cette police : Inter les fournit, déclaré
+ * sous le nom « Barlow Condensed » (même graisse, 800 → Inter 700) pour que la
+ * pile des titres ne change pas. Inter les porte toutes.
+ */
+export const TAMAZIGHT_BARLOW_RANGE = 'U+010C-010D,U+01E7';
+export const TAMAZIGHT_BORROWED_RANGE =
+  'U+01E6,U+0190,U+0194,U+025B,U+0263,U+1E0C-1E0D,U+1E24-1E25,U+1E5A-1E5B,U+1E62-1E63,U+1E6C-1E6D,U+1E92-1E93';
+export const TAMAZIGHT_INTER_RANGE = `U+010C-010D,U+01E7,${TAMAZIGHT_BORROWED_RANGE}`;
+
+const SITE_TAMAZIGHT_FONT_FILES = [
+  { family: 'Barlow Condensed', weight: '500', file: 'barlow-condensed-latin-ext-500-normal.woff2', range: TAMAZIGHT_BARLOW_RANGE },
+  { family: 'Barlow Condensed', weight: '600', file: 'barlow-condensed-latin-ext-600-normal.woff2', range: TAMAZIGHT_BARLOW_RANGE },
+  { family: 'Barlow Condensed', weight: '700', file: 'barlow-condensed-latin-ext-700-normal.woff2', range: TAMAZIGHT_BARLOW_RANGE },
+  { family: 'Barlow Condensed', weight: '800', file: 'barlow-condensed-latin-ext-800-normal.woff2', range: TAMAZIGHT_BARLOW_RANGE },
+  { family: 'Barlow Condensed', weight: '500', file: 'inter-latin-ext-500-normal.woff2', range: TAMAZIGHT_BORROWED_RANGE },
+  { family: 'Barlow Condensed', weight: '600', file: 'inter-latin-ext-600-normal.woff2', range: TAMAZIGHT_BORROWED_RANGE },
+  { family: 'Barlow Condensed', weight: '700', file: 'inter-latin-ext-700-normal.woff2', range: TAMAZIGHT_BORROWED_RANGE },
+  { family: 'Barlow Condensed', weight: '800', file: 'inter-latin-ext-700-normal.woff2', range: TAMAZIGHT_BORROWED_RANGE },
+  { family: 'Inter', weight: '400', file: 'inter-latin-ext-400-normal.woff2', range: TAMAZIGHT_INTER_RANGE },
+  { family: 'Inter', weight: '500', file: 'inter-latin-ext-500-normal.woff2', range: TAMAZIGHT_INTER_RANGE },
+  { family: 'Inter', weight: '600', file: 'inter-latin-ext-600-normal.woff2', range: TAMAZIGHT_INTER_RANGE },
+  { family: 'Inter', weight: '700', file: 'inter-latin-ext-700-normal.woff2', range: TAMAZIGHT_INTER_RANGE },
+] as const;
+
+/**
  * IBM Plex Sans Arabic (story 13.2), sous-ensemble arabe. Déclarée pour toutes
  * les pages (un `@font-face` ne télécharge rien tant qu'aucune règle ne
  * demande la famille), mais seule `html[lang='ar']` la met dans sa pile : une
@@ -126,6 +157,10 @@ function fontFaceDeclarations(): string {
     ({ family, weight, file }) =>
       `@font-face{font-family:'${family}';font-weight:${weight};font-style:normal;font-display:swap;src:url('${SITE_FONT_BASE}${file}') format('woff2')}`,
   );
+  const tamazight = SITE_TAMAZIGHT_FONT_FILES.map(
+    ({ family, weight, file, range }) =>
+      `@font-face{font-family:'${family}';font-weight:${weight};font-style:normal;font-display:swap;src:url('${SITE_FONT_BASE}${file}') format('woff2');unicode-range:${range}}`,
+  );
   const arabic = SITE_ARABIC_FONT_FILES.map(
     ({ family, weight, file }) =>
       `@font-face{font-family:'${family}';font-weight:${weight};font-style:normal;font-display:swap;src:url('${SITE_FONT_BASE}${file}') format('woff2');unicode-range:${ARABIC_UNICODE_RANGE}}`,
@@ -138,7 +173,7 @@ function fontFaceDeclarations(): string {
     ({ family, src, ascentOverride, descentOverride, lineGapOverride, sizeAdjust }) =>
       `@font-face{font-family:'${family}';font-style:normal;font-weight:100 900;src:${src};ascent-override:${ascentOverride};descent-override:${descentOverride};line-gap-override:${lineGapOverride};size-adjust:${sizeAdjust}}`,
   );
-  return [...faces, ...arabic, ...companion, ...fallbacks].join('\n');
+  return [...faces, ...tamazight, ...arabic, ...companion, ...fallbacks].join('\n');
 }
 
 function sitePaletteDeclarations(): string {

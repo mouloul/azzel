@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { WILAYAS, wilayasDansLaLangue } from './provenance';
+import { WILAYAS, paysDansLaLangue, wilayasDansLaLangue } from './provenance';
 
 describe('wilayasDansLaLangue (noms de lieux en arabe, décision PO du 07/12/2026)', () => {
   it('fr : la liste d’origine, inchangée', () => {
@@ -25,3 +25,24 @@ describe('wilayasDansLaLangue (noms de lieux en arabe, décision PO du 07/12/202
     expect(en.map((wilaya) => wilaya.code)).toEqual(WILAYAS.map((wilaya) => wilaya.code));
   });
 });
+
+describe('lieux en amazigh (13.10)', () => {
+  it('ta : 69 wilayas, mêmes codes et même ordre, noms amazighs (lettres berbères)', () => {
+    const ta = wilayasDansLaLangue('ta');
+    expect(ta.map((wilaya) => wilaya.code)).toEqual(WILAYAS.map((wilaya) => wilaya.code));
+    expect(ta.find((wilaya) => wilaya.code === '15')?.nom).toBe('Tizi Wezzu');
+    expect(ta.find((wilaya) => wilaya.code === '03')?.nom).toBe('Laɣwaṭ');
+    expect(ta.every((wilaya) => wilaya.nom.trim() !== '')).toBe(true);
+  });
+
+  it('ta : pays par Intl « kab », repli sur le français quand Intl rend le code', () => {
+    const ta = paysDansLaLangue('ta');
+    const nom = (code: string) => ta.find((pays) => pays.code === code)?.nom;
+    expect(ta).toHaveLength(paysDansLaLangue('fr').length);
+    expect(nom('FR')).toBe('Fransa');
+    for (const pays of ta) {
+      expect(pays.nom, pays.code).not.toBe(pays.code);
+    }
+  });
+});
+

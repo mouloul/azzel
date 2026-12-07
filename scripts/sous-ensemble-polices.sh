@@ -17,6 +17,14 @@
 # Retirer tnum casserait l'alignement des colonnes de chiffres : ne pas le
 # sortir de cette liste sans vérifier les écrans de résultats et de chrono.
 #
+# Polices latin-ext (*-latin-ext-*, story 13.10, amazigh) : sous-ensemble de
+# CARACTÈRES resserré à l'écriture latine berbère (voir TAMAZIGHT_UNICODES), pour
+# ne servir que quelques Ko au lieu de 14 à 35 Ko par graisse. Barlow Condensed
+# n'a PAS les lettres berbères ɛ ɣ ḍ ṭ ẓ ṛ ṣ ḥ ni leurs capitales (ni Ǧ) : son
+# fichier ne porte que č Č ǧ ; les autres sont servies par Inter, déclaré sous
+# le nom « Barlow Condensed » avec un unicode-range qui ne couvre que ces
+# lettres (apps/web/src/lib/tokens-css.ts).
+#
 # Polices arabes (ibm-plex-sans-arabic-*) : deux différences.
 #
 #   1. Fonctionnalités en plus : init, medi, fina, isol et curs. Ce sont les
@@ -61,6 +69,10 @@ FONCTIONNALITES_ARABE="${FONCTIONNALITES},init,medi,fina,isol,curs"
 # U+0640 tatweel, U+060C U+061B U+061F ponctuation arabe, U+200C–200F liants et
 # marques de direction.
 ARABE_UNICODES='U+0020,U+00A0,U+0621-064A,U+064B-0652,U+0640,U+060C,U+061B,U+061F,U+200C-200F'
+# Lettres de l'écriture latine berbère absentes du sous-ensemble latin : č Č
+# (U+010C–010D), Ǧ ǧ (U+01E6–01E7), Ɛ (U+0190), Ɣ (U+0194), ɛ (U+025B), ɣ
+# (U+0263), Ḍ ḍ, Ḥ ḥ, Ṛ ṛ, Ṣ ṣ, Ṭ ṭ, Ẓ ẓ (U+1E0C–1E0D … U+1E92–1E93).
+TAMAZIGHT_UNICODES='U+010C-010D,U+01E6-01E7,U+0190,U+0194,U+025B,U+0263,U+1E0C-1E0D,U+1E24-1E25,U+1E5A-1E5B,U+1E62-1E63,U+1E6C-1E6D,U+1E92-1E93'
 # Chiffres et ponctuation de base d'Inter 600 et 700, pour la pile arabe seule
 # (fichiers inter-latin-chiffres-*, voir plus haut) : U+0021–0040 ponctuation
 # ASCII et chiffres, U+00B7 point médian, U+00D7 signe ×, U+2013–2014 tirets,
@@ -97,6 +109,7 @@ for origine in "${SOURCE}"/*.woff2; do
   restreint=''
   case "$nom" in
     *arabic*) restreint="$ARABE_UNICODES" ;;
+    *latin-ext*) restreint="$TAMAZIGHT_UNICODES" ;;
   esac
   TACHES+=("${nom}|${nom}|${restreint}")
 done

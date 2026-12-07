@@ -21,6 +21,7 @@ import { fragmentsFrancaisPresents } from '@/test/textes-interface';
 const PARAMS_FR = Promise.resolve({ lang: 'fr' });
 const PARAMS_AR = Promise.resolve({ lang: 'ar' });
 const PARAMS_EN = Promise.resolve({ lang: 'en' });
+const PARAMS_TA = Promise.resolve({ lang: 'ta' });
 
 const BLOCS = [
   {
@@ -294,5 +295,27 @@ describe('page /region — contenus traduits en anglais (13.8)', () => {
     for (const section of sections) {
       expect(section).not.toContain('lang="fr"');
     }
+  });
+});
+
+describe('page /region — amazigh (13.10)', () => {
+  async function renduTa(blocs: unknown[]): Promise<string> {
+    contenusServiceMock.getRegionPage.mockResolvedValue({ blocs });
+    const flux = await renderToReadableStream(<RegionPage params={PARAMS_TA} />);
+    return await new Response(flux).text();
+  }
+
+  it('/ta : langue transmise au service, bloc traduit sans marque, bloc français marqué lang="fr" (jamais lang="ta")', async () => {
+    const html = await renduTa([
+      { slug: 'region', titre: 'Tamnaṭt', corps: 'Taddart n At Ɛisi.', traduit: true },
+      { slug: 'hebergement', titre: 'Hébergement', corps: 'Ou dormir au village.', traduit: false },
+    ]);
+    expect(contenusServiceMock.getRegionPage).toHaveBeenLastCalledWith({}, 'ta');
+    const sections = html.match(/<section[^>]*aa-region-section[^>]*>/g) ?? [];
+    expect(sections).toHaveLength(2);
+    expect(sections[0]).not.toContain('lang=');
+    expect(sections[1]).toContain('lang="fr"');
+    expect(html).toContain('Taddart n At Ɛisi.');
+    expect(html).not.toContain('lang="ta"');
   });
 });

@@ -59,6 +59,19 @@ describe('alternates — languages et canonical', () => {
     });
   });
 
+  it('fr,ar,en,ta : la clé hreflang de ta est kab (ta est le tamoul en BCP 47), l’URL reste /ta', () => {
+    langues('fr,ar,en,ta');
+    const { languages } = alternates('ta', '/resultats').alternates ?? {};
+    expect(languages).toEqual({
+      fr: '/resultats',
+      ar: '/ar/resultats',
+      en: '/en/resultats',
+      kab: '/ta/resultats',
+      'x-default': '/resultats',
+    });
+    expect(alternates('ta', '/').alternates?.canonical).toBe('/ta');
+  });
+
   it('canonical : chemin localisé dans la langue de la page, accueil compris', () => {
     langues('fr,ar,en');
     expect(alternates('fr', '/').alternates?.canonical).toBe('/');
