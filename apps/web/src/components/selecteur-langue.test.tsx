@@ -7,14 +7,22 @@ vi.mock('next/navigation', () => ({
   usePathname: () => navigationMock.pathname,
 }));
 
-import { NOMS_COURTS_LANGUES, NOMS_LANGUES, type Langue } from '@azzel/shared';
+import { NOMS_COURTS_LANGUES, type Langue } from '@azzel/shared';
 
 import { SelecteurLangue } from './selecteur-langue';
 
-function rendre(langue: Langue = 'fr', langues: readonly Langue[] = ['fr', 'ar', 'en']): string {
+function rendre(
+  langue: Langue = 'fr',
+  langues: readonly Langue[] = ['fr', 'ar', 'en', 'ta'],
+): string {
   return renderToStaticMarkup(
     <SelecteurLangue langue={langue} langues={langues} libelle="Langue" />,
   );
+}
+
+/** Partie hors repli <noscript> : ce que voit un navigateur avec JavaScript. */
+function avecScript(html: string): string {
+  return html.replace(/<noscript>.*<\/noscript>/s, '');
 }
 
 describe('SelecteurLangue', () => {
@@ -22,69 +30,83 @@ describe('SelecteurLangue', () => {
     navigationMock.pathname = '/';
   });
 
-  it('un lien par langue active, libellé dans sa propre langue, avec son lang', () => {
-    const html = rendre();
-    expect(html).toMatch(/<a[^>]*lang="fr"[^>]*><span class="selecteur-langue__nom">Français<\/span>/);
-    expect(html).toMatch(/<a[^>]*lang="ar"[^>]*><span class="selecteur-langue__nom">العربية<\/span>/);
-    expect(html).toMatch(/<a[^>]*lang="en"[^>]*><span class="selecteur-langue__nom">English<\/span>/);
-    expect(html).toContain('<nav class="selecteur-langue" aria-label="Langue">');
+  it('un <select> dont le nom accessible est le libellé', () => {
+    const html = avecScript(rendre());
+    expect(html).toMatch(/<select[^>]*class="selecteur-langue__select"[^>]*aria-label="Langue"/);
+    expect((html.match(/<select/g) ?? []).length).toBe(1);
+    expect(html).not.toContain('<a ');
   });
 
-  it('accueil : liens vers /, /ar, /en', () => {
-    const html = rendre();
-    expect(html).toContain('href="/"');
-    expect(html).toContain('href="/ar"');
-    expect(html).toContain('href="/en"');
+  it('une option par langue active, nommée dans sa propre langue, avec son lang', () => {
+    const html = avecScript(rendre());
+    expect(html).toContain('<option value="fr" lang="fr"');
+    expect(html).toContain('<option value="ar" lang="ar"');
+    expect(html).toContain('<option value="en" lang="en"');
+    expect(html).toMatch(/<option value="fr"[^>]*>Français<\/option>/);
+    expect(html).toMatch(/<option value="ar"[^>]*>العربية<\/option>/);
+    expect(html).toMatch(/<option value="en"[^>]*>English<\/option>/);
   });
 
-  it('conserve la page courante : /ar/region → /region, /ar/region, /en/region', () => {
-    navigationMock.pathname = '/ar/region';
-    const html = rendre('ar');
-    expect(html).toContain('href="/region"');
-    expect(html).toContain('href="/ar/region"');
-    expect(html).toContain('href="/en/region"');
+  it('amazigh : valeur ta, libellé « Tamaziɣt », attribut lang="kab"', () => {
+    expect(avecScript(rendre())).toMatch(/<option value="ta" lang="kab"[^>]*>Tamaziɣt<\/option>/);
   });
 
-  it('page française sans préfixe : /resultats → /ar/resultats', () => {
-    navigationMock.pathname = '/resultats';
-    expect(rendre()).toContain('href="/ar/resultats"');
-  });
-
-  it('aria-current sur la seule langue active', () => {
-    navigationMock.pathname = '/ar';
-    const html = rendre('ar');
-    expect((html.match(/aria-current="true"/g) ?? []).length).toBe(1);
-    expect(html).toMatch(
-      /<a[^>]*aria-current="true"[^>]*><span class="selecteur-langue__nom">العربية<\/span>/,
-    );
+  it('la langue courante est la seule sélectionnée', () => {
+    for (const langue of ['fr', 'ar', 'en', 'ta'] as const) {
+      const html = avecScript(rendre(langue));
+      expect((html.match(/selected=""/g) ?? []).length).toBe(1);
+      expect(html).toMatch(new RegExp(`<option value="${langue}"[^>]*selected=""`));
+    }
   });
 
   it('n’affiche que les langues passées (langue inactive absente)', () => {
     const html = rendre('fr', ['fr', 'ar']);
     expect(html).not.toContain('English');
-    expect(html).not.toContain('href="/en"');
+    expect(html).not.toContain('Tamaziɣt');
+    expect(html).not.toContain('value="en"');
   });
 
-  it('aria-label = nom complet de la langue, sur chaque lien', () => {
+  it('n’affiche plus les codes courts', () => {
     const html = rendre();
-    expect(html).toMatch(/<a[^>]*lang="fr"[^>]*aria-label="Français"/);
-    expect(html).toMatch(/<a[^>]*lang="ar"[^>]*aria-label="العربية"/);
-    expect(html).toMatch(/<a[^>]*lang="en"[^>]*aria-label="English"/);
-  });
-
-  it('rend le code court, masqué aux technologies d’assistance, à côté du nom', () => {
-    const html = rendre();
-    for (const code of ['FR', 'ع', 'EN']) {
-      expect(html).toContain(`<span class="selecteur-langue__code" aria-hidden="true">${code}</span>`);
+    for (const code of Object.values(NOMS_COURTS_LANGUES)) {
+      expect(html).not.toContain(`>${code}<`);
     }
-    expect((html.match(/selecteur-langue__code/g) ?? []).length).toBe(3);
-    expect((html.match(/selecteur-langue__nom/g) ?? []).length).toBe(3);
+    expect(html).not.toContain('selecteur-langue__code');
+    expect(html).not.toContain('selecteur-langue__nom');
+  });
+});
+
+describe('SelecteurLangue — repli sans JavaScript (<noscript>)', () => {
+  beforeEach(() => {
+    navigationMock.pathname = '/';
   });
 
-  it('les codes viennent de NOMS_COURTS_LANGUES, le nom accessible de NOMS_LANGUES', () => {
-    const html = rendre('fr', ['fr', 'en']);
-    expect(html).toContain(`aria-hidden="true">${NOMS_COURTS_LANGUES.fr}</span>`);
-    expect(html).toContain(`aria-label="${NOMS_LANGUES.en}"`);
-    expect(html).not.toContain(NOMS_COURTS_LANGUES.ar);
+  const repli = (html: string) => html.match(/<noscript>(.*)<\/noscript>/s)?.[1] ?? '';
+
+  it('liens vers la même page dans chaque langue, accueil : /, /ar, /en, /ta', () => {
+    const html = repli(rendre());
+    for (const href of ['/', '/ar', '/en', '/ta']) expect(html).toContain(`href="${href}"`);
+    expect(html).toContain('<nav class="selecteur-langue__repli" aria-label="Langue">');
+  });
+
+  it('conserve la page courante : /ar/region → /region, /ar/region, /en/region, /ta/region', () => {
+    navigationMock.pathname = '/ar/region';
+    const html = repli(rendre('ar'));
+    for (const href of ['/region', '/ar/region', '/en/region', '/ta/region']) {
+      expect(html).toContain(`href="${href}"`);
+    }
+  });
+
+  it('page française sans préfixe : /resultats → /ar/resultats', () => {
+    navigationMock.pathname = '/resultats';
+    expect(repli(rendre())).toContain('href="/ar/resultats"');
+  });
+
+  it('lang et hrefLang = balise de la langue (kab pour ta), aria-current sur la seule langue active', () => {
+    navigationMock.pathname = '/ar';
+    const html = repli(rendre('ar'));
+    expect(html).toMatch(/<a[^>]*href="\/ta"[^>]*lang="kab"[^>]*hrefLang="kab"[^>]*>Tamaziɣt<\/a>/);
+    expect((html.match(/aria-current="true"/g) ?? []).length).toBe(1);
+    expect(html).toMatch(/<a[^>]*aria-current="true"[^>]*>العربية<\/a>/);
   });
 });

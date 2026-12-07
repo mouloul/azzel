@@ -46,14 +46,15 @@ describe('cibles tactiles ≥ 44 px (UX-DR-23, I6 revue épopée 10)', () => {
     expect(regleCss).toMatch(/align-items:\s*center/);
   });
 
-  it('en-tête mobile discret (< 640 px) : langue 44 × 44 px, thème à deux options en réduction, sans propriété physique', () => {
+  it('en-tête mobile discret (< 640 px) : langue en pastille de 32 px dans une boîte de 44 px, thème à deux options en réduction, sans propriété physique', () => {
     const css = readFileSync(fileURLToPath(new URL('./globals.css', import.meta.url)), 'utf8');
     const debut = css.indexOf('@media (max-width: 639px) {\n  .header-actions');
     expect(debut, 'bloc mobile de l’en-tête introuvable').toBeGreaterThan(-1);
     const bloc = css.slice(debut, css.indexOf('\n}\n', debut));
-    expect(bloc).toMatch(/\.selecteur-langue__lien \{[^}]*min-block-size: 44px;[^}]*min-inline-size: 44px/);
-    expect(bloc).toMatch(/\.selecteur-langue__nom \{\s*display: none/);
-    expect(bloc).toMatch(/\.selecteur-langue__code \{\s*display: inline/);
+    // Liste de langues : la boîte du <select> reste à 44 px (min-block-size de la règle de base),
+    // la pastille visible de 32 px = 44 px − 2 × 6 px de bordure transparente.
+    expect(bloc).toMatch(/\.selecteur-langue \{\s*--selecteur-marge: 6px/);
+    expect(bloc).toMatch(/\.selecteur-langue__select \{[^}]*font-size: 16px/);
     // Demande PO du 07/12/2026 : les deux boutons radio restent visibles (l'option cochée n'est plus masquée)…
     expect(bloc).not.toMatch(/theme-switch__option:has\(input:checked\)/);
     // … en pastille de 32 px, zone tactile prolongée à 44 px de haut (32 + 2 × 6).
@@ -62,6 +63,18 @@ describe('cibles tactiles ≥ 44 px (UX-DR-23, I6 revue épopée 10)', () => {
     expect(bloc).not.toMatch(/[\s;{](left|right|margin-left|margin-right|padding-left|padding-right):/);
     // Pas de graisse 700 ni de nouvelle police dans le bloc.
     expect(bloc).not.toMatch(/font-weight:\s*700|font-family/);
+  });
+
+  it('sélecteur de langue (liste déroulante) : boîte tactile ≥ 44 px, pastille dessinée dans la boîte', () => {
+    const select = regle('./globals.css', '.selecteur-langue__select');
+    expect(select, 'règle .selecteur-langue__select introuvable').not.toBe('');
+    expect(select).toMatch(/min-block-size: 44px/);
+    expect(select).toMatch(/border-block: var\(--selecteur-marge\) solid transparent/);
+    expect(select).toMatch(/background-clip: padding-box/);
+    // La marge est nulle par défaut (desktop : pastille de 44 px comme la bascule de thème).
+    expect(regle('./globals.css', '.selecteur-langue')).toMatch(/--selecteur-marge: 0px/);
+    // Repli sans JavaScript : liens de 48 px de haut.
+    expect(regle('./globals.css', '.selecteur-langue__lien')).toMatch(/min-block-size: 48px/);
   });
 
   it('menu hamburger (< 960 px) : bouton 44 × 44 px, liens de 48 px, masqué à partir de 960 px', () => {
