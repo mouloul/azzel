@@ -324,3 +324,14 @@ describe('section parcours — variation possible et GPX téléchargeable (retou
     expect(panneau(html, 0)).not.toContain('/api/parcours/longue/gpx');
   });
 });
+
+describe('section parcours accueil — libellés du sélecteur traduits (décision PO du 07/12/2026)', () => {
+  it('ar : noms d’épreuves du dictionnaire ; fr : nom court d’origine', () => {
+    const libelles = (html: string) =>
+      [...html.matchAll(/<label[^>]*aa-parcours-accueil__libelle[^>]*>([^<]*)<\/label>/g)].map((m) => m[1]);
+    const ar = renderToStaticMarkup(<SectionParcours langue="ar" view={VUE_ACTUELLE} />);
+    expect(libelles(ar)).toEqual(['سباق 28 كم', 'سباق 13 كم']);
+    const fr = renderToStaticMarkup(<SectionParcours langue="fr" view={VUE_ACTUELLE} />);
+    expect(libelles(fr)[0]).toBe('Le 28 km');
+  });
+});

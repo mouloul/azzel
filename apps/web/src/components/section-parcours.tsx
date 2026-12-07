@@ -422,7 +422,7 @@ export function SectionParcours({
                       data-libelle={rang}
                       htmlFor={`parcours-accueil-${epreuve.slug}`}
                     >
-                      {nomCourt(epreuve.nom)}
+                      {nomEpreuveTraduit(langue, epreuve.slug) ?? nomCourt(epreuve.nom)}
                     </label>
                   </div>
                 ))}

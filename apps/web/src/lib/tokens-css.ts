@@ -29,18 +29,42 @@ const SITE_ARABIC_FONT_FILES = [
 ] as const;
 
 /**
- * Plage de caractères du fichier arabe (story 13.3.4) : lettres arabes de base,
- * voyelles brèves, tatweel, ponctuation arabe et liants. Identique à
- * ARABE_UNICODES de scripts/sous-ensemble-polices.sh. Le reste (chiffres
- * arabo-indiens, lettres persanes ou ourdoues) n'est pas dans le fichier et
- * retombe sur la pile (Inter, système).
+ * Plage de caractères du fichier arabe (story 13.3.4) : espaces, lettres arabes
+ * de base, voyelles brèves, tatweel, ponctuation arabe et liants. Identique à
+ * ARABE_UNICODES de scripts/sous-ensemble-polices.sh. Les espaces y sont : sans
+ * eux, chaque espace d'un texte arabe en gras tirait Inter 600 ou 700 (20 Ko
+ * chacune) en plus de Plex Arabic. Le reste (chiffres, ponctuation latine,
+ * chiffres arabo-indiens, lettres persanes ou ourdoues) n'est pas dans le
+ * fichier et retombe sur la pile (Inter Companion, Arial, système).
  */
 export const ARABIC_UNICODE_RANGE =
-  'U+0621-064A,U+064B-0652,U+0640,U+060C,U+061B,U+061F,U+200C-200F';
+  'U+0020,U+00A0,U+0621-064A,U+064B-0652,U+0640,U+060C,U+061B,U+061F,U+200C-200F';
 
-/** Pile arabe : Plex Arabic pour l'arabe, Inter pour le latin et les chiffres. */
+/**
+ * « Inter Companion » : l'Inter de la pile arabe, à la place d'« Inter ».
+ * - 400 et 500 : les fichiers d'Inter, sans `unicode-range` (même octets, même
+ *   téléchargement partagé que sur le reste du site).
+ * - 600 et 700 : sous-ensembles ne portant que les chiffres et la ponctuation de
+ *   base (6 Ko chacun au lieu de 21), identiques à CHIFFRES_UNICODES de
+ *   scripts/sous-ensemble-polices.sh. Les nombres d'un texte arabe en gras
+ *   (dates, durées, distances, téléphone) tiraient jusque-là Inter 600 et 700 en
+ *   entier. Les lettres latines en gras (« GPX ») et les rares caractères
+ *   qu'Inter n'a pas (espace fine U+202F, ▼) retombent sur « Inter Fallback »
+ *   (Arial) : « Inter » complète, sans `unicode-range`, serait téléchargée dès
+ *   le premier de ces caractères.
+ */
+export const DIGITS_UNICODE_RANGE = 'U+0021-0040,U+00B7,U+00D7,U+2013-2014,U+2026,U+2212';
+
+const SITE_COMPANION_FONT_FILES = [
+  { weight: '400', file: 'inter-latin-400-normal.woff2', range: null },
+  { weight: '500', file: 'inter-latin-500-normal.woff2', range: null },
+  { weight: '600', file: 'inter-latin-chiffres-600-normal.woff2', range: DIGITS_UNICODE_RANGE },
+  { weight: '700', file: 'inter-latin-chiffres-700-normal.woff2', range: DIGITS_UNICODE_RANGE },
+] as const;
+
+/** Pile arabe : Plex Arabic pour l'arabe, Inter Companion pour le latin et les chiffres. */
 const ARABIC_FONT_STACK =
-  '"IBM Plex Sans Arabic", Inter, "Inter Fallback", system-ui, -apple-system, "Segoe UI", sans-serif';
+  '"IBM Plex Sans Arabic", "Inter Companion", "Inter Fallback", system-ui, -apple-system, "Segoe UI", sans-serif';
 
 const SITE_FONT_FALLBACKS = [
   {
@@ -106,11 +130,15 @@ function fontFaceDeclarations(): string {
     ({ family, weight, file }) =>
       `@font-face{font-family:'${family}';font-weight:${weight};font-style:normal;font-display:swap;src:url('${SITE_FONT_BASE}${file}') format('woff2');unicode-range:${ARABIC_UNICODE_RANGE}}`,
   );
+  const companion = SITE_COMPANION_FONT_FILES.map(
+    ({ weight, file, range }) =>
+      `@font-face{font-family:'Inter Companion';font-weight:${weight};font-style:normal;font-display:swap;src:url('${SITE_FONT_BASE}${file}') format('woff2')${range === null ? '' : `;unicode-range:${range}`}}`,
+  );
   const fallbacks = SITE_FONT_FALLBACKS.map(
     ({ family, src, ascentOverride, descentOverride, lineGapOverride, sizeAdjust }) =>
       `@font-face{font-family:'${family}';font-style:normal;font-weight:100 900;src:${src};ascent-override:${ascentOverride};descent-override:${descentOverride};line-gap-override:${lineGapOverride};size-adjust:${sizeAdjust}}`,
   );
-  return [...faces, ...arabic, ...fallbacks].join('\n');
+  return [...faces, ...arabic, ...companion, ...fallbacks].join('\n');
 }
 
 function sitePaletteDeclarations(): string {
