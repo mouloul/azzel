@@ -23,6 +23,7 @@ import { LocalDiskProofStore } from '@/modules/inscriptions/proof-store';
 import { createInscriptionsStore, type InscriptionsStore } from '@/modules/inscriptions/store';
 
 import {
+  INSCRIPTION_RECUE_SUBJECT,
   RAPPEL_J7_SUBJECT,
   readRunnersAppUrl,
 } from './email-contents';
@@ -215,6 +216,7 @@ describe.skipIf(testUrls === null)('notifications — intégration Postgres (bas
       destinataire: string;
       type: string;
       payload: Record<string, unknown>;
+      locale: string;
       statut: string;
       attempts: number;
       last_error: string | null;
@@ -224,7 +226,7 @@ describe.skipIf(testUrls === null)('notifications — intégration Postgres (bas
     }[]
   > {
     return sql`
-      SELECT id, destinataire, type, payload, statut, attempts, last_error,
+      SELECT id, destinataire, type, payload, locale, statut, attempts, last_error,
              next_attempt_at, sent_at, created_at
       FROM email_outbox
       WHERE organisation_id = ${organisationId}
@@ -246,7 +248,11 @@ describe.skipIf(testUrls === null)('notifications — intégration Postgres (bas
     expect(row?.type).toBe('inscription_recue');
     expect(row?.statut).toBe('pending');
     expect(row?.destinataire).toBe(session.email);
-    expect(row?.payload).toEqual({ prenom: 'Yani', epreuve: 'Le 28 km' });
+    expect(row?.payload).toEqual({
+      prenom: 'Yani',
+      epreuve: 'Le 28 km',
+      epreuveSlug: 'longue',
+    });
     expect(row?.attempts).toBe(0);
     expect(row?.sent_at).toBeNull();
   });
@@ -282,7 +288,11 @@ describe.skipIf(testUrls === null)('notifications — intégration Postgres (bas
       (row) => row.destinataire === valideSession.email && row.type === 'dossier_valide',
     );
     expect(validation).toBeDefined();
-    expect(validation?.payload).toEqual({ prenom: 'Yani', epreuve: 'Le 28 km' });
+    expect(validation?.payload).toEqual({
+      prenom: 'Yani',
+      epreuve: 'Le 28 km',
+      epreuveSlug: 'longue',
+    });
     expect(validation?.statut).toBe('pending');
 
     const refus = rows.find(
@@ -292,6 +302,7 @@ describe.skipIf(testUrls === null)('notifications — intégration Postgres (bas
     expect(refus?.payload).toEqual({
       prenom: 'Iness',
       epreuve: 'Le 28 km',
+      epreuveSlug: 'longue',
       motif: 'Reçu de paiement illisible',
     });
   });
@@ -747,6 +758,197 @@ describe.skipIf(testUrls === null)('notifications — intégration Postgres (bas
       `;
       await sql`DELETE FROM account WHERE email LIKE 'page-j7-%@test.azzel'`;
     }
+  });
+
+  // ---- Story 13.5.2 — langue figée à la mise en file ----------------------
+
+  async function setLocale(session: SessionRecord, locale: string): Promise<void> {
+    await sql`UPDATE account SET locale = ${locale} WHERE id = ${session.accountId}`;
+  }
+
+  async function sessionArabe(): Promise<SessionRecord> {
+    const session = await createSession();
+    await setLocale(session, 'ar');
+    return session;
+  }
+
+  function rowsOf(rows: Awaited<ReturnType<typeof outboxRows>>, session: SessionRecord, type: string) {
+    return rows.filter((row) => row.destinataire === session.email && row.type === type);
+  }
+
+  it('story 13.5.2 — la colonne locale vaut fr par défaut et refuse une langue inconnue', async () => {
+    const insere = await sql<{ locale: string }[]>`
+      INSERT INTO email_outbox (organisation_id, destinataire, type, payload)
+      VALUES (${organisationId}, 'ancienne@test.azzel', 'rappel_j7', '{"prenom":"Yani","dateCourse":"2027-03-26"}'::jsonb)
+      RETURNING locale
+    `;
+    expect(insere[0]?.locale).toBe('fr');
+    await expect(sql`
+      INSERT INTO email_outbox (organisation_id, destinataire, type, payload, locale)
+      VALUES (${organisationId}, 'x@test.azzel', 'rappel_j7', '{}'::jsonb, 'de')
+    `).rejects.toThrow();
+  });
+
+  it('story 13.5.2 — insertOutboxEmail (inscription_recue) fige account.locale ; fr par défaut ; epreuveSlug dans le payload', async () => {
+    const arabe = await sessionArabe();
+    await submitInscription(arabe, validInput(), { store, triggerOutbox: noTrigger });
+    const francais = await createSession();
+    await submitInscription(francais, validInput(), { store, triggerOutbox: noTrigger });
+
+    const rows = await outboxRows();
+    const ligneAr = rowsOf(rows, arabe, 'inscription_recue')[0];
+    expect(ligneAr?.locale).toBe('ar');
+    expect(ligneAr?.payload.epreuveSlug).toBe('longue');
+    expect(rowsOf(rows, francais, 'inscription_recue')[0]?.locale).toBe('fr');
+  });
+
+  it('story 13.5.2 — création depuis /ar sur un compte encore fr : l’accusé part en arabe ; une modification garde la langue du compte', async () => {
+    const session = await createSession();
+    await submitInscription(session, { ...validInput(), langue: 'ar' }, { store, triggerOutbox: noTrigger });
+    expect(rowsOf(await outboxRows(), session, 'inscription_recue')[0]?.locale).toBe('ar');
+
+    const autre = await createSession();
+    await submitInscription(autre, validInput(), { store, triggerOutbox: noTrigger });
+    await sql`DELETE FROM email_outbox WHERE destinataire = ${autre.email}`;
+    await submitInscription(autre, { ...validInput(), langue: 'ar' }, { store, triggerOutbox: noTrigger });
+    for (const ligne of rowsOf(await outboxRows(), autre, 'inscription_recue')) {
+      expect(ligne.locale).toBe('fr');
+    }
+  });
+
+  it('story 13.5.2 — insertOutboxEmail (décisions) fige account.locale pour dossier_valide et dossier_refuse', async () => {
+    const valide = await sessionArabe();
+    await submitInscription(valide, validInput(), { store, triggerOutbox: noTrigger });
+    await completerDossier(valide);
+    await decideDossier(await organisateurSession(), await coureurIdFor(valide.accountId), {
+      decision: 'valider',
+    }, { store, triggerOutbox: noTrigger });
+
+    const refuse = await sessionArabe();
+    await submitInscription(refuse, validInput({ prenom: 'Iness' }), {
+      store,
+      triggerOutbox: noTrigger,
+    });
+    await completerDossier(refuse);
+    await decideDossier(
+      await organisateurSession(),
+      await coureurIdFor(refuse.accountId),
+      { decision: 'refuser', motif: 'Reçu illisible' },
+      { store, triggerOutbox: noTrigger },
+    );
+
+    const rows = await outboxRows();
+    const ligneValide = rowsOf(rows, valide, 'dossier_valide')[0];
+    const ligneRefus = rowsOf(rows, refuse, 'dossier_refuse')[0];
+    expect(ligneValide?.locale).toBe('ar');
+    expect(ligneValide?.payload.epreuveSlug).toBe('longue');
+    expect(ligneRefus?.locale).toBe('ar');
+    expect(ligneRefus?.payload.epreuveSlug).toBe('longue');
+  });
+
+  it('story 13.5.2 — SQL direct du store : rappel_preuve et inscription_expiree figent account.locale', async () => {
+    const session = await sessionArabe();
+    await submitInscription(session, validInput(), { store, triggerOutbox: noTrigger });
+    const coureurId = await coureurIdFor(session.accountId);
+    await sql`
+      UPDATE coureur SET preuve_due_at = now() + interval '20 hours' WHERE id = ${coureurId}
+    `;
+    await store.enfilerRappelsPreuve(new Date());
+    await sql`
+      UPDATE coureur SET preuve_due_at = now() - interval '1 minute' WHERE id = ${coureurId}
+    `;
+    await store.expirerInscriptionsEchues(new Date());
+
+    const rows = await outboxRows();
+    expect(rowsOf(rows, session, 'rappel_preuve')[0]?.locale).toBe('ar');
+    expect(rowsOf(rows, session, 'inscription_expiree')[0]?.locale).toBe('ar');
+  });
+
+  it('story 13.5.2 — insertRappelJ7 fige account.locale (ar) et repasse sur fr par défaut', async () => {
+    const arabe = await sessionArabe();
+    const francais = await createSession();
+    const payload = { prenom: 'Yani', dateCourse: '2027-03-26' };
+    await outbox.insertRappelJ7(organisationId, { destinataire: arabe.email, payload });
+    await outbox.insertRappelJ7(organisationId, { destinataire: francais.email, payload });
+    // Rejeu : la clé d'unicité n'inclut pas la langue, aucun doublon.
+    const rejeu = await outbox.insertRappelJ7(organisationId, {
+      destinataire: arabe.email,
+      payload,
+    });
+    expect(rejeu).toBe(false);
+
+    const rows = await outboxRows();
+    expect(rowsOf(rows, arabe, 'rappel_j7')).toHaveLength(1);
+    expect(rowsOf(rows, arabe, 'rappel_j7')[0]?.locale).toBe('ar');
+    expect(rowsOf(rows, francais, 'rappel_j7')[0]?.locale).toBe('fr');
+  });
+
+  it('story 13.5.2 — ligne ancienne (locale par défaut) : envoi en français, liens sans préfixe, sans erreur', async () => {
+    await sql`
+      INSERT INTO email_outbox (organisation_id, destinataire, type, payload)
+      VALUES (
+        ${organisationId}, 'ancienne@test.azzel', 'inscription_recue',
+        '{"prenom":"Yani","epreuve":"Le 28 km"}'::jsonb
+      )
+    `;
+    const envoyes: { subject: string; text: string; html: string }[] = [];
+    const resume = await processOutbox(10, {
+      store: outbox,
+      send: async (_to, subject, text, html) => {
+        envoyes.push({ subject, text, html });
+      },
+    });
+    expect(resume.failed).toBe(0);
+    expect(envoyes).toHaveLength(1);
+    expect(envoyes[0]?.html).toContain('lang="fr"');
+    expect(envoyes[0]?.html).not.toContain('dir="rtl"');
+    expect(envoyes[0]?.html).toContain('/espace-coureur');
+    expect(envoyes[0]?.html).not.toContain('/ar/espace-coureur');
+  });
+
+  it('story 13.5.2 — ligne figée : mise en file en arabe, locale du compte repassée à fr, envoi en arabe avec lien /ar/espace-coureur', async () => {
+    const session = await sessionArabe();
+    await submitInscription(session, validInput(), { store, triggerOutbox: noTrigger });
+    await setLocale(session, 'fr');
+
+    const envoyes: { to: string; subject: string; text: string; html: string }[] = [];
+    const resume = await processOutbox(10, {
+      store: outbox,
+      send: async (to, subject, text, html) => {
+        envoyes.push({ to, subject, text, html });
+      },
+    });
+    expect(resume.failed).toBe(0);
+    const mien = envoyes.find((message) => message.to === session.email);
+    expect(mien).toBeDefined();
+    expect(mien?.html).toContain('lang="ar" dir="rtl"');
+    expect(mien?.html).toContain('/ar/espace-coureur');
+    expect(mien?.text).toContain('/ar/espace-coureur');
+    expect(mien?.subject).not.toBe(INSCRIPTION_RECUE_SUBJECT);
+  });
+
+  it('story 13.8 — ligne en anglais : mise en file avec locale en, envoi en anglais avec lien /en/espace-coureur', async () => {
+    const session = await createSession();
+    await setLocale(session, 'en');
+    await submitInscription(session, validInput(), { store, triggerOutbox: noTrigger });
+    expect(rowsOf(await outboxRows(), session, 'inscription_recue')[0]?.locale).toBe('en');
+    await setLocale(session, 'fr');
+
+    const envoyes: { to: string; subject: string; text: string; html: string }[] = [];
+    const resume = await processOutbox(10, {
+      store: outbox,
+      send: async (to, subject, text, html) => {
+        envoyes.push({ to, subject, text, html });
+      },
+    });
+    expect(resume.failed).toBe(0);
+    const mien = envoyes.find((message) => message.to === session.email);
+    expect(mien).toBeDefined();
+    expect(mien?.html).toContain('<html lang="en">');
+    expect(mien?.html).not.toContain('dir=');
+    expect(mien?.html).toContain('/en/espace-coureur');
+    expect(mien?.text).toContain('/en/espace-coureur');
+    expect(mien?.subject).toBe('Azzel — we have received your registration');
   });
 
   it('poison (attempts ≥ 5) : exclu de la file, ligne visible en base, comptée par le CLI', async () => {

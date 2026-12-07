@@ -44,6 +44,7 @@ import {
 } from './errors';
 import {
   acceptDocuments,
+  getAcceptancesState,
   decideDossier,
   normalizeAcceptancesInput,
   submitInscription,
@@ -891,6 +892,133 @@ describe('acceptDocuments — service avec store stubbé', () => {
       acceptDocuments(session, { decharge: true, reglement: true }, { store }),
     ).rejects.toThrow('Aucune édition configurée');
     expect(store.acceptDocuments).not.toHaveBeenCalled();
+  });
+
+  // Story 13.6 — la langue de la page est transmise au store, validée ; jamais
+  // un champ `locale` du client. Le store décide si la traduction était à jour.
+  it('langue ar du corps : transmise au store, versions toujours celles du store', async () => {
+    const store = buildStore();
+    const result = await acceptDocuments(
+      session,
+      { decharge: true, reglement: true, langue: 'ar' },
+      { store },
+    );
+    expect(store.acceptDocuments).toHaveBeenCalledWith({
+      organisationId: session.organisationId,
+      accountId: session.accountId,
+      editionId: 'edition-1',
+      langue: 'ar',
+    });
+    expect(result.decharge.version).toBe('v1');
+  });
+
+  it('langue falsifiée (« xx ») ou absente : le store reçoit le français (aucune langue)', async () => {
+    for (const corps of [{ langue: 'xx' }, { langue: 42 }, { langue: 'fr' }, {}]) {
+      const store = buildStore();
+      await acceptDocuments(session, { decharge: true, reglement: true, ...corps }, { store });
+      expect(store.acceptDocuments).toHaveBeenCalledWith({
+        organisationId: session.organisationId,
+        accountId: session.accountId,
+        editionId: 'edition-1',
+      });
+    }
+  });
+
+  it('un champ locale / decharge_locale envoyé par le client est ignoré', async () => {
+    const store = buildStore();
+    await acceptDocuments(
+      session,
+      { decharge: true, reglement: true, locale: 'ar', dechargeLocale: 'ar', reglement_locale: 'ar' },
+      { store },
+    );
+    expect(store.acceptDocuments).toHaveBeenCalledWith({
+      organisationId: session.organisationId,
+      accountId: session.accountId,
+      editionId: 'edition-1',
+    });
+  });
+});
+
+describe('getAcceptancesState — traductions à jour (story 13.6)', () => {
+  const session: SessionRecord = {
+    accountId: 'account-1',
+    organisationId: 'org-1',
+    email: 'coureur@exemple.dz',
+    role: 'coureur',
+    createdAt: new Date('2026-10-01T10:00:00.000Z'),
+  };
+  const DOCUMENTS = [
+    { id: 'd1', organisationId: 'org-1', slug: 'decharge', version: 'v2', content: 'Texte FR décharge', updatedAt: new Date() },
+    { id: 'd2', organisationId: 'org-1', slug: 'reglement', version: 'v3', content: 'Texte FR règlement', updatedAt: new Date() },
+  ];
+
+  function buildStore(traductions: { slug: string; sourceVersion: string }[]) {
+    const store = {
+      findCurrentEdition: vi.fn(async () => ({
+        id: 'edition-1',
+        organisationId: 'org-1',
+        slug: '2027',
+        nom: 'Édition 2027',
+        dateCourse: RACE_DATE,
+        registrationClosesAt: new Date('2100-01-01T00:00:00.000Z'),
+        capacite: 600,
+        seuilAffichagePlaces: 200,
+        capaciteHebergement: 200,
+        prixDossardDa: 2000,
+        prixHebergementDa: 1500,
+        delaiPreuveHeures: 48,
+        dateCoursePublique: false,
+      })),
+      findDocuments: vi.fn(async () => DOCUMENTS),
+      findCoureurByAccount: vi.fn(async () => null),
+      findDocumentTraductions: vi.fn(async () =>
+        traductions.map((t) => ({
+          slug: t.slug,
+          locale: 'ar' as const,
+          titre: `عنوان ${t.slug}`,
+          content: `نص ${t.slug}`,
+          sourceVersion: t.sourceVersion,
+        })),
+      ),
+    };
+    return store as unknown as InscriptionsStore & typeof store;
+  }
+
+  it('ar, traductions à jour : traduction jointe à chaque document, français conservé', async () => {
+    const store = buildStore([
+      { slug: 'decharge', sourceVersion: 'v2' },
+      { slug: 'reglement', sourceVersion: 'v3' },
+    ]);
+    const state = await getAcceptancesState(session, { store }, 'ar');
+    expect(store.findDocumentTraductions).toHaveBeenCalledWith('org-1', 'ar');
+    expect(state.documents[0]).toMatchObject({
+      slug: 'decharge',
+      version: 'v2',
+      content: 'Texte FR décharge',
+      traduction: { langue: 'ar', titre: 'عنوان decharge', content: 'نص decharge' },
+    });
+  });
+
+  it('ar, traduction périmée (source_version ≠ version) : pas de traduction pour ce document', async () => {
+    const store = buildStore([
+      { slug: 'decharge', sourceVersion: 'v2' },
+      { slug: 'reglement', sourceVersion: 'v2' },
+    ]);
+    const state = await getAcceptancesState(session, { store }, 'ar');
+    expect(state.documents.find((d) => d.slug === 'decharge')?.traduction).toBeDefined();
+    expect(state.documents.find((d) => d.slug === 'reglement')?.traduction).toBeUndefined();
+  });
+
+  it('ar, aucune traduction : français seul', async () => {
+    const state = await getAcceptancesState(session, { store: buildStore([]) }, 'ar');
+    expect(state.documents.every((d) => d.traduction === undefined)).toBe(true);
+  });
+
+  it('fr : aucune lecture de traduction, état identique à l’existant', async () => {
+    const store = buildStore([{ slug: 'decharge', sourceVersion: 'v2' }]);
+    const state = await getAcceptancesState(session, { store });
+    expect(store.findDocumentTraductions).not.toHaveBeenCalled();
+    expect(state.documents.every((d) => !('traduction' in d))).toBe(true);
   });
 });
 

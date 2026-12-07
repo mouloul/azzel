@@ -57,6 +57,18 @@ export interface ContenuInput {
 /** Marqueur des seeds provisoires : le comité doit confirmer les faits 2027. */
 export const BALISE_A_CONFIRMER = 'à confirmer par le comité';
 
+/**
+ * Langues qui portent une traduction saisie en base (story 13.7). Le français
+ * reste dans `contenu_vitrine` : il n'a pas de traduction.
+ */
+export const LOCALES_TRADUITES = ['ar', 'en', 'ta'] as const;
+
+export type LocaleTraduite = (typeof LOCALES_TRADUITES)[number];
+
+export function isLocaleTraduite(raw: string): raw is LocaleTraduite {
+  return (LOCALES_TRADUITES as readonly string[]).includes(raw);
+}
+
 export function isContenuSlug(raw: string): raw is ContenuSlug {
   return (CONTENU_SLUGS as readonly string[]).includes(raw);
 }

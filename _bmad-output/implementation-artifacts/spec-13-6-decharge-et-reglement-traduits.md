@@ -2,8 +2,8 @@
 title: 'Story 13.6 — Décharge et règlement traduits à titre indicatif'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
-baseline_commit: ''
+status: 'review'
+baseline_commit: '9346251'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
@@ -61,10 +61,10 @@ Voir `cadrage-13-6-13-7.md` § 13.6.
 ## Tasks & Acceptance
 
 **Execution :**
-- [ ] Migration `modules/inscriptions/migrations/0055_documents_traductions.sql` : table, RLS, colonnes de langue sur `coureur`, seed des traductions arabes.
-- [ ] Store et service : lecture de la traduction à jour ; `acceptDocuments` enregistre la langue d'affichage.
-- [ ] Page et formulaire d'acceptations : traduction, mention, accès au français, repli.
-- [ ] Tests : matrice complète, intégration comprise.
+- [x] Migration `modules/inscriptions/migrations/0055_documents_traductions.sql` : table, RLS, colonnes de langue sur `coureur`, seed des traductions arabes.
+- [x] Store et service : lecture de la traduction à jour ; `acceptDocuments` enregistre la langue d'affichage.
+- [x] Page et formulaire d'acceptations : traduction, mention, accès au français, repli.
+- [x] Tests : matrice complète, intégration comprise.
 
 **Acceptance Criteria :**
 - Given la page d'acceptations sous `/ar`, when elle s'affiche, then la traduction arabe est présentée avec la mention « seule la version française fait foi » et un accès direct à la version française.
@@ -79,6 +79,12 @@ Voir `cadrage-13-6-13-7.md` § 13.6.
 - `pnpm test`
 
 ## Implementation Notes
+
+- Implémenteur Sonnet, relu par la session. Migration `0059_documents_traductions.sql` : table `document_traduction` (RLS FORCE alignée sur `document`), colonnes `coureur.decharge_locale` / `reglement_locale` nullables (CHECK fr/ar/en ; NULL se lit `fr`, pas de contrainte de paire avec l'horodatage de 0004 pour ne pas casser les écritures directes), acceptations existantes passées à `fr`, seed arabe (brouillon, relecture 13.9) conditionné au règlement v3 et à la décharge v2.
+- Fraîcheur évaluée par document, dans la transaction d'acceptation ; la langue vient de `langueDuCorps` (page), jamais d'un champ client. Accès au français par un `<details>` imbriqué en `lang="fr" dir="ltr"`, qui ne déverrouille pas la case.
+- `document_traduction` classée dans `TABLES_PRESERVEES` du reset (peuplée par la migration).
+- Suite complète : 1 échec par délai dépassé (5 s) dans `rapports.integration.test.ts`, sous charge, hors périmètre ; le fichier relancé seul passe (8/8).
+- Non vérifié : rendu navigateur de la page d'acceptations sous /ar.
 
 ## Spec Change Log
 

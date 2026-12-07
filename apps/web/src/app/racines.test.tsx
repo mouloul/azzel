@@ -21,6 +21,8 @@ vi.mock('next/navigation', async (importOriginal) => ({
   usePathname: () => '/admin/dossiers',
 }));
 
+import { dictionnaire } from '@azzel/shared';
+
 import LangLayout from './[lang]/layout';
 import AdminLayout from './admin/layout';
 
@@ -60,6 +62,41 @@ describe('racine [lang] — langues actives', () => {
     expect(ar.props.langue).toBe('ar');
     expect(ar.props.languesSelecteur).toEqual(['fr', 'ar']);
     await expect(rendreLang('en')).rejects.toSatisfy(estNotFound);
+  });
+
+  it('fr,ar,en : /en servi en anglais, et en proposé dans le sélecteur', async () => {
+    process.env.AZZEL_LANGUES_ACTIVES = 'fr,ar,en';
+    const en = (await rendreLang('en')) as ReactElement<{ langue: string; languesSelecteur: string[] }>;
+    expect(isValidElement(en)).toBe(true);
+    expect(en.props.langue).toBe('en');
+    expect(en.props.languesSelecteur).toEqual(['fr', 'ar', 'en']);
+  });
+
+  it('fr,en : /en servi, /ar reste une 404', async () => {
+    process.env.AZZEL_LANGUES_ACTIVES = 'fr,en';
+    const en = (await rendreLang('en')) as ReactElement<{ langue: string; languesSelecteur: string[] }>;
+    expect(en.props.langue).toBe('en');
+    expect(en.props.languesSelecteur).toEqual(['fr', 'en']);
+    await expect(rendreLang('ar')).rejects.toSatisfy(estNotFound);
+  });
+
+  it('fr,ar,en,ta : /ta servi en amazigh, sélecteur à quatre langues ; absent de la liste : 404', async () => {
+    process.env.AZZEL_LANGUES_ACTIVES = 'fr,ar,en,ta';
+    const ta = (await rendreLang('ta')) as ReactElement<{ langue: string; languesSelecteur: string[] }>;
+    expect(isValidElement(ta)).toBe(true);
+    expect(ta.props.langue).toBe('ta');
+    expect(ta.props.languesSelecteur).toEqual(['fr', 'ar', 'en', 'ta']);
+    process.env.AZZEL_LANGUES_ACTIVES = 'fr,ar,en';
+    await expect(rendreLang('ta')).rejects.toSatisfy(estNotFound);
+  });
+
+  it('/ta rendu : <html lang="kab" dir="ltr"> (ta est le tamoul en BCP 47), textes amazighs', async () => {
+    process.env.AZZEL_LANGUES_ACTIVES = 'fr,ar,en,ta';
+    const html = renderToStaticMarkup(await rendreLang('ta'));
+    expect(html).toMatch(/^<html lang="kab" dir="ltr"/);
+    expect(html).not.toMatch(/^<html lang="ta"/);
+    expect(html).toContain('<p>contenu</p>');
+    expect(html).toContain(dictionnaire('ta').coquille.logoAria);
   });
 
   it('segment inconnu : 404', async () => {

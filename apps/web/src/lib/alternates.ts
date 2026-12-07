@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 
 import {
   LANGUE_PAR_DEFAUT,
+  baliseLang,
   cheminLocalise,
   dictionnaire,
   estLangue,
@@ -33,7 +34,7 @@ function baseAbsolue(): URL | undefined {
 
 /**
  * Métadonnées de langue d'une page (story 13.1) : `canonical` de la page dans
- * sa langue, `languages` des langues ACTIVES seulement, `x-default` vers le
+ * sa langue, `languages` des langues ACTIVES seulement (clés = balise BCP 47, `kab` pour `ta`), `x-default` vers le
  * français. Une langue inactive n'apparaît donc jamais dans `hreflang`.
  *
  * @param chemin chemin SANS préfixe de langue (`/parcours`, `/` pour l'accueil).
@@ -44,7 +45,7 @@ export function alternates(
 ): Pick<Metadata, 'alternates' | 'metadataBase'> {
   const languages: Record<string, string> = {};
   for (const active of languesServies()) {
-    languages[active] = cheminLocalise(active, chemin);
+    languages[baliseLang(active)] = cheminLocalise(active, chemin);
   }
   languages['x-default'] = cheminLocalise(LANGUE_PAR_DEFAUT, chemin);
   const metadataBase = baseAbsolue();

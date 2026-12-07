@@ -28,13 +28,14 @@ export async function generateMetadata({ params }: PropsLangue): Promise<Metadat
 export default async function RegionPage({ params }: PropsLangue) {
   const langue = await langueDePage(params);
   const { region, vitrine } = dictionnaire(langue);
-  // Blocs saisis en base : en français jusqu'à la 13.7, marqués comme tels
-  // quand la page est servie dans une autre langue.
+  // Blocs saisis en base : un bloc traduit (13.7) s'affiche dans la langue de
+  // la page, sans marque ; sans traduction c'est le français de repli, marqué
+  // comme tel quand la page est servie dans une autre langue.
   const marqueBase = attributsContenuBase(langue);
   // Lecture bornée (lib/lecture-bornee) : une base muette rendait la page
   // jusqu'au timeout de 300 s de la fonction Vercel (504) au lieu du repli
   // déjà appliqué sur l'accueil pour cette même lecture.
-  const { blocs } = await lectureBornee(getRegionPage(), REGION_PAGE_VIDE, 'région');
+  const { blocs } = await lectureBornee(getRegionPage({}, langue), REGION_PAGE_VIDE, 'région');
 
   return (
     <>
@@ -54,7 +55,7 @@ export default async function RegionPage({ params }: PropsLangue) {
                 className="aa-region-section"
                 key={bloc.slug}
                 aria-labelledby={`titre-${bloc.slug}`}
-                {...marqueBase}
+                {...(bloc.traduit ? {} : marqueBase)}
               >
                 <h2 className="aa-h3" id={`titre-${bloc.slug}`}>
                   {bloc.titre}

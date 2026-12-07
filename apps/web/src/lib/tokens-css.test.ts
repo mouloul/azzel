@@ -1,11 +1,19 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
 import { siteTokens, operationsTokens } from '@azzel/shared';
 
-import { ARABIC_UNICODE_RANGE, buildTokensCss, DIGITS_UNICODE_RANGE } from './tokens-css';
+import {
+  ARABIC_UNICODE_RANGE,
+  buildTokensCss,
+  DIGITS_UNICODE_RANGE,
+  TAMAZIGHT_BARLOW_RANGE,
+  TAMAZIGHT_BORROWED_RANGE,
+  TAMAZIGHT_INTER_RANGE,
+} from './tokens-css';
 
 describe('tokens-synchronises.css (fichier servi, story 2.3)', () => {
   it('est synchronisé avec buildTokensCss — sinon pnpm -F @azzel/web tokens:sync', () => {
@@ -35,7 +43,7 @@ describe('buildTokensCss', () => {
     expect(css).toContain(
       "src:url('/charte/fonts/inter-latin-400-normal.woff2') format('woff2')",
     );
-    expect(css.match(/@font-face/g)?.length).toBe(16);
+    expect(css.match(/@font-face/g)?.length).toBe(28);
     expect(css).not.toContain('fonts.googleapis');
     expect(css).toContain('font-display:swap');
   });
@@ -269,5 +277,31 @@ describe('plage de la police arabe (story 13.3.4)', () => {
       }
     }
     expect([...hors]).toEqual([]);
+  });
+});
+
+describe('polices — écriture latine berbère (13.10)', () => {
+  const css = buildTokensCss();
+
+  it('les plages latin-ext ne se chevauchent pas : Barlow a č Č ǧ, Inter fournit le reste sous le nom Barlow Condensed', () => {
+    const barlow = css.match(/font-family:'Barlow Condensed';font-weight:700[^}]*barlow-condensed-latin-ext[^}]*unicode-range:([^}]*)\}/)?.[1];
+    const emprunt = css.match(/font-family:'Barlow Condensed';font-weight:700[^}]*inter-latin-ext-700[^}]*unicode-range:([^}]*)\}/)?.[1];
+    expect(barlow).toBe(TAMAZIGHT_BARLOW_RANGE);
+    expect(emprunt).toBe(TAMAZIGHT_BORROWED_RANGE);
+    expect(emprunt).not.toMatch(/U\+010C|U\+01E7/);
+  });
+
+  it('chaque fichier latin-ext déclaré existe et chaque lettre berbère est couverte par une plage', () => {
+    for (const [, fichier] of css.matchAll(/url\('\/charte\/fonts\/([a-z0-9-]*latin-ext[a-z0-9-]*\.woff2)'\)/g)) {
+      expect(existsSync(path.join(fileURLToPath(new URL('../../public/charte/fonts/', import.meta.url)), fichier!)), fichier).toBe(true);
+    }
+    const plages = TAMAZIGHT_INTER_RANGE.split(',').map((plage) => {
+      const [debut, fin] = plage.replace('U+', '').split('-');
+      return [parseInt(debut!, 16), parseInt(fin ?? debut!, 16)] as const;
+    });
+    for (const lettre of 'ɛɣḍṭẓṛṣḥčǧƐƔḌṬẒṚṢḤČǦ') {
+      const point = lettre.codePointAt(0)!;
+      expect(plages.some(([a, b]) => point >= a && point <= b), lettre).toBe(true);
+    }
   });
 });

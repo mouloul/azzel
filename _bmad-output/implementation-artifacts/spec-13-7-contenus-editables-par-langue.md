@@ -2,8 +2,8 @@
 title: 'Story 13.7 — Contenus éditables par langue'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
-baseline_commit: ''
+status: 'review'
+baseline_commit: '9346251'
 route: 'dispatch'
 review_loop_iteration: 0
 context:
@@ -60,11 +60,11 @@ Voir `cadrage-13-6-13-7.md` § 13.7.
 ## Tasks & Acceptance
 
 **Execution :**
-- [ ] Migration `modules/contenus/migrations/0054_contenus_traductions.sql`, avec RLS et droits.
-- [ ] Store et service : lecture par langue avec repli ; écriture et suppression avec verrou.
-- [ ] Pages de la vitrine (`region` et parcours) : contenu traduit ou repli marqué.
-- [ ] Admin : onglets de langue et routes.
-- [ ] Tests : matrice complète, intégration comprise.
+- [x] Migration `modules/contenus/migrations/0054_contenus_traductions.sql`, avec RLS et droits.
+- [x] Store et service : lecture par langue avec repli ; écriture et suppression avec verrou.
+- [x] Pages de la vitrine (`region` et parcours) : contenu traduit ou repli marqué.
+- [x] Admin : onglets de langue et routes.
+- [x] Tests : matrice complète, intégration comprise.
 
 **Acceptance Criteria :**
 - Given les 7 slugs, when la migration passe, then chaque contenu peut avoir un titre et un corps par langue, et les contenus français actuels sont conservés tels quels.
@@ -79,6 +79,11 @@ Voir `cadrage-13-6-13-7.md` § 13.7.
 - `pnpm test`
 
 ## Implementation Notes
+
+- Implémenteur Sonnet, relu par la session. Table `contenu_vitrine_traduction` (0058) avec FK composite vers `contenu_vitrine` (ON DELETE CASCADE) et RLS FORCE alignée sur 0014. `getRegionPage(deps, langue)` / `getParcoursPage(deps, langue)` : chaque bloc porte `traduit`. Route `api/admin/contenus/[slug]/traductions/[locale]` (PUT, DELETE ; version en corps ou `?updatedAt=`) ; DELETE d'une traduction absente → 404.
+- Page parcours inchangée : elle n'affiche que les épreuves, jamais le titre ni le corps des blocs `parcours-*` ; seule `/region` affiche des blocs éditables (dont les consignes de sécurité).
+- Session : la table est ajoutée aux `TABLES_PURGEES` du reset de recette (saisie dans l'admin, aucune migration ne la peuple ; le test exige qu'une table préservée soit non vide après reset).
+- Écart mineur relevé : les onglets de langue de l'admin se parcourent à la touche Tab, sans navigation aux flèches (motif ARIA tabs). Admin hors périmètre des contraintes UX publiques ; à reprendre si besoin.
 
 ## Spec Change Log
 

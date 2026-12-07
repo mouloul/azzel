@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import {
+  baliseLang,
   cheminLocalise,
   dictionnaire,
   directionDe,
@@ -80,7 +81,7 @@ export function CoquilleSite({
   const textes = dictionnaire(langue);
   const prechargements = policesPrechargees(langue);
   return (
-    <html lang={langue} dir={directionDe(langue)} data-theme="light" suppressHydrationWarning>
+    <html lang={baliseLang(langue)} dir={directionDe(langue)} data-theme="light" suppressHydrationWarning>
       <body>
         {/* Préchargements du chemin critique : Barlow 800 (titre du hero, LCP)
             et Inter 400 (texte courant). Barlow Condensed 700 (libellés de

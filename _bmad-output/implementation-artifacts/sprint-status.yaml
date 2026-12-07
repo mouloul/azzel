@@ -148,9 +148,11 @@ development_status:
   13-4-2-erreurs-connexion-inscription: review
   13-4-3-acceptations-preuve-fil-etapes: review
   13-4-4-espace-coureur-e-dossard-langue: review
-  13-5-e-mails-coureurs-en-arabe: backlog
-  13-6-décharge-et-règlement-traduits: backlog
-  13-7-contenus-éditables-par-langue: backlog
-  13-8-anglais: backlog
-  13-9-relecture-non-régression-et-recette: backlog
+  13-5-e-mails-coureurs-en-arabe: review
+  13-6-décharge-et-règlement-traduits: review
+  13-7-contenus-éditables-par-langue: review
+  13-8-anglais: review
+  13-9-relecture-non-régression-et-recette: in-progress
+  # 13.10 ajoutée (PO, 2026-12-07) : amazigh sous /ta et sélecteur en liste déroulante
+  13-10-amazigh: review
   epic-13-retrospective: optional

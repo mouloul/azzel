@@ -10,7 +10,12 @@ import {
   readRunnersAppUrl,
   type NotificationType,
 } from './email-contents';
-import { getOutboxStore, type OutboxRow, type OutboxStore } from './outbox-store';
+import {
+  getOutboxStore,
+  langueDuCompte,
+  type OutboxRow,
+  type OutboxStore,
+} from './outbox-store';
 
 export type SendNotificationFn = (
   to: string,
@@ -54,13 +59,16 @@ function errorMessage(error: unknown): string {
 async function contentFor(row: OutboxRow): Promise<BuiltNotificationEmail> {
   const assistancePhone = await lireTelephoneAssistance(row.organisationId);
   const payload = normalizeNotificationPayload(row.type as NotificationType, row.payload);
+  // Langue figée à la mise en file ; une ligne sans langue valide part en français.
+  const langue = langueDuCompte(row.locale);
   return buildNotificationEmail(row.type as NotificationType, payload, {
     assistancePhone,
-    espaceCoureurUrl: readEspaceCoureurUrl(),
+    espaceCoureurUrl: readEspaceCoureurUrl(langue),
     // Story 3.1 : l'invitation volontaire pointe vers /connexion (sans jeton).
-    connexionUrl: readConnexionUrl(),
+    connexionUrl: readConnexionUrl(langue),
     // Story 6.4 — lien app coureurs du rappel J-7 (RUNNERS_APP_URL, repli APP_URL).
     runnersAppUrl: readRunnersAppUrl(),
+    langue,
   });
 }
 

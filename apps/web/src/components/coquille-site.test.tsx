@@ -139,12 +139,10 @@ describe('coquille du site — langue et direction (story 13.1)', () => {
     );
     const entete = html.slice(html.indexOf('class="site-header"'), html.indexOf('</header>'));
     expect(entete).toContain('class="selecteur-langue"');
-    expect(entete).toContain('aria-label="اللغة"');
-    expect(entete).toMatch(
-      /<a[^>]*aria-current="true"[^>]*><span class="selecteur-langue__nom">العربية<\/span>/,
-    );
-    expect(entete).toContain('>Français</span>');
-    expect(entete).toContain('>English</span>');
+    expect(entete).toMatch(/<select[^>]*aria-label="اللغة"/);
+    expect(entete).toMatch(/<option value="ar" lang="ar" selected="">العربية<\/option>/);
+    expect(entete).toContain('>Français</option>');
+    expect(entete).toContain('>English</option>');
   });
 });
 

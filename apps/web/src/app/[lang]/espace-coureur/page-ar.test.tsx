@@ -203,16 +203,25 @@ describe('/ar/espace-coureur — aucun français d’interface (story 13.4.4)', 
     expect(fr).toContain('<strong>La Grande Boucle (35 km)</strong>');
   });
 
-  it('langue des e-mails : trois boutons radio, celle du compte cochée, indépendante de la page', async () => {
+  it('langue des e-mails : quatre boutons radio, celle du compte cochée, indépendante de la page', async () => {
     serviceMock.getChecklistState.mockResolvedValue(ETATS[0]![1]);
     sessionMock.requireRolePage.mockResolvedValue(session({ locale: 'en' }));
     const ar = await rendu('ar');
-    expect(ar.match(/name="langue-emails"/g)).toHaveLength(3);
+    expect(ar.match(/name="langue-emails"/g)).toHaveLength(4);
     expect(radioCoche(ar, 'en')).toBe(true);
     expect(radioCoche(ar, 'ar')).toBe(false);
+    expect(radioCoche(ar, 'ta')).toBe(false);
+    // Le nom de la langue amazighe porte la balise `kab`, pas le segment d'URL `ta`.
+    expect(ar).toContain('lang="kab"');
+    expect(ar).toContain('Tamaziɣt');
     expect(ar).toContain(dictionnaire('ar').espaceCoureur.langueEmails.titre);
     // Sans langue sur la session (client natif, tests) : français.
     sessionMock.requireRolePage.mockResolvedValue(session());
     expect(radioCoche(await rendu('fr'), 'fr')).toBe(true);
+    // Compte réglé sur l'amazigh : seul `ta` est coché.
+    sessionMock.requireRolePage.mockResolvedValue(session({ locale: 'ta' }));
+    const compteTa = await rendu('fr');
+    expect(radioCoche(compteTa, 'ta')).toBe(true);
+    expect(radioCoche(compteTa, 'fr')).toBe(false);
   });
 });

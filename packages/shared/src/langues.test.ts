@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  baliseLang,
   cheminLocalise,
   directionDe,
   estLangue,
@@ -143,7 +144,19 @@ describe('NOMS_COURTS_LANGUES', () => {
     expect(new Set(LANGUES.map((l) => NOMS_COURTS_LANGUES[l])).size).toBe(LANGUES.length);
   });
 
-  it('valeurs attendues : FR, ع, EN', () => {
-    expect(NOMS_COURTS_LANGUES).toEqual({ fr: 'FR', ar: 'ع', en: 'EN' });
+  it('valeurs attendues : FR, ع, EN, TA', () => {
+    expect(NOMS_COURTS_LANGUES).toEqual({ fr: 'FR', ar: 'ع', en: 'EN', ta: 'TA' });
+  });
+});
+
+describe('amazigh (story 13.10)', () => {
+  it('servi sous /ta, nommé « Tamaziɣt », déclaré lang="kab" (ta = tamoul en BCP 47)', () => {
+    expect(LANGUES).toContain('ta');
+    expect(NOMS_LANGUES.ta).toBe('Tamaziɣt');
+    expect(cheminLocalise('ta', '/parcours')).toBe('/ta/parcours');
+    expect(separerLangue('/ta/resultats')).toEqual({ langue: 'ta', chemin: '/resultats' });
+    expect(baliseLang('ta')).toBe('kab');
+    expect(baliseLang('fr')).toBe('fr');
+    expect(directionDe('ta')).toBe('ltr');
   });
 });

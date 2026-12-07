@@ -83,6 +83,23 @@ export const LIBELLES_COURSE: Readonly<Record<Langue, LibellesCourse>> = {
     etatVide: 'No starters yet — start at {heure}',
     etatVideSansHeure: 'Results will appear at the start',
   },
+  ta: {
+    categories: {
+      Senior: '18–39 iseggasen',
+      V1: '40–49 iseggasen',
+      V2: '50–59 iseggasen',
+      V3: '60 iseggasen d wugar',
+    },
+    unites: { h: 'h', min: 'min', s: 's' },
+    synchronise: 'yemtawa {n} {u} aya',
+    aucuneDonnee: 'ulac isefka i d-yewḍen',
+    separateurListe: ', ',
+    ilYa: '{n} {u} aya',
+    dernierePositionPastille: 'Adeg aneggaru i d-yettwassnen {age}',
+    dernierePositionListe: 'adeg aneggaru i d-yettwassnen {age}',
+    etatVide: 'Ulac win i yebdan yakan — asenker ɣef {heure}',
+    etatVideSansHeure: 'Igmaḍ ad d-banen mi ara yebdu usenker',
+  },
 };
 
 /**

@@ -1147,6 +1147,9 @@ export const en: Dictionnaire = {
       dejaAcceptes:
         'Already accepted on {date} — waiver {decharge} · rules {reglement}. Accepting again updates the timestamp and the version.',
       derouler: 'Expand',
+      versionFrancaiseFaitFoi:
+        'These texts are translated for information only: only the French version is authoritative.',
+      voirFrancais: 'Read the French text (authoritative version)',
       noteAvec: 'I have read and I accept “{titre}”',
       noteSans: 'I have read and I accept this document',
       legende: 'Acceptances — both boxes are required',
@@ -1473,6 +1476,106 @@ export const en: Dictionnaire = {
     refuse: 'Refused',
     listeAttente: 'Waiting list',
     expiree: 'Expired',
+  },
+  /**
+   * E-mails coureurs (story 13.5, anglais en 13.8) : objets, corps et boutons.
+   * Le français reprend mot pour mot les textes historiques ; l'anglais est une
+   * traduction en anglais britannique, avec « you ».
+   */
+  emails: {
+    commun: {
+      nomEvenement: 'Aït Aïssi Sports Weekend',
+      lieu: 'Aït Aïssi village, Yakouren',
+      signature: 'The Azzel team',
+      auRevoir: 'See you soon,',
+      messageAutomatique: 'Automatic message sent by Azzel.',
+      boutonSecours: 'Button not opening? Copy this link:',
+      salutation: 'Hi {prenom},',
+      salutationAnonyme: 'Hi,',
+    },
+    inscriptionRecue: {
+      objet: 'Azzel — we have received your registration',
+      apercu: 'Two steps remain to complete your file.',
+      surtitre: 'Registration',
+      titre: 'Registration received',
+      paragraphe: 'We have received your registration for “{epreuve}”.',
+      introEtapes: 'You still need to complete your file, from your runner area:',
+      etape1: 'Accept the waiver and the rules.',
+      etape2: 'Submit your CCP proof of payment.',
+      bouton: 'Complete my file',
+    },
+    dossierValide: {
+      objet: 'Azzel — your file is approved',
+      apercu: 'Good news: your file for “{epreuve}” is approved.',
+      surtitre: 'File',
+      titre: 'Your file is approved',
+      encart: 'Good news: your file for “{epreuve}” is approved.',
+      rienAFaire: 'Nothing else to do — see you at the start line.',
+    },
+    dossierRefuse: {
+      objet: 'Azzel — your file has been rejected',
+      apercu: 'Your file needs to be redone: here is why, and what to do.',
+      surtitre: 'File',
+      titre: 'Your file has been rejected',
+      paragraphe: 'Your file for “{epreuve}” has been rejected.',
+      libelleMotif: 'Reason',
+      reprise:
+        'To resume it, click “Edit my registration” in your runner area, then submit a new proof of payment (the rejected proof no longer counts).',
+      place:
+        'If a place is left, it is reserved for you with a new deadline; otherwise, you go on the waiting list.',
+      bouton: 'Resume my file',
+      assistance: 'Call the team',
+    },
+    rappelJ7: {
+      objet: 'Your race is coming up — get your battery ready',
+      apercu: 'Battery charged, app open: three habits for race day.',
+      surtitre: 'D-7',
+      titre: 'Your race is coming up',
+      courseLe: 'Your race is on {date} — it is coming up soon.',
+      courseBientot: 'Your race is coming up soon.',
+      introEtapes: 'To keep your tracking and your e-bib going until the finish:',
+      etape1: 'Set off with a battery charged to 100%.',
+      etape2:
+        'Do not close the Azzel app during the race — lock the screen, but leave the app open.',
+      etape3: 'Battery on its last legs? A power bank is on sale at the partners’ village.',
+      rappelApplication: 'Your e-bib and your tracking are waiting for you in the app.',
+      bouton: 'Open the app',
+      assistance: 'Any questions? Call the team',
+    },
+    rappelPreuve: {
+      objet: 'Azzel — your place is still waiting for you until tomorrow',
+      apercu: 'Your proof of payment is still missing: submit it in time to keep your place.',
+      surtitre: 'Reminder',
+      titre: 'Your place is still waiting for you',
+      paragraphe: 'Your place is reserved, but your proof of payment is still missing.',
+      avecEcheance: 'Submit it before {echeance}, otherwise your place goes to other runners.',
+      sansEcheance: 'It must be submitted before your deadline ends, otherwise your place is released.',
+      bouton: 'Submit my proof',
+      assistance: 'Any questions? Call the team',
+    },
+    inscriptionExpiree: {
+      objet: 'Azzel — your registration has expired',
+      apercu: 'Your place has been released, but you can still resume your registration.',
+      surtitre: 'Registration',
+      titre: 'Your registration has expired',
+      paragraphe:
+        'As no proof of payment was received within the deadline, your registration for {edition} has expired and your place has been released.',
+      reprise:
+        'Nothing is lost: from your runner area, click “Edit my registration” and save it again.',
+      encart:
+        'If a place is left, it is reserved for you with a new deadline to submit your proof; otherwise, you go on the waiting list.',
+      bouton: 'Resume my registration',
+      assistance: 'If you paid in time, call the team',
+    },
+    codeConnexion: {
+      objet: 'Your Azzel sign-in code',
+      apercu: 'Your Azzel code: {code} — valid for {minutes} minutes.',
+      surtitre: 'Sign-in',
+      titre: 'Your sign-in code',
+      intro: 'Enter this code on the sign-in page:',
+      validite:
+        'It is valid for {minutes} minutes. If you did not ask for it, simply ignore this email: nobody can sign in without this code.',
+    },
   },
   selecteur: {
     aria: 'Language',

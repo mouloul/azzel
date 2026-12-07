@@ -80,7 +80,10 @@ export default async function AcceptancesPage({ params }: Partial<PropsLangue> =
 
   let state: AcceptancesState;
   try {
-    state = await lectureBorneeOuIndisponible(getAcceptancesState(session), 'acceptations');
+    state = await lectureBorneeOuIndisponible(
+      getAcceptancesState(session, {}, langue),
+      'acceptations',
+    );
   } catch (error) {
     const { envelope } = toInscriptionsApiError(error);
     return (

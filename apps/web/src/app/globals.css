@@ -108,8 +108,9 @@ main {
   }
 }
 
-/* Logo par langue (décision PO du 07/12/2026) : « week-end sportif » en arabe
-   ou en anglais. Sélecteurs sur html[lang] (jamais :lang(), voir
+/* Logo par langue (décision PO du 07/12/2026) : « week-end sportif » en arabe,
+   en anglais ou en amazigh (html[lang='kab'] : `ta` est le tamoul en BCP 47,
+   voir baliseLang). Sélecteurs sur html[lang] (jamais :lang(), voir
    lib/tokens-css.ts) ; le symbole seul, sur mobile, ne change pas — d'où les
    règles symbole rejouées dans la requête média, à spécificité égale. */
 html[lang='ar'] .header-logo {
@@ -120,6 +121,10 @@ html[lang='en'] .header-logo {
   background-image: url('/charte/logos/aitaissi-logo-en.svg');
 }
 
+html[lang='kab'] .header-logo {
+  background-image: url('/charte/logos/aitaissi-logo-ta.svg');
+}
+
 html[lang='ar'][data-theme='dark'] .header-logo {
   background-image: url('/charte/logos/aitaissi-logo-negatif-ar.svg');
 }
@@ -128,14 +133,20 @@ html[lang='en'][data-theme='dark'] .header-logo {
   background-image: url('/charte/logos/aitaissi-logo-negatif-en.svg');
 }
 
+html[lang='kab'][data-theme='dark'] .header-logo {
+  background-image: url('/charte/logos/aitaissi-logo-negatif-ta.svg');
+}
+
 @media (max-width: 480px) {
   html[lang='ar'] .header-logo,
-  html[lang='en'] .header-logo {
+  html[lang='en'] .header-logo,
+  html[lang='kab'] .header-logo {
     background-image: url('/charte/logos/aitaissi-symbole.svg');
   }
 
   html[lang='ar'][data-theme='dark'] .header-logo,
-  html[lang='en'][data-theme='dark'] .header-logo {
+  html[lang='en'][data-theme='dark'] .header-logo,
+  html[lang='kab'][data-theme='dark'] .header-logo {
     background-image: url('/charte/logos/aitaissi-symbole-negatif.svg');
   }
 }
@@ -939,11 +950,85 @@ html[lang='en'][data-theme='dark'] .header-logo {
   outline-offset: -3px;
 }
 
-/* Sélecteur de langue (story 13.1, UX-DR-42) : un ensemble de liens, sans JS
-   ajouté, cible tactile ≥ 48 px. La langue courante est marquée par le
-   graissage ET le soulignement (aria-current), jamais par la couleur seule.
+/* Sélecteur de langue (story 13.1, UX-DR-42) : liste déroulante native depuis
+   la demande du PO du 07/12/2026 (4 langues, 4 liens trop larges). Pastille
+   alignée sur la bascule de thème (même filet, 44 px de haut). La pastille est
+   dessinée à l'intérieur de la boîte du <select> (bordure de bloc transparente
+   + filet en ombre interne) : la boîte reste de 44 px même quand la pastille
+   est réduite à 32 px sur mobile, ce qui garde la cible tactile (WCAG 2.5.8 /
+   UX-DR-23) sans pseudo-élément (impossible sur un <select>). Flèche dessinée
+   en CSS (bordures, currentColor) : visible en clair, en sombre et sur le hero.
    Propriétés logiques uniquement : la mise en miroir sous /ar en dépend. */
 .selecteur-langue {
+  --selecteur-marge: 0px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  color: var(--heading);
+}
+
+.selecteur-langue__select {
+  appearance: none;
+  min-block-size: 44px;
+  margin: 0;
+  /* 2.25rem = place de la flèche, côté fin de ligne (droite en LTR, gauche en RTL). */
+  padding-block: 0;
+  padding-inline: var(--az-space-3) 2.25rem;
+  border-block: var(--selecteur-marge) solid transparent;
+  border-inline: 0;
+  border-radius: var(--az-radius-full);
+  background-color: transparent;
+  background-clip: padding-box;
+  box-shadow: inset 0 0 0 1px var(--az-filet-controle);
+  color: inherit;
+  font-family: var(--az-font-body);
+  font-size: var(--az-font-size-meta-lg);
+  font-weight: 400;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.selecteur-langue__select:hover {
+  background-color: var(--az-filet-controle);
+}
+
+/* Le focus par défaut (2 px + halo) déborderait de la pastille : on le rentre
+   sur le filet, avec le halo de surface retiré. */
+.selecteur-langue__select:focus-visible {
+  outline: 3px solid var(--az-focus);
+  outline-offset: calc(var(--selecteur-marge) * -1 - 3px);
+  box-shadow: inset 0 0 0 1px var(--az-filet-controle);
+}
+
+/* Le menu déroulant natif ne suit pas la couleur du texte du <select> (blanc
+   sur fond clair sur le hero) : on lui fixe sa propre paire fond / texte. */
+.selecteur-langue__select option {
+  background-color: var(--az-surface);
+  color: var(--heading);
+}
+
+.selecteur-langue::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: var(--az-space-3);
+  inset-block-start: 50%;
+  inline-size: 6px;
+  block-size: 6px;
+  border-inline-end: 1.5px solid currentColor;
+  border-block-end: 1.5px solid currentColor;
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+
+/* Sous /ar, border-inline-end est la bordure gauche : rotation inverse pour
+   que le chevron pointe toujours vers le bas. */
+[dir='rtl'] .selecteur-langue::after {
+  transform: translateY(-70%) rotate(-45deg);
+}
+
+/* Repli sans JavaScript : liens dans un <noscript> (rendu uniquement quand le
+   script est désactivé), le <select> inerte est alors masqué. */
+.selecteur-langue__repli {
   display: flex;
   align-items: center;
 }
@@ -959,7 +1044,7 @@ html[lang='en'][data-theme='dark'] .header-logo {
   font-size: var(--az-font-size-meta-lg);
   font-weight: 400;
   text-decoration: none;
-  color: var(--heading);
+  color: inherit;
 }
 
 .selecteur-langue__lien:hover {
@@ -967,25 +1052,26 @@ html[lang='en'][data-theme='dark'] .header-logo {
   text-underline-offset: 4px;
 }
 
+/* La langue courante est marquée par le graissage ET le soulignement
+   (aria-current), jamais par la couleur seule. 600 et non 700 : Inter 600 est
+   déjà chargée par la page. */
 .selecteur-langue__lien[aria-current='true'] {
-  /* 600 et non 700 : Inter 600 est déjà chargée par la page, 700 coûtait un
-     fichier de police de plus (~21 Ko) sur chaque page dès qu'une 2e langue est
-     active (mesure budget 13.2). */
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 4px;
   text-decoration-thickness: 2px;
 }
 
-/* Le lien porte les deux formes (nom complet, code court) ; le nom complet est
-   aussi son aria-label. Le code n'apparaît que sur mobile. */
-.selecteur-langue__code {
-  display: none;
+@media (scripting: none) {
+  .selecteur-langue__select,
+  .selecteur-langue::after {
+    display: none;
+  }
 }
 
 /* En-tête mobile discret (demandes PO du 07/12/2026, mobile first) : sous
-   640 px, le sélecteur de langue passe aux codes courts, en petit texte
-   atténué ; la bascule de thème garde ses DEUX boutons radio (état courant
+   640 px, la liste de langues se réduit à une pastille de 32 px (cible
+   tactile de 44 px conservée) ; la bascule de thème garde ses DEUX boutons radio (état courant
    lisible d'un coup d'œil) mais en réduction : pastille de 64 × 32 px, à peu
    près l'encombrement de l'ancienne icône seule. La zone tactile de chaque
    option est prolongée à 44 px de haut par un pseudo-élément (32 px de large,
@@ -996,26 +1082,20 @@ html[lang='en'][data-theme='dark'] .header-logo {
     gap: var(--az-space-2);
   }
 
-  .selecteur-langue__nom {
-    display: none;
+  /* Pastille de 32 px dans une boîte tactile de 44 px (6 px de marge
+     transparente de chaque côté) ; 16 px de texte : en dessous, iOS zoome la
+     page à l'ouverture d'une liste (même choix que .field select). */
+  .selecteur-langue {
+    --selecteur-marge: 6px;
   }
 
-  .selecteur-langue__code {
-    display: inline;
+  .selecteur-langue__select {
+    font-size: 16px;
+    padding-inline: var(--az-space-2) 1.75rem;
   }
 
-  .selecteur-langue__lien {
-    min-block-size: 44px;
-    min-inline-size: 44px;
-    padding-inline: 0;
-    font-size: var(--az-font-size-meta);
-    color: var(--az-texte-2);
-  }
-
-  .selecteur-langue__lien:hover,
-  .selecteur-langue__lien:focus-visible,
-  .selecteur-langue__lien[aria-current='true'] {
-    color: var(--heading);
+  .selecteur-langue::after {
+    inset-inline-end: var(--az-space-2);
   }
 
   .theme-switch {
@@ -1833,9 +1913,14 @@ html[lang='en'] body:has(.aa-hero--plein) .header-logo {
   background-image: url('/charte/logos/aitaissi-logo-negatif-en.svg');
 }
 
+html[lang='kab'] body:has(.aa-hero--plein) .header-logo {
+  background-image: url('/charte/logos/aitaissi-logo-negatif-ta.svg');
+}
+
 @media (max-width: 480px) {
   html[lang='ar'] body:has(.aa-hero--plein) .header-logo,
-  html[lang='en'] body:has(.aa-hero--plein) .header-logo {
+  html[lang='en'] body:has(.aa-hero--plein) .header-logo,
+  html[lang='kab'] body:has(.aa-hero--plein) .header-logo {
     background-image: url('/charte/logos/aitaissi-symbole-negatif.svg');
   }
 }
@@ -1863,7 +1948,7 @@ body:has(.aa-hero--plein) .site-header .admin-link:hover {
 }
 
 body:has(.aa-hero--plein) .header-nav a,
-body:has(.aa-hero--plein) .selecteur-langue__lien {
+body:has(.aa-hero--plein) .selecteur-langue {
   color: var(--on-forest);
 }
 body:has(.aa-hero--plein) .site-header :is(a, button):focus-visible {
@@ -1873,6 +1958,21 @@ body:has(.aa-hero--plein) .site-header :is(a, button):focus-visible {
 
 body:has(.aa-hero--plein) .site-header .theme-switch__option:has(input:focus-visible) {
   outline-color: var(--on-forest);
+}
+
+/* Sélecteur de langue sur la photo : filet, flèche et texte en on-forest ;
+   le menu déroulant garde sa paire surface / heading (voir plus haut). */
+body:has(.aa-hero--plein) .site-header .selecteur-langue__select {
+  box-shadow: inset 0 0 0 1px var(--on-forest);
+}
+
+body:has(.aa-hero--plein) .site-header .selecteur-langue__select:hover {
+  background-color: var(--forest-surface);
+}
+
+body:has(.aa-hero--plein) .site-header .selecteur-langue__select:focus-visible {
+  outline-color: var(--on-forest);
+  box-shadow: inset 0 0 0 1px var(--on-forest);
 }
 
 .aa-hero--plein {

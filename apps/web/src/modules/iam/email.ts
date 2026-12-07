@@ -1,4 +1,11 @@
-import { rendreEmailHtml, type ContenuEmail } from '@/lib/email-gabarit';
+import { dictionnaire, interpoler, type Langue } from '@azzel/shared';
+
+import {
+  langueEmail,
+  rendreEmailHtml,
+  type ContenuEmail,
+  type LangueEmail,
+} from '@/lib/email-gabarit';
 
 import { CODE_TTL_MINUTES } from './constants';
 import { readEnv, readSmtpUrl } from './env';
@@ -13,32 +20,40 @@ export const APP_EMAIL_FROM_DEFAUT = 'Azzel <no-reply@azzel.dz>';
  */
 export const APP_EMAIL_FROM = readEnv('APP_EMAIL_FROM') ?? APP_EMAIL_FROM_DEFAUT;
 
-export const LOGIN_CODE_EMAIL_SUBJECT = 'Ton code de connexion Azzel';
+/** Objet en français : l'objet réellement envoyé suit la langue (`buildLoginCodeEmail`). */
+export const LOGIN_CODE_EMAIL_SUBJECT = dictionnaire('fr').emails.codeConnexion.objet;
 
-export function buildLoginCodeEmailText(code: string): string {
-  return `Ton code Azzel : ${code} — valable ${CODE_TTL_MINUTES} minutes.`;
+export function buildLoginCodeEmailText(code: string, langue?: Langue): string {
+  return interpoler(dictionnaire(langueEmail(langue)).emails.codeConnexion.apercu, {
+    code,
+    minutes: CODE_TTL_MINUTES,
+  });
 }
 
-function contenuCodeConnexion(code: string): ContenuEmail {
+function contenuCodeConnexion(code: string, langue: LangueEmail): ContenuEmail {
+  const c = dictionnaire(langue).emails.codeConnexion;
   return {
-    objet: LOGIN_CODE_EMAIL_SUBJECT,
-    apercu: buildLoginCodeEmailText(code),
-    surtitre: 'Connexion',
-    titre: 'Ton code de connexion',
-    salutation: 'Salut,',
+    objet: c.objet,
+    apercu: buildLoginCodeEmailText(code, langue),
+    surtitre: c.surtitre,
+    titre: c.titre,
+    salutation: dictionnaire(langue).emails.commun.salutationAnonyme,
     blocs: [
-      { type: 'paragraphe', texte: 'Saisis ce code sur la page de connexion :' },
+      { type: 'paragraphe', texte: c.intro },
       { type: 'code', code },
-      {
-        type: 'paragraphe',
-        texte: `Il est valable ${CODE_TTL_MINUTES} minutes. Si tu n’as rien demandé, ignore simplement cet email : personne ne peut se connecter sans ce code.`,
-      },
+      { type: 'paragraphe', texte: interpoler(c.validite, { minutes: CODE_TTL_MINUTES }) },
     ],
   };
 }
 
-export function buildLoginCodeEmailHtml(code: string): string {
-  return rendreEmailHtml(contenuCodeConnexion(code));
+export function buildLoginCodeEmailHtml(code: string, langue?: Langue): string {
+  const langueRendu = langueEmail(langue);
+  return rendreEmailHtml(contenuCodeConnexion(code, langueRendu), langueRendu);
+}
+
+/** Objet du code de connexion dans la langue de l'e-mail. */
+export function buildLoginCodeEmailSubject(langue?: Langue): string {
+  return dictionnaire(langueEmail(langue)).emails.codeConnexion.objet;
 }
 
 export interface EmailInput {
@@ -82,12 +97,16 @@ export async function sendEmail(input: EmailInput): Promise<void> {
   }
 }
 
-export async function sendLoginCodeEmail(email: string, code: string): Promise<void> {
+export async function sendLoginCodeEmail(
+  email: string,
+  code: string,
+  langue?: Langue,
+): Promise<void> {
   await sendEmail({
     to: email,
-    subject: LOGIN_CODE_EMAIL_SUBJECT,
-    text: buildLoginCodeEmailText(code),
-    html: buildLoginCodeEmailHtml(code),
+    subject: buildLoginCodeEmailSubject(langue),
+    text: buildLoginCodeEmailText(code, langue),
+    html: buildLoginCodeEmailHtml(code, langue),
     devLog: () =>
       console.info(
         '[iam] code de connexion pour %s : %s (valable %d minutes)',
