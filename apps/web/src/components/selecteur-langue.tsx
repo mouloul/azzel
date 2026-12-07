@@ -3,28 +3,33 @@
 import { usePathname } from 'next/navigation';
 
 import {
-  NOMS_COURTS_LANGUES,
   NOMS_LANGUES,
+  baliseLang,
   cheminLocalise, separerLangue,
   type Langue,
 } from '@azzel/shared';
 
 /**
- * Sélecteur de langue de l'en-tête (story 13.1, UX-DR-42) : un ensemble de
- * liens, sans JavaScript d'interaction. Chaque lien porte le nom de sa langue
- * dans cette langue (« Français », « العربية », « English ») et son attribut
- * `lang`, mène à la MÊME page dans la langue choisie, et offre une cible
- * tactile d'au moins 44 px (cf. `.selecteur-langue__lien`). La langue courante
- * porte `aria-current="true"`.
+ * Sélecteur de langue de l'en-tête (story 13.1, UX-DR-42 ; liste déroulante
+ * depuis la demande du PO du 07/12/2026, 4 liens ne tenaient plus dans l'en-tête).
  *
- * Sous 640 px, le CSS bascule du nom complet vers un code court (« FR », « ع »,
- * « EN ») pour alléger l'en-tête mobile : les deux formes sont rendues, seule
- * l'une est affichée, et `aria-label` garde le nom complet comme nom accessible
- * quelle que soit la forme visible.
+ * Un `<select>` natif : accessible au clavier et aux lecteurs d'écran, avec le
+ * sélecteur du système sur mobile. Son nom accessible est `libelle`
+ * (`aria-label`). Chaque option porte le nom de sa langue dans cette langue
+ * (« Français », « العربية », « English », « Tamaziɣt ») et son attribut `lang`
+ * (`baliseLang` : `kab` pour l'amazigh) ; la langue courante est sélectionnée.
  *
- * `usePathname` ne contient ni requête ni ancre : le lien mène à la page, pas à
- * son filtrage. `<a>` plutôt que `Link` : pas de préchargement des autres
- * langues, et un vrai chargement de document pour poser `lang` et `dir`.
+ * Au changement, `window.location.assign` charge la MÊME page dans la langue
+ * choisie (`usePathname` ne contient ni requête ni ancre : on change de langue,
+ * pas de filtrage). Chargement complet de document, comme les anciens liens
+ * `<a>` : pas de `Link`, donc pas de préchargement des autres langues, et un
+ * vrai rendu serveur pour poser `lang` et `dir`.
+ *
+ * Sans JavaScript, un `<select>` ne peut rien faire (la cible est un chemin,
+ * pas un paramètre de requête : un formulaire GET ne convient pas). Repli :
+ * les liens d'avant dans un `<noscript>` (jamais rendus ni hydratés quand le
+ * JavaScript tourne), et le CSS (`@media (scripting: none)`) masque alors le
+ * `<select>` inerte au profit de ces liens.
  */
 export function SelecteurLangue({
   langue,
@@ -37,23 +42,38 @@ export function SelecteurLangue({
 }) {
   const { chemin } = separerLangue(usePathname());
   return (
-    <nav className="selecteur-langue" aria-label={libelle}>
-      {langues.map((cible) => (
-        <a
-          key={cible}
-          className="selecteur-langue__lien"
-          href={cheminLocalise(cible, chemin)}
-          lang={cible}
-          hrefLang={cible}
-          aria-label={NOMS_LANGUES[cible]}
-          aria-current={cible === langue ? 'true' : undefined}
-        >
-          <span className="selecteur-langue__nom">{NOMS_LANGUES[cible]}</span>
-          <span className="selecteur-langue__code" aria-hidden="true">
-            {NOMS_COURTS_LANGUES[cible]}
-          </span>
-        </a>
-      ))}
-    </nav>
+    <div className="selecteur-langue">
+      <select
+        className="selecteur-langue__select"
+        aria-label={libelle}
+        value={langue}
+        onChange={(evenement) => {
+          const cible = evenement.target.value as Langue;
+          if (cible !== langue) window.location.assign(cheminLocalise(cible, chemin));
+        }}
+      >
+        {langues.map((cible) => (
+          <option key={cible} value={cible} lang={baliseLang(cible)}>
+            {NOMS_LANGUES[cible]}
+          </option>
+        ))}
+      </select>
+      <noscript>
+        <nav className="selecteur-langue__repli" aria-label={libelle}>
+          {langues.map((cible) => (
+            <a
+              key={cible}
+              className="selecteur-langue__lien"
+              href={cheminLocalise(cible, chemin)}
+              lang={baliseLang(cible)}
+              hrefLang={baliseLang(cible)}
+              aria-current={cible === langue ? 'true' : undefined}
+            >
+              {NOMS_LANGUES[cible]}
+            </a>
+          ))}
+        </nav>
+      </noscript>
+    </div>
   );
 }
