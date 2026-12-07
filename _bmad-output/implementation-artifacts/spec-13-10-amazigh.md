@@ -2,7 +2,7 @@
 title: 'Story 13.10 — Amazigh (tamaziɣt) sous /ta, sélecteur en liste déroulante'
 type: 'feature'
 created: '2026-12-07'
-status: 'in-progress'
+status: 'review'
 baseline_commit: 'e5f5c5b'
 route: 'dispatch'
 context:
@@ -38,12 +38,20 @@ context:
 ## Tasks & Acceptance
 
 - [x] Dictionnaire `ta.ts` (974 textes), socle `LANGUES`, `baliseLang`, formats, libellés de course.
-- [ ] Site : attribut lang, logo amazigh, polices latin-ext, wilayas et pays, activation `/ta`.
-- [ ] Données et e-mails : migration 0061 (contraintes de langue + seed règlement et décharge), contenus éditables, e-mails `ta`.
-- [ ] Sélecteur de langue en liste déroulante (repli sans JavaScript).
+- [x] Site : attribut lang, logo amazigh, polices latin-ext, wilayas et pays, activation `/ta`.
+- [x] Données et e-mails : migration 0061 (contraintes de langue + seed règlement et décharge), contenus éditables, e-mails `ta`.
+- [x] Sélecteur de langue en liste déroulante (repli sans JavaScript).
 
 **Acceptance Criteria :**
 - Given `AZZEL_LANGUES_ACTIVES=fr,ar,en,ta`, when on ouvre `/ta`, then la page est en amazigh, `lang="kab"`, dates au format français.
 - Given l'en-tête, when on ouvre le sélecteur, then les langues actives sont proposées dans une liste déroulante, chacune dans sa langue (« Tamaziɣt »).
 - Given un compte réglé sur `ta`, when un e-mail coureur part, then il est en amazigh avec des liens `/ta`.
 - Given la suite complète, when elle tourne, then elle est verte et `pnpm typecheck` passe.
+
+## Implementation Notes
+
+- Trois volets en parallèle (implémenteurs Sonnet, relus par la session), réunis sur `feat/13-10-amazigh` : sélecteur (1a4869e), site (b4ab02d), données et e-mails (9c7419f).
+- Barlow Condensed n'a pas ɛ ɣ ḍ ṭ ẓ ṛ ṣ ḥ (ni leurs capitales), même en latin-ext : ces lettres sont servies par Inter sous le même nom de famille (`unicode-range`). Dans le logo, Ɛ est dessiné à partir du 3 de Barlow, en miroir. À valider avec le graphiste.
+- Migration `0061_langue_amazighe.sql` : contraintes de langue étendues à `ta`, seed amazigh du règlement v3 (62 paragraphes) et de la décharge v2 (12 paragraphes).
+- Suite complète verte après fusion (4374 tests, 5 ignorés), typecheck OK. `/ta`, `/ta/parcours`, `/ta/region`, `/ta/resultats` et `/ta/connexion` vérifiés sur le serveur de développement (`lang="kab"`, dates au format français).
+- Non vérifié : menu natif ouvert sur iOS et macOS, thème sombre du sélecteur, rendu des e-mails `ta` dans Gmail et Outlook.
