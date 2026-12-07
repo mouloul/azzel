@@ -977,6 +977,76 @@ html[lang='en'][data-theme='dark'] .header-logo {
   text-decoration-thickness: 2px;
 }
 
+/* Le lien porte les deux formes (nom complet, code court) ; le nom complet est
+   aussi son aria-label. Le code n'apparaît que sur mobile. */
+.selecteur-langue__code {
+  display: none;
+}
+
+/* En-tête mobile discret (demande PO du 07/12/2026, mobile first) : sous
+   640 px, le sélecteur de langue passe aux codes courts, en petit texte
+   atténué, et la bascule de thème se réduit à UNE icône sans bordure — celle de
+   l'option NON cochée (lune en clair, soleil en sombre), donc l'action
+   proposée. À partir de 640 px, rien ne change. Cibles tactiles 44 × 44 px et
+   focus visible conservés. Propriétés logiques uniquement (miroir sous /ar). */
+@media (max-width: 639px) {
+  .header-actions {
+    gap: var(--az-space-1);
+  }
+
+  .selecteur-langue__nom {
+    display: none;
+  }
+
+  .selecteur-langue__code {
+    display: inline;
+  }
+
+  .selecteur-langue__lien {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    padding-inline: 0;
+    font-size: var(--az-font-size-meta);
+    color: var(--az-texte-2);
+  }
+
+  .selecteur-langue__lien:hover,
+  .selecteur-langue__lien:focus-visible,
+  .selecteur-langue__lien[aria-current='true'] {
+    color: var(--heading);
+  }
+
+  .theme-switch {
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+  }
+
+  /* L'option cochée disparaît : il ne reste que l'icône de l'autre thème. La
+     règle suit aussi l'attribut posé avant le premier rendu (script du
+     <head>), pour que l'en-tête ne saute pas à l'hydratation. */
+  .theme-switch__option:has(input:checked),
+  html[data-theme='light'] .theme-switch__option:has(input[value='light']),
+  html[data-theme='dark'] .theme-switch__option:has(input[value='dark']) {
+    display: none;
+  }
+
+  .theme-switch .theme-switch__option {
+    color: var(--az-texte-2);
+  }
+
+  .theme-switch .theme-switch__option:hover:not(:has(input:checked)),
+  .theme-switch .theme-switch__option:has(input:focus-visible) {
+    background: transparent;
+    color: var(--heading);
+  }
+
+  .theme-switch__icone {
+    width: 16px;
+    height: 16px;
+  }
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -1809,6 +1879,20 @@ body:has(.aa-hero--plein) .site-header :is(a, button):focus-visible {
 
 body:has(.aa-hero--plein) .site-header .theme-switch__option:has(input:focus-visible) {
   outline-color: var(--on-forest);
+}
+
+/* Mobile : sur le hero plein, l'icône de thème et les codes de langue restent
+   en on-forest (contraste mesuré sur la photo, pas d'atténuation qui le
+   ferait baisser) ; pas de fond au survol sur la bascule sans bordure. */
+@media (max-width: 639px) {
+  body:has(.aa-hero--plein) .site-header .theme-switch .theme-switch__option,
+  body:has(.aa-hero--plein)
+    .site-header
+    .theme-switch
+    .theme-switch__option:hover:not(:has(input:checked)) {
+    background: transparent;
+    color: var(--on-forest);
+  }
 }
 
 .aa-hero--plein {

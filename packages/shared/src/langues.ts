@@ -22,6 +22,17 @@ export const NOMS_LANGUES: Readonly<Record<Langue, string>> = {
   en: 'English',
 };
 
+/**
+ * Code court de chaque langue (sélecteur de l'en-tête sur mobile, où les noms
+ * complets sont trop larges). Décoratif : le lien garde le nom complet en
+ * `aria-label`.
+ */
+export const NOMS_COURTS_LANGUES: Readonly<Record<Langue, string>> = {
+  fr: 'FR',
+  ar: 'ع',
+  en: 'EN',
+};
+
 /** `rtl` pour l'arabe, `ltr` partout ailleurs. */
 export function directionDe(langue: Langue): Direction {
   return langue === 'ar' ? 'rtl' : 'ltr';
