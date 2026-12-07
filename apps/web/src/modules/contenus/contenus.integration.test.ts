@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -12,8 +14,20 @@ import {
 } from '@/test/integration-db';
 
 import { CONTENU_SLUGS } from './domain';
-import { ContenuConflitError, EpreuveAbsenteError } from './errors';
-import { getContenusAdminState, getParcoursPage, getRegionPage, updateContenu } from './service';
+import {
+  ContenuConflitError,
+  ContenuNotFoundError,
+  EpreuveAbsenteError,
+  LocaleInvalideError,
+} from './errors';
+import {
+  deleteContenuTraduction,
+  getContenusAdminState,
+  getParcoursPage,
+  getRegionPage,
+  updateContenu,
+  updateContenuTraduction,
+} from './service';
 import { createContenusStore, type ContenusStore } from './store';
 
 // Story 2.4 — intégration contenus (base azzel_test, rôle azzel_app) :
@@ -80,6 +94,60 @@ describe.skipIf(testUrls === null)(
 
       const stateB = await getContenusAdminState(sessionB, { store });
       expect(stateB.blocs).toEqual([]);
+    });
+
+    it('migration 0058 : les 7 contenus fr intacts, table de traductions vide, RLS et droits posés', async () => {
+      const fr = await sql<{ slug: string; titre: string }[]>`
+        SELECT slug, titre FROM contenu_vitrine WHERE organisation_id = ${orgAId}
+      `;
+      expect(fr.map((row) => row.slug).sort()).toEqual([...CONTENU_SLUGS].sort());
+      expect(fr.find((row) => row.slug === 'parcours-longue')?.titre).toBe('Le 28 km');
+
+      const traductions = await sql<{ n: number }[]>`
+        SELECT count(*)::int AS n FROM contenu_vitrine_traduction
+      `;
+      expect(traductions[0]?.n).toBe(0);
+
+      // La migration n'écrit jamais dans contenu_vitrine (contrôle sur le texte,
+      // commentaires exclus).
+      const sqlMigration = readFileSync(
+        join(__dirname, 'migrations', '0058_contenus_traductions.sql'),
+        'utf8',
+      )
+        .split('\n')
+        .filter((ligne) => !ligne.trimStart().startsWith('--'))
+        .join('\n');
+      expect(sqlMigration).not.toMatch(
+        /(INSERT\s+INTO|UPDATE|DELETE\s+FROM|TRUNCATE|ALTER\s+TABLE)\s+contenu_vitrine\b(?!_traduction)/i,
+      );
+
+      const rls = await sql<{ relrowsecurity: boolean; relforcerowsecurity: boolean }[]>`
+        SELECT relrowsecurity, relforcerowsecurity FROM pg_class
+        WHERE relname = 'contenu_vitrine_traduction'
+      `;
+      expect(rls[0]).toEqual({ relrowsecurity: true, relforcerowsecurity: true });
+      const policies = await sql<{ policyname: string }[]>`
+        SELECT policyname FROM pg_policies WHERE tablename = 'contenu_vitrine_traduction'
+      `;
+      expect(policies).toHaveLength(1);
+      const droits = await sql<{ privilege_type: string }[]>`
+        SELECT privilege_type FROM information_schema.role_table_grants
+        WHERE table_name = 'contenu_vitrine_traduction' AND grantee = 'azzel_app'
+      `;
+      expect(droits.map((row) => row.privilege_type).sort()).toEqual([
+        'DELETE',
+        'INSERT',
+        'SELECT',
+        'UPDATE',
+      ]);
+    });
+
+    it('/region sans traduction : français de repli (traduit: false) dans toutes les langues', async () => {
+      for (const langue of ['fr', 'ar', 'en'] as const) {
+        const page = await getRegionPage({ store }, langue);
+        expect(page.blocs).toHaveLength(5);
+        expect(page.blocs.every((bloc) => !bloc.traduit)).toBe(true);
+      }
     });
 
     it('mise à jour org-scopée : A modifie un bloc, la lecture publique reflète au rechargement', async () => {
@@ -251,6 +319,179 @@ describe.skipIf(testUrls === null)(
         'annexes',
         'consignes-securite',
       ]);
+    });
+
+    it('traductions : PUT ar sert /ar/region, repli fr ailleurs, suppression → repli', async () => {
+      const francais = await store.findContenuBySlug(orgAId, 'region');
+      expect(francais).not.toBeNull();
+
+      // Création : aucune version requise.
+      const creee = await updateContenuTraduction(
+        sessionA,
+        'region',
+        'ar',
+        { titre: 'آيت عيسي والغابة', corps: 'تقع القرية في أسفل الجبل.' },
+        { store },
+      );
+      expect(creee).toMatchObject({ slug: 'region', locale: 'ar', titre: 'آيت عيسي والغابة' });
+
+      const pageAr = await getRegionPage({ store }, 'ar');
+      const blocAr = pageAr.blocs.find((bloc) => bloc.slug === 'region');
+      expect(blocAr).toMatchObject({
+        titre: 'آيت عيسي والغابة',
+        corps: 'تقع القرية في أسفل الجبل.',
+        traduit: true,
+      });
+      // Les autres blocs, sans traduction, restent en français.
+      expect(pageAr.blocs.filter((bloc) => bloc.traduit)).toHaveLength(1);
+
+      // Autre langue et français : inchangés.
+      const pageEn = await getRegionPage({ store }, 'en');
+      expect(pageEn.blocs.find((bloc) => bloc.slug === 'region')?.traduit).toBe(false);
+      const pageFr = await getRegionPage({ store });
+      expect(pageFr.blocs.find((bloc) => bloc.slug === 'region')).toMatchObject({
+        titre: francais!.titre,
+        corps: francais!.corps,
+        traduit: false,
+      });
+      // L'écriture n'a pas touché le français.
+      const intact = await store.findContenuBySlug(orgAId, 'region');
+      expect(intact?.updatedAt.toISOString()).toBe(francais!.updatedAt.toISOString());
+
+      // L'admin voit la traduction ar et l'absence de en.
+      const state = await getContenusAdminState(sessionA, { store });
+      const bloc = state.blocs.find((candidate) => candidate.slug === 'region');
+      expect(bloc?.traductions.ar?.updatedAt).toBe(creee.updatedAt);
+      expect(bloc?.traductions.en).toBeNull();
+
+      // Suppression (version lue) → repli français.
+      await deleteContenuTraduction(sessionA, 'region', 'ar', { updatedAt: creee.updatedAt }, { store });
+      const apres = await getRegionPage({ store }, 'ar');
+      expect(apres.blocs.find((candidate) => candidate.slug === 'region')).toMatchObject({
+        titre: francais!.titre,
+        traduit: false,
+      });
+      expect(await store.findTraduction(orgAId, 'region', 'ar')).toBeNull();
+    });
+
+    it('traductions : verrou optimiste (409) à l’écriture et à la suppression', async () => {
+      const v1 = await updateContenuTraduction(
+        sessionA,
+        'hebergement',
+        'en',
+        { titre: 'Accommodation', corps: 'Where to sleep.' },
+        { store },
+      );
+      // Création concurrente : la traduction existe déjà, aucune version fournie.
+      await expect(
+        updateContenuTraduction(
+          sessionA,
+          'hebergement',
+          'en',
+          { titre: 'Autre', corps: 'Autre corps.' },
+          { store },
+        ),
+      ).rejects.toBeInstanceOf(ContenuConflitError);
+
+      const v2 = await updateContenuTraduction(
+        sessionA,
+        'hebergement',
+        'en',
+        { titre: 'Accommodation 2', corps: 'Where to sleep.', updatedAt: v1.updatedAt },
+        { store },
+      );
+      expect(v2.updatedAt).not.toBe(v1.updatedAt);
+
+      // v1 est périmée : écriture et suppression refusées, traduction intacte.
+      await expect(
+        updateContenuTraduction(
+          sessionA,
+          'hebergement',
+          'en',
+          { titre: 'Écrasé', corps: 'Écrasé.', updatedAt: v1.updatedAt },
+          { store },
+        ),
+      ).rejects.toBeInstanceOf(ContenuConflitError);
+      await expect(
+        deleteContenuTraduction(sessionA, 'hebergement', 'en', { updatedAt: v1.updatedAt }, { store }),
+      ).rejects.toBeInstanceOf(ContenuConflitError);
+      expect((await store.findTraduction(orgAId, 'hebergement', 'en'))?.titre).toBe('Accommodation 2');
+
+      await deleteContenuTraduction(sessionA, 'hebergement', 'en', { updatedAt: v2.updatedAt }, { store });
+      await expect(
+        deleteContenuTraduction(sessionA, 'hebergement', 'en', { updatedAt: v2.updatedAt }, { store }),
+      ).rejects.toBeInstanceOf(ContenuNotFoundError);
+    });
+
+    it('traductions : langue fr ou inconnue refusée, titre et corps tous deux requis', async () => {
+      await expect(
+        updateContenuTraduction(sessionA, 'region', 'fr', { titre: 'T', corps: 'C' }, { store }),
+      ).rejects.toBeInstanceOf(LocaleInvalideError);
+      await expect(
+        updateContenuTraduction(sessionA, 'region', 'xx', { titre: 'T', corps: 'C' }, { store }),
+      ).rejects.toBeInstanceOf(LocaleInvalideError);
+      await expect(
+        updateContenuTraduction(sessionA, 'region', 'ar', { titre: 'T' }, { store }),
+      ).rejects.toThrow(/invalides/);
+      expect(await store.findTraduction(orgAId, 'region', 'ar')).toBeNull();
+    });
+
+    it('traductions : contraintes SQL (langue, bornes, unicité) et isolation par organisation (RLS)', async () => {
+      await expect(sql`
+        INSERT INTO contenu_vitrine_traduction (organisation_id, slug, locale, titre, corps)
+        VALUES (${orgAId}, 'annexes', 'fr', 'Titre', 'Corps')
+      `).rejects.toThrow(/check/i);
+      await expect(sql`
+        INSERT INTO contenu_vitrine_traduction (organisation_id, slug, locale, titre, corps)
+        VALUES (${orgAId}, 'annexes', 'ar', '', 'Corps')
+      `).rejects.toThrow(/check/i);
+      await expect(sql`
+        INSERT INTO contenu_vitrine_traduction (organisation_id, slug, locale, titre, corps)
+        VALUES (${orgAId}, 'annexes', 'ar', ${'t'.repeat(121)}, 'Corps')
+      `).rejects.toThrow(/check/i);
+      await expect(sql`
+        INSERT INTO contenu_vitrine_traduction (organisation_id, slug, locale, titre, corps)
+        VALUES (${orgAId}, 'annexes', 'ar', 'Titre', ${'x'.repeat(20001)})
+      `).rejects.toThrow(/check/i);
+      // Sans bloc français : refusé par la clé étrangère.
+      await expect(sql`
+        INSERT INTO contenu_vitrine_traduction (organisation_id, slug, locale, titre, corps)
+        VALUES (${orgAId}, 'bloc-sans-francais', 'ar', 'Titre', 'Corps')
+      `).rejects.toThrow(/foreign key|violates/i);
+
+      await updateContenuTraduction(
+        sessionA,
+        'annexes',
+        'ar',
+        { titre: 'فعاليات', corps: 'فعاليات موازية.' },
+        { store },
+      );
+      await expect(sql`
+        INSERT INTO contenu_vitrine_traduction (organisation_id, slug, locale, titre, corps)
+        VALUES (${orgAId}, 'annexes', 'ar', 'Doublon', 'Doublon')
+      `).rejects.toThrow(/unique|duplicate/i);
+
+      // L'organisation B ne voit rien de A, et ne peut pas traduire un bloc qu'elle n'a pas.
+      expect(await store.listTraductionsBySlugs(orgBId, CONTENU_SLUGS)).toEqual([]);
+      expect(await store.findTraduction(orgBId, 'annexes', 'ar')).toBeNull();
+      await expect(
+        updateContenuTraduction(sessionB, 'annexes', 'ar', { titre: 'T', corps: 'C' }, { store }),
+      ).rejects.toBeInstanceOf(ContenuNotFoundError);
+      // Écriture directe pour B sur un slug qu'elle n'a pas en français : refusée (clé étrangère).
+      await expect(
+        store.saveTraduction({
+          organisationId: orgBId,
+          slug: 'annexes',
+          locale: 'ar',
+          titre: 'T',
+          corps: 'C',
+          ancienUpdatedAt: null,
+        }),
+      ).rejects.toThrow();
+
+      // Le pied de page des parcours : la langue transmise ne casse pas la lecture.
+      const parcours = await getParcoursPage({ store }, 'ar');
+      expect(parcours.blocs.every((bloc) => !bloc.traduit)).toBe(true);
     });
 
     it('validation en base : corps > 20 000 caractères refusé par le CHECK (défense en profondeur)', async () => {

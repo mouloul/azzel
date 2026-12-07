@@ -43,6 +43,14 @@ export class ContenuConflitError extends Error {
   }
 }
 
+/** Langue de traduction inconnue ou française (le français n'a pas de traduction). */
+export class LocaleInvalideError extends Error {
+  constructor() {
+    super('langue de traduction invalide');
+    this.name = 'LocaleInvalideError';
+  }
+}
+
 /** URL GPX fournie pour un bloc dont l'épreuve n'existe pas dans l'organisation. */
 export class EpreuveAbsenteError extends Error {
   constructor() {
@@ -96,6 +104,16 @@ export function toContenusApiError(error: unknown): ApiError {
         code: 'admin.contenus.epreuve_absente',
         message: 'Aucune épreuve de cette organisation n’est associée à ce bloc : l’adresse GPX ne peut pas être enregistrée.',
         action: 'Retire l’adresse du tracé ou vérifie les épreuves de l’organisation.',
+      }),
+    };
+  }
+  if (error instanceof LocaleInvalideError) {
+    return {
+      status: 400,
+      envelope: createErrorEnvelope({
+        code: 'admin.contenus.locale_invalide',
+        message: 'Cette langue n’accepte pas de traduction.',
+        action: 'Choisis l’arabe ou l’anglais.',
       }),
     };
   }

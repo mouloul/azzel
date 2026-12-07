@@ -209,3 +209,50 @@ describe('page /region — traduite en arabe (13.3.2)', () => {
     expect(meta.description).toContain('Hébergement, restauration');
   });
 });
+
+describe('page /region — contenus traduits (13.7)', () => {
+  const BLOCS_MIXTES = [
+    { slug: 'region', titre: 'المنطقة', corps: 'نص عربي عن القرية.', traduit: true },
+    { slug: 'hebergement', titre: 'Hébergement', corps: 'Ou dormir au village.', traduit: false },
+  ];
+
+  async function renduAr(blocs: unknown[]): Promise<string> {
+    contenusServiceMock.getRegionPage.mockResolvedValue({ blocs });
+    const flux = await renderToReadableStream(<RegionPage params={PARAMS_AR} />);
+    return await new Response(flux).text();
+  }
+
+  it('la langue de la page est transmise au service', async () => {
+    await renduAr(BLOCS_MIXTES);
+    expect(contenusServiceMock.getRegionPage).toHaveBeenLastCalledWith({}, 'ar');
+    await rendu();
+    expect(contenusServiceMock.getRegionPage).toHaveBeenLastCalledWith({}, 'fr');
+  });
+
+  it('/ar : bloc traduit sans lang="fr", bloc sans traduction en français marqué lang="fr" dir="ltr"', async () => {
+    const html = await renduAr(BLOCS_MIXTES);
+    const sections = html.match(/<section[^>]*aa-region-section[^>]*>/g) ?? [];
+    expect(sections).toHaveLength(2);
+    expect(sections[0]).not.toContain('lang=');
+    expect(sections[0]).not.toContain('dir=');
+    expect(sections[1]).toContain('lang="fr"');
+    expect(sections[1]).toContain('dir="ltr"');
+    expect(html).toContain('نص عربي عن القرية.');
+    expect(html).toContain('Ou dormir au village.');
+  });
+
+  it('/ar : tous les blocs traduits, plus aucune marque lang="fr" sur les blocs', async () => {
+    const html = await renduAr(BLOCS_MIXTES.map((bloc) => ({ ...bloc, traduit: true })));
+    const sections = html.match(/<section[^>]*aa-region-section[^>]*>/g) ?? [];
+    expect(sections).toHaveLength(2);
+    for (const section of sections) {
+      expect(section).not.toContain('lang="fr"');
+    }
+  });
+
+  it('fr : blocs sans marque, même quand le service les dit traduits', async () => {
+    expect(await rendu(BLOCS_MIXTES.map((bloc) => ({ ...bloc, titre: bloc.titre, corps: bloc.corps })))).not.toContain(
+      'lang="fr"',
+    );
+  });
+});

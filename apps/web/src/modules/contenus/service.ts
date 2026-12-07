@@ -1,3 +1,5 @@
+import { LANGUE_PAR_DEFAUT, type Langue } from '@azzel/shared';
+
 import type { SessionRecord } from '@/modules/iam/store';
 
 import {
@@ -8,22 +10,26 @@ import {
   estBaliséÀConfirmer,
   hasContenuFieldErrors,
   isContenuSlug,
+  isLocaleTraduite,
   normalizeContenuInput,
   ordonnerParSlugs,
   validateContenuInput,
   contenuTypeErrors,
   type ContenuFieldErrors,
   type ContenuSlug,
+  type LocaleTraduite,
 } from './domain';
 import {
   ContenuConflitError,
   ContenuNotFoundError,
   InvalidContenuFieldsError,
+  LocaleInvalideError,
 } from './errors';
 import { DbUnavailableError } from '@/modules/iam/errors';
 import {
   getContenusStore,
   type ContenuRecord,
+  type ContenuTraductionRecord,
   type ContenusStore,
   type EpreuveParcoursRecord,
 } from './store';
@@ -35,12 +41,28 @@ export interface EpreuveView {
   gpxUrl: string | null;
 }
 
+/** Traduction d'un bloc, telle que l'admin la lit et la renvoie (story 13.7). */
+export interface TraductionAdmin {
+  titre: string;
+  corps: string;
+  updatedAt: string;
+}
+
+/** Une entrée par langue traduisible ; null = pas de traduction (repli français). */
+export type TraductionsAdmin = Record<LocaleTraduite, TraductionAdmin | null>;
+
+export interface TraductionBlocAdmin extends TraductionAdmin {
+  slug: ContenuSlug;
+  locale: LocaleTraduite;
+}
+
 export interface ContenuBlocAdmin {
   slug: ContenuSlug;
   titre: string;
   corps: string;
   updatedAt: string;
   aConfirmer: boolean;
+  traductions: TraductionsAdmin;
   /** Renseigné pour les blocs parcours (URL GPX + distance de l'épreuve associée). */
   epreuve: EpreuveView | null;
 }
@@ -53,6 +75,8 @@ export interface ParcoursBlocView {
   slug: ContenuSlug;
   titre: string;
   corps: string;
+  /** true : titre et corps sont la traduction de la langue demandée ; false : français de repli. */
+  traduit: boolean;
   epreuve: EpreuveView | null;
 }
 
@@ -64,6 +88,8 @@ export interface RegionBlocView {
   slug: ContenuSlug;
   titre: string;
   corps: string;
+  /** true : titre et corps sont la traduction de la langue demandée ; false : français de repli. */
+  traduit: boolean;
 }
 
 export interface RegionPageView {
@@ -86,9 +112,54 @@ function toEpreuveView(record: EpreuveParcoursRecord): EpreuveView {
   };
 }
 
+function toTraductionsAdmin(records: readonly ContenuTraductionRecord[]): TraductionsAdmin {
+  const traductions: TraductionsAdmin = { ar: null, en: null };
+  for (const record of records) {
+    traductions[record.locale] = {
+      titre: record.titre,
+      corps: record.corps,
+      updatedAt: record.updatedAt.toISOString(),
+    };
+  }
+  return traductions;
+}
+
+function toTraductionBloc(record: ContenuTraductionRecord): TraductionBlocAdmin {
+  return {
+    slug: record.slug as ContenuSlug,
+    locale: record.locale,
+    titre: record.titre,
+    corps: record.corps,
+    updatedAt: record.updatedAt.toISOString(),
+  };
+}
+
+/**
+ * Langue de lecture publique → langue de traduction à chercher. Le français
+ * n'en a pas (il EST la source) ; toute autre langue connue en a une.
+ */
+function localeDeLecture(langue: Langue): LocaleTraduite | null {
+  return langue !== LANGUE_PAR_DEFAUT && isLocaleTraduite(langue) ? langue : null;
+}
+
+function traduireBloc(
+  record: ContenuRecord,
+  traductions: readonly ContenuTraductionRecord[],
+  locale: LocaleTraduite | null,
+): { titre: string; corps: string; traduit: boolean } {
+  const traduction =
+    locale === null
+      ? undefined
+      : traductions.find((candidate) => candidate.slug === record.slug && candidate.locale === locale);
+  return traduction
+    ? { titre: traduction.titre, corps: traduction.corps, traduit: true }
+    : { titre: record.titre, corps: record.corps, traduit: false };
+}
+
 function toBlocAdmin(
   record: ContenuRecord,
   epreuve: EpreuveParcoursRecord | null,
+  traductions: readonly ContenuTraductionRecord[],
 ): ContenuBlocAdmin {
   return {
     slug: record.slug as ContenuSlug,
@@ -96,6 +167,9 @@ function toBlocAdmin(
     corps: record.corps,
     updatedAt: record.updatedAt.toISOString(),
     aConfirmer: estBaliséÀConfirmer(record.corps),
+    traductions: toTraductionsAdmin(
+      traductions.filter((traduction) => traduction.slug === record.slug),
+    ),
     epreuve: epreuve ? toEpreuveView(epreuve) : null,
   };
 }
@@ -105,9 +179,10 @@ export async function getContenusAdminState(
   deps: ContenusServiceDeps = {},
 ): Promise<ContenusAdminState> {
   const store = deps.store ?? getContenusStore();
-  const [contenus, epreuves] = await Promise.all([
+  const [contenus, epreuves, traductions] = await Promise.all([
     store.listContenusBySlugs(session.organisationId, CONTENU_SLUGS),
     store.listEpreuvesParcours(session.organisationId),
+    store.listTraductionsBySlugs(session.organisationId, CONTENU_SLUGS),
   ]);
   const epreuveParSlug = new Map(epreuves.map((epreuve) => [epreuve.slug, epreuve]));
   return {
@@ -115,7 +190,11 @@ export async function getContenusAdminState(
       const epreuveSlug = SLUGS_EPREUVES_PARCOURS[
         record.slug as keyof typeof SLUGS_EPREUVES_PARCOURS
       ];
-      return toBlocAdmin(record, epreuveSlug ? (epreuveParSlug.get(epreuveSlug) ?? null) : null);
+      return toBlocAdmin(
+        record,
+        epreuveSlug ? (epreuveParSlug.get(epreuveSlug) ?? null) : null,
+        traductions,
+      );
     }),
   };
 }
@@ -129,9 +208,10 @@ export async function getContenu(
   if (!isContenuSlug(slug)) {
     throw new ContenuNotFoundError();
   }
-  const [record, epreuves] = await Promise.all([
+  const [record, epreuves, traductions] = await Promise.all([
     store.findContenuBySlug(session.organisationId, slug),
     store.listEpreuvesParcours(session.organisationId),
+    store.listTraductionsBySlugs(session.organisationId, [slug]),
   ]);
   if (!record) {
     throw new ContenuNotFoundError();
@@ -140,7 +220,7 @@ export async function getContenu(
   const epreuve = epreuveSlug
     ? ((epreuves.find((candidate) => candidate.slug === epreuveSlug) ?? null))
     : null;
-  return toBlocAdmin(record, epreuve);
+  return toBlocAdmin(record, epreuve, traductions);
 }
 
 /**
@@ -213,7 +293,107 @@ export async function updateContenu(
     const epreuves = await store.listEpreuvesParcours(session.organisationId);
     epreuve = epreuves.find((candidate) => candidate.slug === epreuveSlug) ?? null;
   }
-  return toBlocAdmin(result.contenu, epreuve);
+  const traductions = await store.listTraductionsBySlugs(session.organisationId, [slug]);
+  return toBlocAdmin(result.contenu, epreuve, traductions);
+}
+
+/**
+ * Écrit la traduction d'un bloc (story 13.7). Titre et corps obligatoires,
+ * mêmes bornes que le français. Même verrou optimiste que `updateContenu` :
+ * une traduction EXISTANTE exige `updatedAt` = version lue (sinon 409) ; une
+ * traduction absente est créée. Le bloc français doit exister, et la langue
+ * être `ar` ou `en` (le français n'a pas de traduction → 400).
+ */
+export async function updateContenuTraduction(
+  session: SessionRecord,
+  slug: string,
+  locale: string,
+  rawInput: unknown,
+  deps: ContenusServiceDeps = {},
+): Promise<TraductionBlocAdmin> {
+  const store = deps.store ?? getContenusStore();
+  if (!isLocaleTraduite(locale)) {
+    throw new LocaleInvalideError();
+  }
+  if (!isContenuSlug(slug)) {
+    throw new ContenuNotFoundError();
+  }
+  const raw =
+    typeof rawInput === 'object' && rawInput !== null ? (rawInput as Record<string, unknown>) : {};
+  const [francais, existante] = await Promise.all([
+    store.findContenuBySlug(session.organisationId, slug),
+    store.findTraduction(session.organisationId, slug, locale),
+  ]);
+  if (!francais) {
+    throw new ContenuNotFoundError();
+  }
+  let ancienUpdatedAt: Date | null = null;
+  if (existante) {
+    ancienUpdatedAt = existante.updatedAt;
+    if (raw.updatedAt !== existante.updatedAt.toISOString()) {
+      throw new ContenuConflitError();
+    }
+  }
+  const saisie = normalizeContenuInput({ titre: raw.titre, corps: raw.corps });
+  const errors: ContenuFieldErrors = {
+    ...validateContenuInput(saisie),
+    ...contenuTypeErrors({ titre: raw.titre, corps: raw.corps }),
+  };
+  if (hasContenuFieldErrors(errors)) {
+    throw new InvalidContenuFieldsError(errors);
+  }
+  const record = await store.saveTraduction({
+    organisationId: session.organisationId,
+    slug,
+    locale,
+    titre: saisie.titre,
+    corps: saisie.corps,
+    ancienUpdatedAt,
+  });
+  if (!record) {
+    // Version obsolète entre la lecture et l'écriture (course concurrente).
+    throw new ContenuConflitError();
+  }
+  return toTraductionBloc(record);
+}
+
+/**
+ * Supprime la traduction d'un bloc : la page publique retombe sur le français.
+ * Verrou optimiste : `updatedAt` doit être la version lue (sinon 409) ;
+ * traduction absente → 404.
+ */
+export async function deleteContenuTraduction(
+  session: SessionRecord,
+  slug: string,
+  locale: string,
+  rawInput: unknown,
+  deps: ContenusServiceDeps = {},
+): Promise<void> {
+  const store = deps.store ?? getContenusStore();
+  if (!isLocaleTraduite(locale)) {
+    throw new LocaleInvalideError();
+  }
+  if (!isContenuSlug(slug)) {
+    throw new ContenuNotFoundError();
+  }
+  const raw =
+    typeof rawInput === 'object' && rawInput !== null ? (rawInput as Record<string, unknown>) : {};
+  const existante = await store.findTraduction(session.organisationId, slug, locale);
+  if (!existante) {
+    throw new ContenuNotFoundError();
+  }
+  if (raw.updatedAt !== existante.updatedAt.toISOString()) {
+    throw new ContenuConflitError();
+  }
+  const supprimee = await store.deleteTraduction({
+    organisationId: session.organisationId,
+    slug,
+    locale,
+    ancienUpdatedAt: existante.updatedAt,
+  });
+  if (!supprimee) {
+    throw new ContenuConflitError();
+  }
 }
 
 /**
@@ -225,10 +405,12 @@ export async function updateContenu(
  */
 export async function getParcoursPage(
   deps: ContenusServiceDeps = {},
+  langue: Langue = LANGUE_PAR_DEFAUT,
 ): Promise<ParcoursPageView> {
   const store = deps.store ?? getContenusStore();
   try {
-    const { contenus, epreuves } = await store.readDefaultOrgPageParcours();
+    const { contenus, epreuves, traductions = [] } = await store.readDefaultOrgPageParcours(langue);
+    const locale = localeDeLecture(langue);
     const epreuveParSlug = new Map(epreuves.map((epreuve) => [epreuve.slug, epreuve]));
     return {
       blocs: ordonnerParSlugs(contenus, PARCOURS_SLUGS).map((record) => {
@@ -236,8 +418,7 @@ export async function getParcoursPage(
           SLUGS_EPREUVES_PARCOURS[record.slug as keyof typeof SLUGS_EPREUVES_PARCOURS];
         return {
           slug: record.slug as ContenuSlug,
-          titre: record.titre,
-          corps: record.corps,
+          ...traduireBloc(record, traductions, locale),
           epreuve: epreuveSlug ? ((epreuveParSlug.get(epreuveSlug) ?? null)) : null,
         };
       }),
@@ -254,18 +435,23 @@ export async function getParcoursPage(
   }
 }
 
-/** Lecture dynamique de la page /region — mêmes garanties que getParcoursPage. */
+/**
+ * Lecture dynamique de la page /region — mêmes garanties que getParcoursPage.
+ * Sous une autre langue que le français, un bloc traduit sort dans cette
+ * langue (`traduit: true`) ; sans traduction, c'est le français de repli.
+ */
 export async function getRegionPage(
   deps: ContenusServiceDeps = {},
+  langue: Langue = LANGUE_PAR_DEFAUT,
 ): Promise<RegionPageView> {
   const store = deps.store ?? getContenusStore();
   try {
-    const { contenus } = await store.readDefaultOrgPageRegion();
+    const { contenus, traductions = [] } = await store.readDefaultOrgPageRegion(langue);
+    const locale = localeDeLecture(langue);
     return {
       blocs: ordonnerParSlugs(contenus, REGION_SLUGS).map((record) => ({
         slug: record.slug as ContenuSlug,
-        titre: record.titre,
-        corps: record.corps,
+        ...traduireBloc(record, traductions, locale),
       })),
     };
   } catch (error) {

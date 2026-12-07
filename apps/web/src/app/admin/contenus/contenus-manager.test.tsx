@@ -20,6 +20,10 @@ const BLOCS: ContenuBlocAdmin[] = [
     corps: 'Presentation de la region.',
     updatedAt: '2027-01-02T08:00:00.000Z',
     aConfirmer: true,
+    traductions: {
+      ar: { titre: 'المنطقة', corps: 'نص عربي.', updatedAt: '2027-01-04T08:00:00.000Z' },
+      en: null,
+    },
     epreuve: null,
   },
   {
@@ -28,6 +32,7 @@ const BLOCS: ContenuBlocAdmin[] = [
     corps: 'Ou dormir.',
     updatedAt: '2027-01-03T08:00:00.000Z',
     aConfirmer: false,
+    traductions: { ar: null, en: null },
     epreuve: null,
   },
 ];
@@ -49,5 +54,38 @@ describe('ContenusManager — chips du socle (story 10.3, épinglage M12)', () =
     const html = await rendu();
     expect(html).toContain('La région');
     expect(html).toContain('Hébergement');
+  });
+});
+
+describe('ContenusManager — onglets de langue (story 13.7)', () => {
+  it('un onglet par langue et par bloc : Français, العربية, English', async () => {
+    const html = await rendu();
+    expect(html.match(/role="tab"/g)).toHaveLength(BLOCS.length * 3);
+    expect(html).toContain('Français');
+    expect(html).toContain('العربية');
+    expect(html).toContain('English');
+  });
+
+  it('indicateur : traduction présente pour l’arabe de la région, absente ailleurs', async () => {
+    const html = await rendu();
+    expect(html.match(/traduction présente/g)).toHaveLength(1);
+    // region.en, hebergement.ar, hebergement.en
+    expect(html.match(/traduction absente/g)).toHaveLength(3);
+  });
+
+  it('champ arabe : dir="rtl" lang="ar", rempli avec la traduction existante', async () => {
+    const html = await rendu();
+    expect(html).toMatch(/<input[^>]*dir="rtl"[^>]*value="المنطقة"|<input[^>]*value="المنطقة"[^>]*dir="rtl"/);
+    expect(html).toMatch(/<(input|textarea)[^>]*lang="ar"[^>]*dir="rtl"|<(input|textarea)[^>]*dir="rtl"[^>]*lang="ar"/);
+    expect(html).toContain('نص عربي.');
+  });
+
+  it('suppression proposée seulement quand la traduction existe', async () => {
+    const html = await rendu();
+    expect(html.match(/Supprimer la traduction/g)).toHaveLength(1);
+  });
+
+  it('la chip « à confirmer » reste unique malgré les indicateurs de langue', async () => {
+    expect((await rendu()).match(/class="socle-chip"/g)).toHaveLength(1);
   });
 });
