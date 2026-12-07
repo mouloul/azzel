@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { LANGUES } from '../langues';
 import { dictionnaire } from './index';
-import { kab } from './kab';
+import { ta } from './ta';
 
 function cles(objet: unknown, prefixe = ''): string[] {
   if (typeof objet === 'string') {
@@ -129,7 +129,7 @@ describe('dictionnaire arabe — aucune feuille recopiée du français', () => {
   });
 });
 
-describe('dictionnaire kabyle (brouillon, story 13.10 — pas encore une langue du site)', () => {
+describe('dictionnaire amazigh (brouillon, story 13.10, servi sous /ta)', () => {
   const feuilles = (objet: unknown, prefixe = ''): [string, string][] =>
     typeof objet === 'string'
       ? [[prefixe, objet]]
@@ -137,7 +137,7 @@ describe('dictionnaire kabyle (brouillon, story 13.10 — pas encore une langue 
           feuilles(valeur, prefixe === '' ? cle : `${prefixe}.${cle}`),
         );
   const source = feuilles(dictionnaire('fr'));
-  const traduites = new Map(feuilles(kab));
+  const traduites = new Map(feuilles(ta));
   const jetons = (texte: string): string[] => (texte.match(/\{\w+\}/g) ?? []).sort();
 
   it('mêmes clés que le français, aucune valeur vide', () => {
@@ -156,7 +156,7 @@ describe('dictionnaire kabyle (brouillon, story 13.10 — pas encore une langue 
   it('écriture latine berbère : ni tifinagh, ni arabe, ni chiffres arabes-indiens ; glossaire appliqué', () => {
     const tout = [...traduites.values()].join('\n');
     expect(tout).not.toMatch(/[ⴰ-⵿؀-ۿ]/);
-    expect(kab.coquille.nomLieu).toBe('At Ɛisi');
+    expect(ta.coquille.nomLieu).toBe('At Ɛisi');
     expect(tout).not.toMatch(/Aït Aïssi|Yakouren/);
   });
 

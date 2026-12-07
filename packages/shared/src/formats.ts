@@ -8,6 +8,8 @@ import type { Langue } from './langues';
  * - `ar` : `ar-DZ` en chiffres occidentaux (0-9) — dossards, temps, distances et
  *   dates restent lisibles de la même façon qu'en français.
  * - `en` : `en-GB`, mêmes options que l'arabe.
+ * - `ta` : `fr-FR` — décision PO du 07/12/2026 : sur les pages amazighes, les
+ *   dates et les nombres s'affichent comme en français.
  *
  * Les dates sont toujours rendues dans le fuseau produit (Alger), jamais celui
  * du serveur ni du navigateur.
@@ -16,6 +18,7 @@ const LOCALES: Readonly<Record<Langue, string>> = {
   fr: 'fr-FR',
   ar: 'ar-DZ',
   en: 'en-GB',
+  ta: 'fr-FR',
 };
 
 /** Étiquette BCP 47 passée à `Intl` pour une langue. */
@@ -25,7 +28,7 @@ export function localeDe(langue: Langue): string {
 
 /** Le français garde ses options d'origine ; `ar` et `en` forcent les chiffres 0-9. */
 function chiffresOccidentaux(langue: Langue): { numberingSystem?: string } {
-  return langue === 'fr' ? {} : { numberingSystem: 'latn' };
+  return langue === 'fr' || langue === 'ta' ? {} : { numberingSystem: 'latn' };
 }
 
 function versDate(isoUtc: string): Date {

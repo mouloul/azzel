@@ -1,15 +1,16 @@
 import type { Dictionnaire } from './fr';
 
 /**
- * Brouillon kabyle (taqbaylit, écriture latine berbère) — story 13.10.
- * Rédigé par Claude le 07/12/2026, à relire par un locuteur du comité avant
- * toute activation. Fichier préparatoire : `kab` n'est pas encore une langue
- * du site (absente de LANGUES, du sélecteur et des e-mails).
+ * Brouillon amazigh (tamaziɣt, variante kabyle en écriture latine berbère) —
+ * story 13.10. Rédigé par Claude le 07/12/2026, à relire par un locuteur du
+ * comité avant toute activation en production. Servi sous `/ta` ; le site
+ * l'appelle « Tamaziɣt » (décision PO du 07/12/2026), l'attribut `lang` vaut
+ * `kab` (voir `baliseLang`).
  * Glossaire : Aït Aïssi → At Ɛisi, Yakouren → Yakuren, Tizi Ouzou → Tizi Wezzu,
  * coureur → amazzal, inscription → ajerred ; marque Azzel et mot « Trail »
  * inchangés ; variables {…} identiques au français.
  */
-export const kab: Dictionnaire = {
+export const ta: Dictionnaire = {
   coquille: {
     nomLieu: 'At Ɛisi',
     nomSite: 'Trail n At Ɛisi',

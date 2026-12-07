@@ -29,7 +29,7 @@ export const IMAGE_PARTAGE = {
   alt: 'Trail d’Aït Aïssi, 2ᵉ édition : coureurs sur la ligne de départ, 28 km et 13 km',
 } as const;
 
-const LOCALE_OPEN_GRAPH: Record<Langue, string> = { fr: 'fr_FR', ar: 'ar_DZ', en: 'en_GB' };
+const LOCALE_OPEN_GRAPH: Record<Langue, string> = { fr: 'fr_FR', ar: 'ar_DZ', en: 'en_GB', ta: 'kab_DZ' };
 
 /**
  * Aperçu de partage et URL canonique d'une page. Les métadonnées Next se

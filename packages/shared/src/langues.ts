@@ -4,10 +4,12 @@
  * dépendance, utilisables côté serveur, client et edge.
  *
  * Le français est la langue source et la langue par défaut : il se sert sans
- * préfixe (`/parcours`), l'arabe sous `/ar` et l'anglais sous `/en`.
+ * préfixe (`/parcours`), l'arabe sous `/ar`, l'anglais sous `/en` et l'amazigh
+ * sous `/ta` (décision PO du 07/12/2026 : le site dit « Tamaziɣt », jamais
+ * « kabyle »).
  */
 
-export const LANGUES = ['fr', 'ar', 'en'] as const;
+export const LANGUES = ['fr', 'ar', 'en', 'ta'] as const;
 
 export type Langue = (typeof LANGUES)[number];
 
@@ -20,6 +22,7 @@ export const NOMS_LANGUES: Readonly<Record<Langue, string>> = {
   fr: 'Français',
   ar: 'العربية',
   en: 'English',
+  ta: 'Tamaziɣt',
 };
 
 /**
@@ -31,7 +34,25 @@ export const NOMS_COURTS_LANGUES: Readonly<Record<Langue, string>> = {
   fr: 'FR',
   ar: 'ع',
   en: 'EN',
+  ta: 'TA',
 };
+
+/**
+ * Valeur de l'attribut HTML `lang` d'une langue. Le segment d'URL `ta` est un
+ * choix du PO ; en BCP 47, `ta` désigne le tamoul : la page amazighe (variante
+ * kabyle, écriture latine) se déclare donc `kab`, pour les lecteurs d'écran,
+ * la césure et les moteurs de recherche.
+ */
+const BALISES_LANG: Readonly<Record<Langue, string>> = {
+  fr: 'fr',
+  ar: 'ar',
+  en: 'en',
+  ta: 'kab',
+};
+
+export function baliseLang(langue: Langue): string {
+  return BALISES_LANG[langue];
+}
 
 /** `rtl` pour l'arabe, `ltr` partout ailleurs. */
 export function directionDe(langue: Langue): Direction {
