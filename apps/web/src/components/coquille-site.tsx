@@ -13,6 +13,7 @@ import '@/app/socle.css';
 import '@/app/tokens-synchronises.css';
 import { AdminHeaderLink } from '@/components/admin-header-link';
 import { MonTrail } from '@/components/mon-trail';
+import { MenuVitrine } from '@/components/menu-vitrine';
 import { NavVitrine } from '@/components/nav-vitrine';
 import { SelecteurLangue } from '@/components/selecteur-langue';
 import { StatsUmami } from '@/components/stats-umami';
@@ -119,8 +120,8 @@ export function CoquilleSite({
             >
               <span className="header-logo" aria-hidden="true" />
             </Link>
-            {/* Navigation vitrine dans l'en-tête à partir de 960 px (sous ce
-                seuil, le pied de page porte les mêmes liens). */}
+            {/* Navigation vitrine en ligne à partir de 960 px ; sous ce seuil,
+                le menu hamburger (MenuVitrine) porte les mêmes liens. */}
             <NavVitrine
               className="header-nav"
               label={textes.coquille.navigationEntete}
@@ -137,6 +138,12 @@ export function CoquilleSite({
                 />
               ) : null}
               <ThemeToggle libelles={textes.chrome.theme} />
+              <MenuVitrine
+                langue={langue}
+                label={textes.coquille.navigationEntete}
+                libelles={{ menuOuvrir: textes.coquille.menuOuvrir, menuFermer: textes.coquille.menuFermer }}
+                liens={textes.coquille.liens}
+              />
             </div>
           </div>
         </header>
