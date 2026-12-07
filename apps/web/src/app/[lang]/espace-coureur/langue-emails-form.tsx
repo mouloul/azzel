@@ -1,6 +1,6 @@
 'use client';
 
-import { LANGUES, NOMS_LANGUES, type Langue, type SousEnsembleErreurs } from '@azzel/shared';
+import { baliseLang, LANGUES, NOMS_LANGUES, type Langue, type SousEnsembleErreurs } from '@azzel/shared';
 import { useState, type FormEvent } from 'react';
 
 import { erreurAffichee } from '@/lib/erreur-affichee';
@@ -81,7 +81,7 @@ export function LangueEmailsForm({
                   setSucces(false);
                 }}
               />
-              <span className="option-label" lang={code} dir={code === 'ar' ? 'rtl' : 'ltr'}>
+              <span className="option-label" lang={baliseLang(code)} dir={code === 'ar' ? 'rtl' : 'ltr'}>
                 {NOMS_LANGUES[code]}
               </span>
             </label>

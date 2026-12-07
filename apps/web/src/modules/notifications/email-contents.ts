@@ -93,7 +93,7 @@ export interface InscriptionExpireePayload {
 export const ESPACE_COUREUR_PATH = '/espace-coureur';
 
 /**
- * Lien vers l'espace coureur. En arabe et en anglais, il est préfixé (`/ar`, `/en`) ;
+ * Lien vers l'espace coureur. En arabe, en anglais et en amazigh, il est préfixé (`/ar`, `/en`, `/ta`) ;
  * en français il reste sans préfixe.
  * Jamais utilisé pour le lien de l'app coureurs (`readRunnersAppUrl`).
  */

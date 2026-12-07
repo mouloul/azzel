@@ -597,6 +597,7 @@ describe('contenus — traductions (story 13.7)', () => {
     expect(state.blocs[0]?.traductions).toEqual({
       ar: { titre: 'المنطقة', corps: 'نص عربي.', updatedAt: UPDATED_AT_ISO },
       en: null,
+      ta: null,
     });
   });
 
