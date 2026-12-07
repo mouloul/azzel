@@ -24,6 +24,8 @@ export const ar: Dictionnaire = {
     logoAria: 'تظاهرة آيت عيسي الرياضية — الصفحة الرئيسية',
     navigationEntete: 'السباق',
     navigationPied: 'التظاهرة الرياضية',
+    menuOuvrir: 'فتح القائمة',
+    menuFermer: 'إغلاق القائمة',
     mentionPied: 'منصة Azzel',
     liens: {
       parcours: 'المسار',

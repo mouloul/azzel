@@ -983,15 +983,17 @@ html[lang='en'][data-theme='dark'] .header-logo {
   display: none;
 }
 
-/* En-tête mobile discret (demande PO du 07/12/2026, mobile first) : sous
+/* En-tête mobile discret (demandes PO du 07/12/2026, mobile first) : sous
    640 px, le sélecteur de langue passe aux codes courts, en petit texte
-   atténué, et la bascule de thème se réduit à UNE icône sans bordure — celle de
-   l'option NON cochée (lune en clair, soleil en sombre), donc l'action
-   proposée. À partir de 640 px, rien ne change. Cibles tactiles 44 × 44 px et
-   focus visible conservés. Propriétés logiques uniquement (miroir sous /ar). */
+   atténué ; la bascule de thème garde ses DEUX boutons radio (état courant
+   lisible d'un coup d'œil) mais en réduction : pastille de 64 × 32 px, à peu
+   près l'encombrement de l'ancienne icône seule. La zone tactile de chaque
+   option est prolongée à 44 px de haut par un pseudo-élément (32 px de large,
+   au-dessus du minimum WCAG 2.5.8 de 24 px). À partir de 640 px, rien ne
+   change. Propriétés logiques uniquement (miroir sous /ar). */
 @media (max-width: 639px) {
   .header-actions {
-    gap: var(--az-space-1);
+    gap: var(--az-space-2);
   }
 
   .selecteur-langue__nom {
@@ -1017,33 +1019,25 @@ html[lang='en'][data-theme='dark'] .header-logo {
   }
 
   .theme-switch {
-    border: 0;
-    border-radius: 0;
     overflow: visible;
   }
 
-  /* L'option cochée disparaît : il ne reste que l'icône de l'autre thème. La
-     règle suit aussi l'attribut posé avant le premier rendu (script du
-     <head>), pour que l'en-tête ne saute pas à l'hydratation. */
-  .theme-switch__option:has(input:checked),
-  html[data-theme='light'] .theme-switch__option:has(input[value='light']),
-  html[data-theme='dark'] .theme-switch__option:has(input[value='dark']) {
-    display: none;
-  }
-
   .theme-switch .theme-switch__option {
-    color: var(--az-texte-2);
+    inline-size: 32px;
+    block-size: 32px;
+    border-radius: var(--az-radius-full);
   }
 
-  .theme-switch .theme-switch__option:hover:not(:has(input:checked)),
-  .theme-switch .theme-switch__option:has(input:focus-visible) {
-    background: transparent;
-    color: var(--heading);
+  .theme-switch .theme-switch__option::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block: -6px;
   }
 
   .theme-switch__icone {
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
   }
 }
 
@@ -1881,20 +1875,6 @@ body:has(.aa-hero--plein) .site-header .theme-switch__option:has(input:focus-vis
   outline-color: var(--on-forest);
 }
 
-/* Mobile : sur le hero plein, l'icône de thème et les codes de langue restent
-   en on-forest (contraste mesuré sur la photo, pas d'atténuation qui le
-   ferait baisser) ; pas de fond au survol sur la bascule sans bordure. */
-@media (max-width: 639px) {
-  body:has(.aa-hero--plein) .site-header .theme-switch .theme-switch__option,
-  body:has(.aa-hero--plein)
-    .site-header
-    .theme-switch
-    .theme-switch__option:hover:not(:has(input:checked)) {
-    background: transparent;
-    color: var(--on-forest);
-  }
-}
-
 .aa-hero--plein {
   min-height: calc(100vh - var(--frise-hauteur));
   min-height: calc(100svh - var(--frise-hauteur));
@@ -2158,6 +2138,119 @@ body:has(.aa-hero--plein) .site-header .theme-switch__option:has(input:focus-vis
 .aa-hero--plein .aa-hero__title {
   font-size: clamp(40px, 11vw, 44px);
 }
+}
+
+/* Menu hamburger (demande PO du 07/12/2026) : sous 960 px, la navigation
+   vitrine passe dans un panneau déplié sous l'en-tête. Bouton 44 × 44 px,
+   liens empilés de 48 px de haut. Au-delà de 960 px, bouton et panneau
+   disparaissent au profit de .header-nav. */
+.site-header {
+  position: relative;
+}
+
+.menu-vitrine__bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--az-radius-sm);
+  background: transparent;
+  color: var(--heading);
+  cursor: pointer;
+}
+
+/* Survol réservé aux pointeurs qui survolent : au doigt, l'état :hover reste
+   collé après le toucher et grisait le bouton du menu ouvert. */
+@media (hover: hover) {
+  .menu-vitrine__bouton:hover {
+    background: var(--az-filet-controle);
+  }
+
+  body:has(.aa-hero--plein) .site-header .menu-vitrine__bouton:hover {
+    background: var(--forest-surface);
+  }
+}
+
+.menu-vitrine__bouton:focus-visible {
+  outline: 3px solid var(--az-focus);
+  outline-offset: 2px;
+}
+
+.menu-vitrine__icone {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.menu-vitrine__panneau {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 100%;
+  z-index: 30;
+  background: var(--az-surface);
+  border-block-end: 1px solid var(--az-filet);
+  box-shadow: var(--shadow-card);
+}
+
+.menu-vitrine__panneau[hidden] {
+  display: none;
+}
+
+.menu-vitrine__nav {
+  display: flex;
+  flex-direction: column;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding: var(--az-space-2) var(--az-space-gutter) var(--az-space-4);
+}
+
+.menu-vitrine__nav a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  border-block-end: 1px solid var(--az-filet);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--heading);
+}
+
+.menu-vitrine__nav a:last-child {
+  border-block-end: 0;
+}
+
+/* Rubrique courante : filet cuivre en marge de début, jamais la couleur
+   seule (même règle que .header-nav). */
+.menu-vitrine__nav a[aria-current='page'] {
+  padding-inline-start: var(--az-space-3);
+  border-inline-start: 3px solid var(--accent);
+  color: var(--accent);
+}
+
+/* Sur le hero plein, l'en-tête passe en couleurs claires : le panneau garde
+   sa surface et son texte foncé, focus compris. */
+body:has(.aa-hero--plein) .site-header .menu-vitrine__bouton {
+  color: var(--on-forest);
+}
+
+body:has(.aa-hero--plein) .site-header .menu-vitrine__nav a:focus-visible {
+  outline-color: var(--az-focus);
+  box-shadow: none;
+}
+
+@media (min-width: 960px) {
+  .menu-vitrine {
+    display: none;
+  }
 }
 
 /* Navigation vitrine dans l'en-tête — à partir de 960 px seulement (le pied

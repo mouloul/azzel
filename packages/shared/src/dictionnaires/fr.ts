@@ -27,6 +27,8 @@ export const fr = {
     logoAria: 'Week-end Sportif Aït Aïssi — Accueil',
     navigationEntete: 'La course',
     navigationPied: 'Le week-end sportif',
+    menuOuvrir: 'Ouvrir le menu',
+    menuFermer: 'Fermer le menu',
     mentionPied: 'Plateforme Azzel',
     liens: {
       parcours: 'Parcours',

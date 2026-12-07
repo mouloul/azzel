@@ -24,6 +24,8 @@ export const en: Dictionnaire = {
     logoAria: 'Aït Aïssi Sports Weekend — Home',
     navigationEntete: 'The race',
     navigationPied: 'The sports weekend',
+    menuOuvrir: 'Open the menu',
+    menuFermer: 'Close the menu',
     mentionPied: 'Azzel platform',
     liens: {
       parcours: 'Course',

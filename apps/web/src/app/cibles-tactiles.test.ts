@@ -46,7 +46,7 @@ describe('cibles tactiles ≥ 44 px (UX-DR-23, I6 revue épopée 10)', () => {
     expect(regleCss).toMatch(/align-items:\s*center/);
   });
 
-  it('en-tête mobile discret (< 640 px) : thème et langue gardent 44 × 44 px, sans propriété physique', () => {
+  it('en-tête mobile discret (< 640 px) : langue 44 × 44 px, thème à deux options en réduction, sans propriété physique', () => {
     const css = readFileSync(fileURLToPath(new URL('./globals.css', import.meta.url)), 'utf8');
     const debut = css.indexOf('@media (max-width: 639px) {\n  .header-actions');
     expect(debut, 'bloc mobile de l’en-tête introuvable').toBeGreaterThan(-1);
@@ -54,11 +54,20 @@ describe('cibles tactiles ≥ 44 px (UX-DR-23, I6 revue épopée 10)', () => {
     expect(bloc).toMatch(/\.selecteur-langue__lien \{[^}]*min-block-size: 44px;[^}]*min-inline-size: 44px/);
     expect(bloc).toMatch(/\.selecteur-langue__nom \{\s*display: none/);
     expect(bloc).toMatch(/\.selecteur-langue__code \{\s*display: inline/);
-    expect(bloc).toMatch(/\.theme-switch \{\s*border: 0/);
-    expect(bloc).toMatch(/\.theme-switch__option:has\(input:checked\)[^{]*\{\s*display: none/);
-    // La cible 44 × 44 px de .theme-switch__option (règle de base) n'est pas surchargée.
-    expect(bloc).not.toMatch(/\.theme-switch__option \{[^}]*(width|height)/);
+    // Demande PO du 07/12/2026 : les deux boutons radio restent visibles (l'option cochée n'est plus masquée)…
+    expect(bloc).not.toMatch(/theme-switch__option:has\(input:checked\)/);
+    // … en pastille de 32 px, zone tactile prolongée à 44 px de haut (32 + 2 × 6).
+    expect(bloc).toMatch(/\.theme-switch \.theme-switch__option \{[^}]*inline-size: 32px;[^}]*block-size: 32px/);
+    expect(bloc).toMatch(/\.theme-switch \.theme-switch__option::after \{[^}]*inset-block: -6px/);
+    expect(bloc).not.toMatch(/[\s;{](left|right|margin-left|margin-right|padding-left|padding-right):/);
     // Pas de graisse 700 ni de nouvelle police dans le bloc.
     expect(bloc).not.toMatch(/font-weight:\s*700|font-family/);
+  });
+
+  it('menu hamburger (< 960 px) : bouton 44 × 44 px, liens de 48 px, masqué à partir de 960 px', () => {
+    expect(regle('./globals.css', '.menu-vitrine__bouton')).toMatch(/inline-size: 44px;[^}]*block-size: 44px/);
+    expect(regle('./globals.css', '.menu-vitrine__nav a')).toMatch(/min-height: 48px/);
+    const css = readFileSync(fileURLToPath(new URL('./globals.css', import.meta.url)), 'utf8');
+    expect(css).toMatch(/@media \(min-width: 960px\) \{\s*\.menu-vitrine \{\s*display: none/);
   });
 });
