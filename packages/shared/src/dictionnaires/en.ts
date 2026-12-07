@@ -1147,6 +1147,9 @@ export const en: Dictionnaire = {
       dejaAcceptes:
         'Already accepted on {date} — waiver {decharge} · rules {reglement}. Accepting again updates the timestamp and the version.',
       derouler: 'Expand',
+      versionFrancaiseFaitFoi:
+        'These texts are translated for information only: only the French version is authoritative.',
+      voirFrancais: 'Read the French text (authoritative version)',
       noteAvec: 'I have read and I accept “{titre}”',
       noteSans: 'I have read and I accept this document',
       legende: 'Acceptances — both boxes are required',

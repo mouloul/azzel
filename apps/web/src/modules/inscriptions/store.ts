@@ -7,7 +7,7 @@ import { isProductionRuntime } from '@/modules/iam/store';
 import type postgres from 'postgres';
 import type { Sql } from 'postgres';
 
-import { DOSSARD_MAX } from '@azzel/shared';
+import { DOSSARD_MAX, LANGUE_PAR_DEFAUT, type Langue } from '@azzel/shared';
 
 import { findOrganisationIdBySlug, withOrg } from '@/db/org-scope';
 import { DEFAULT_ORGANISATION_SLUG } from '@/modules/iam/constants';
@@ -202,6 +202,19 @@ export interface DocumentRecord {
   updatedAt: Date;
 }
 
+/**
+ * Traduction d'un document juridique, présentée seulement quand elle est à jour
+ * (`sourceVersion` = version française en vigueur). Seule la version française
+ * fait foi.
+ */
+export interface DocumentTraductionRecord {
+  slug: string;
+  locale: Langue;
+  titre: string;
+  content: string;
+  sourceVersion: string;
+}
+
 export interface EpreuveRecord {
   id: string;
   editionId: string;
@@ -269,6 +282,13 @@ export interface AcceptDocumentsInput {
   organisationId: string;
   accountId: string;
   editionId: string;
+  /**
+   * Langue de la page où les documents ont été lus (déjà validée). Le store
+   * n'enregistre cette langue que pour les documents dont la traduction est à
+   * jour ; sinon (et par défaut) `fr`. Les versions enregistrées restent
+   * toujours les versions françaises.
+   */
+  langue?: Langue;
 }
 
 export interface AcceptancesSnapshot {
@@ -445,6 +465,11 @@ export interface InscriptionsStore {
   ): Promise<LigneJournalReglage[]>;
   listEpreuves(editionId: string, organisationId: string): Promise<EpreuveRecord[]>;
   findDocuments(organisationId: string): Promise<DocumentRecord[]>;
+  /** Traductions À JOUR (source_version = version française en vigueur) pour une langue. */
+  findDocumentTraductions(
+    organisationId: string,
+    locale: Langue,
+  ): Promise<DocumentTraductionRecord[]>;
   findCoureurByAccount(
     accountId: string,
     editionId: string,
@@ -1357,6 +1382,38 @@ export function createInscriptionsStore(sql: Sql): InscriptionsStore {
       );
     },
 
+    async findDocumentTraductions(
+      organisationId: string,
+      locale: Langue,
+    ): Promise<DocumentTraductionRecord[]> {
+      if (locale === LANGUE_PAR_DEFAUT) {
+        return [];
+      }
+      return withDb(async () =>
+        withOrg(sql, organisationId, async (tx) => {
+          const rows = await tx<
+            { slug: string; locale: string; titre: string; content: string; source_version: string }[]
+          >`
+            SELECT t.slug, t.locale, t.titre, t.content, t.source_version
+            FROM document_traduction t
+            JOIN document d
+              ON d.organisation_id = t.organisation_id AND d.slug = t.slug
+            WHERE t.organisation_id = ${organisationId}
+              AND t.locale = ${locale}
+              AND t.source_version = d.version
+            ORDER BY t.slug ASC
+          `;
+          return rows.map((row) => ({
+            slug: row.slug,
+            locale: row.locale as Langue,
+            titre: row.titre,
+            content: row.content,
+            sourceVersion: row.source_version,
+          }));
+        }),
+      );
+    },
+
     async findDocuments(organisationId: string): Promise<DocumentRecord[]> {
       return withDb(async () =>
         withOrg(sql, organisationId, async (tx) => {
@@ -1653,6 +1710,29 @@ export function createInscriptionsStore(sql: Sql): InscriptionsStore {
           if (dechargeVersion === undefined || reglementVersion === undefined) {
             throw new DocumentsMissingError();
           }
+          // Langue d'affichage : celle de la page seulement pour les documents
+          // dont la traduction est à jour au moment de l'acceptation, `fr` sinon.
+          // Les versions enregistrées plus bas restent les versions françaises.
+          let dechargeLocale: Langue = LANGUE_PAR_DEFAUT;
+          let reglementLocale: Langue = LANGUE_PAR_DEFAUT;
+          if (input.langue !== undefined && input.langue !== LANGUE_PAR_DEFAUT) {
+            const fraiches = await tx<{ slug: string }[]>`
+              SELECT t.slug
+              FROM document_traduction t
+              JOIN document d
+                ON d.organisation_id = t.organisation_id AND d.slug = t.slug
+              WHERE t.organisation_id = ${input.organisationId}
+                AND t.locale = ${input.langue}
+                AND t.source_version = d.version
+            `;
+            const slugs = new Set(fraiches.map((row) => row.slug));
+            if (slugs.has('decharge')) {
+              dechargeLocale = input.langue;
+            }
+            if (slugs.has('reglement')) {
+              reglementLocale = input.langue;
+            }
+          }
           const updatedRows = await tx<
             {
               decharge_accepted_at: Date;
@@ -1664,8 +1744,10 @@ export function createInscriptionsStore(sql: Sql): InscriptionsStore {
             UPDATE coureur SET
               decharge_accepted_at = now(),
               decharge_version = ${dechargeVersion},
+              decharge_locale = ${dechargeLocale},
               reglement_accepted_at = now(),
               reglement_version = ${reglementVersion},
+              reglement_locale = ${reglementLocale},
               updated_at = now()
             WHERE id = ${coureur.id}
             RETURNING
@@ -2304,6 +2386,7 @@ function createUnavailableStore(): InscriptionsStore {
     listJournalReglages: unavailable,
     listEpreuves: unavailable,
     findDocuments: unavailable,
+    findDocumentTraductions: unavailable,
     findCoureurByAccount: unavailable,
     upsertCoureur: unavailable,
     acceptDocuments: unavailable,

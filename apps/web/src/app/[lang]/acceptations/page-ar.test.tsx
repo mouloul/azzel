@@ -115,3 +115,63 @@ describe('/ar/acceptations — aucun français d’interface (story 13.4.3)', ()
     expect(ar).not.toMatch(/[٠-٩]/);
   });
 });
+
+// Story 13.6 — traduction à jour sous /ar : texte arabe, mention « seule la
+// version française fait foi » avant les cases, accès au français (lang="fr").
+describe('/ar/acceptations — documents traduits (story 13.6)', () => {
+  const TRADUITS = [
+    {
+      ...DOCUMENTS[0]!,
+      traduction: { langue: 'ar', titre: 'التصريح بالسلامة الصحية', content: 'نص التصريح المترجم.' },
+    },
+    {
+      ...DOCUMENTS[1]!,
+      traduction: { langue: 'ar', titre: 'النظام الداخلي', content: 'نص النظام المترجم.' },
+    },
+  ];
+  const etat = (documents: unknown) => ({
+    edition: EDITION,
+    coureurStatus: 'en constitution',
+    documents,
+    acceptances: VIERGES,
+  });
+
+  it('traduction à jour : texte arabe, mention avant les cases, français accessible en lang="fr" dir="ltr"', async () => {
+    serviceMock.getAcceptancesState.mockResolvedValue(etat(TRADUITS));
+    const ar = await rendu('ar');
+    expect(ar).toContain('<div class="document-content">نص التصريح المترجم.</div>');
+    expect(ar).toContain('التصريح بالسلامة الصحية');
+    const mention = dictionnaire('ar').acceptations.form.versionFrancaiseFaitFoi;
+    expect(ar).toContain(mention);
+    expect(ar.indexOf(mention)).toBeLessThan(ar.indexOf('type="checkbox"'));
+    expect(ar).toContain(dictionnaire('ar').acceptations.form.voirFrancais);
+    expect(ar).toContain('<div class="document-content" lang="fr" dir="ltr">Texte juridique de la décharge.</div>');
+    expect(ar).toContain('<div class="document-content" lang="fr" dir="ltr">Texte juridique du règlement.</div>');
+    // La page demande la traduction dans sa langue.
+    expect(serviceMock.getAcceptancesState).toHaveBeenLastCalledWith(expect.anything(), {}, 'ar');
+  });
+
+  it('traduction absente ou périmée : français seul, marqué lang="fr", sans mention', async () => {
+    serviceMock.getAcceptancesState.mockResolvedValue(etat(DOCUMENTS));
+    const ar = await rendu('ar');
+    expect(ar).toContain('<div class="document-content" lang="fr" dir="ltr">Texte juridique de la décharge.</div>');
+    expect(ar).not.toContain(dictionnaire('ar').acceptations.form.versionFrancaiseFaitFoi);
+    expect(ar).not.toContain(dictionnaire('ar').acceptations.form.voirFrancais);
+  });
+
+  it('traduction sur un seul document : mention présente, l’autre reste en français marqué', async () => {
+    serviceMock.getAcceptancesState.mockResolvedValue(etat([TRADUITS[0], DOCUMENTS[1]]));
+    const ar = await rendu('ar');
+    expect(ar).toContain(dictionnaire('ar').acceptations.form.versionFrancaiseFaitFoi);
+    expect(ar).toContain('<div class="document-content">نص التصريح المترجم.</div>');
+    expect(ar).toContain('<div class="document-content" lang="fr" dir="ltr">Texte juridique du règlement.</div>');
+  });
+
+  it('fr : aucune mention, page identique, langue fr demandée au service', async () => {
+    serviceMock.getAcceptancesState.mockResolvedValue(etat(DOCUMENTS));
+    const fr = await rendu('fr');
+    expect(fr).not.toContain(dictionnaire('fr').acceptations.form.versionFrancaiseFaitFoi);
+    expect(fr).toContain('<div class="document-content">Texte juridique de la décharge.</div>');
+    expect(serviceMock.getAcceptancesState).toHaveBeenLastCalledWith(expect.anything(), {}, 'fr');
+  });
+});

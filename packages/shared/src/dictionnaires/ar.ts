@@ -1137,6 +1137,9 @@ export const ar: Dictionnaire = {
       dejaAcceptes:
         'سبق قبولهما في {date} — إقرار المسؤولية {decharge} · اللائحة {reglement}. القبول من جديد يحدّث التوقيت والنسخة.',
       derouler: 'فتح',
+      versionFrancaiseFaitFoi:
+        'هذه الترجمة للاطلاع فقط: النسخة الفرنسية وحدها هي المعتمدة.',
+      voirFrancais: 'قراءة النص الفرنسي (النسخة المعتمدة)',
       noteAvec: 'قرأتُ «{titre}» وأوافق',
       noteSans: 'قرأتُ هذه الوثيقة وأوافق',
       legende: 'الموافقات — الخانتان إلزاميتان',

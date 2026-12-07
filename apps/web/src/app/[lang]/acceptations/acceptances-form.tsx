@@ -73,6 +73,10 @@ export function AcceptancesForm({
     if (langue === LANGUE_PAR_DEFAUT) {
       return interpoler(t.noteAvec, { titre: document.titre });
     }
+    if (document.traduction) {
+      // Titre traduit : dans la langue de la page, pas de marquage fr.
+      return interpoler(t.noteAvec, { titre: document.traduction.titre });
+    }
     const [avant = '', apres = ''] = t.noteAvec.split('{titre}');
     return (
       <>
@@ -103,6 +107,9 @@ export function AcceptancesForm({
   const [reconnect, setReconnect] = useState(false);
   const [pending, setPending] = useState(false);
 
+  // Au moins un document est présenté en traduction (à jour) : la mention
+  // « seule la version française fait foi » précède alors les cases.
+  const traductionPresentee = state.documents.some((document) => document.traduction);
   const documentsBySlug = new Map(state.documents.map((document) => [document.slug, document]));
 
   /**
@@ -232,6 +239,12 @@ export function AcceptancesForm({
         )}
         {children}
 
+        {traductionPresentee && (
+          <p className="hint document-traduction-mention" role="note">
+            {t.versionFrancaiseFaitFoi}
+          </p>
+        )}
+
         <div className="documents">
           {state.documents.map((document) => (
             <details
@@ -244,7 +257,9 @@ export function AcceptancesForm({
               }}
             >
               <summary>
-                <span {...contenuBase}>{document.titre}</span>
+                <span {...(document.traduction ? {} : contenuBase)}>
+                  {document.traduction ? document.traduction.titre : document.titre}
+                </span>
                 {/* Le titre du <summary> porte déjà l'action pour un lecteur
                     d'écran ; le chevron est décoratif et son infobulle ne
                     sert qu'au survol. */}
@@ -254,9 +269,25 @@ export function AcceptancesForm({
                   </svg>
                 </span>
               </summary>
-              <div className="document-content" {...contenuBase}>
-                {document.content}
-              </div>
+              {document.traduction ? (
+                <>
+                  <div className="document-content">{document.traduction.content}</div>
+                  {/* Accès au texte français, seul à faire foi : en dépliant,
+                      toujours marqué lang="fr" dir="ltr". */}
+                  <details className="document document--francais">
+                    <summary>
+                      <span>{t.voirFrancais}</span>
+                    </summary>
+                    <div className="document-content" lang="fr" dir="ltr">
+                      {document.content}
+                    </div>
+                  </details>
+                </>
+              ) : (
+                <div className="document-content" {...contenuBase}>
+                  {document.content}
+                </div>
+              )}
             </details>
           ))}
         </div>

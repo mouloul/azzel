@@ -1,3 +1,6 @@
+import { LANGUE_PAR_DEFAUT, type Langue } from '@azzel/shared';
+
+import { langueDuCorps } from '@/lib/langue-requete';
 import type { SessionRecord } from '@/modules/iam/store';
 import { MAX_TELEPHONE_LENGTH, TELEPHONE_PATTERN } from '@/modules/missions/domain';
 import { processOutbox, type OutboxProcessSummary } from '@/modules/notifications/worker';
@@ -911,6 +914,12 @@ export interface DocumentSummary {
   titre: string;
   version: string;
   content: string;
+  /**
+   * Traduction à jour (version française en vigueur = `source_version`) dans la
+   * langue demandée ; absente en français et quand la traduction est absente
+   * ou périmée. Seule la version française fait foi.
+   */
+  traduction?: { langue: Langue; titre: string; content: string };
 }
 
 export interface AcceptanceSummary {
@@ -948,6 +957,7 @@ export function normalizeAcceptancesInput(raw: unknown): { decharge: boolean; re
 export async function getAcceptancesState(
   session: SessionRecord,
   deps: InscriptionsServiceDeps = {},
+  langue: Langue = LANGUE_PAR_DEFAUT,
 ): Promise<AcceptancesState> {
   const store = deps.store ?? getInscriptionsStore();
   const edition = await store.findCurrentEdition(session.organisationId);
@@ -960,20 +970,31 @@ export async function getAcceptancesState(
       acceptances: { decharge: null, reglement: null },
     };
   }
-  const [documents, coureur] = await Promise.all([
+  const [documents, coureur, traductions] = await Promise.all([
     store.findDocuments(session.organisationId),
     store.findCoureurByAccount(session.accountId, edition.id, session.organisationId),
+    langue === LANGUE_PAR_DEFAUT
+      ? Promise.resolve([])
+      : store.findDocumentTraductions(session.organisationId, langue),
   ]);
   return {
     edition: toEditionSummary(edition),
     coureurStatus: coureur ? coureur.status : null,
     preuveDueAt: coureur?.preuveDueAt?.toISOString() ?? null,
-    documents: documents.map((document) => ({
-      slug: document.slug,
-      titre: documentTitle(document.slug),
-      version: document.version,
-      content: document.content,
-    })),
+    documents: documents.map((document) => {
+      const traduction = traductions.find(
+        (candidate) => candidate.slug === document.slug && candidate.sourceVersion === document.version,
+      );
+      return {
+        slug: document.slug,
+        titre: documentTitle(document.slug),
+        version: document.version,
+        content: document.content,
+        ...(traduction
+          ? { traduction: { langue, titre: traduction.titre, content: traduction.content } }
+          : {}),
+      };
+    }),
     acceptances: {
       decharge: coureur ? acceptanceSummary(coureur.dechargeAcceptedAt, coureur.dechargeVersion) : null,
       reglement: coureur
@@ -997,10 +1018,15 @@ export async function acceptDocuments(
   if (!input.decharge || !input.reglement) {
     throw new BothAcceptancesRequiredError();
   }
+  // Langue de la page, transmise par le client puis validée (`estLangue`) : une
+  // valeur falsifiée vaut `fr`. Le store ne la retient que si la traduction
+  // présentée est à jour ; aucune langue d'affichage n'est lue telle quelle.
+  const langue = langueDuCorps(rawInput);
   const snapshot = await store.acceptDocuments({
     organisationId: session.organisationId,
     accountId: session.accountId,
     editionId: edition.id,
+    ...(langue !== undefined && langue !== LANGUE_PAR_DEFAUT ? { langue } : {}),
   });
   return {
     decharge: {

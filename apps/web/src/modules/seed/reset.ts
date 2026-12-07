@@ -21,7 +21,7 @@ import { readEnv } from '@/modules/iam/env';
  *
  * **Ce qui est préservé :** tout ce que les migrations créent —
  * `organisation`, `evenement`, `edition`, `epreuve`, `document`,
- * `contenu_vitrine`, `schema_migrations`. Le seed les retrouve par slug, il ne
+ * `document_traduction`, `contenu_vitrine`, `schema_migrations`. Le seed les retrouve par slug, il ne
  * les réécrit jamais.
  *
  * **Garde-fou :** sans `AZZEL_SEED_RESET=1` dans l'environnement, la commande
@@ -77,6 +77,7 @@ export const TABLES_PRESERVEES = [
   'edition',
   'epreuve',
   'document',
+  'document_traduction',
   'contenu_vitrine',
   'schema_migrations',
 ] as const;

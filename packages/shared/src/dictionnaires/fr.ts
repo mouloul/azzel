@@ -1182,6 +1182,9 @@ export const fr = {
       dejaAcceptes:
         'Déjà acceptés le {date} — décharge {decharge} · règlement {reglement}. Accepter à nouveau met à jour l’horodatage et la version.',
       derouler: 'Dérouler',
+      versionFrancaiseFaitFoi:
+        'Ces textes sont traduits à titre indicatif : seule la version française fait foi.',
+      voirFrancais: 'Lire le texte français (version qui fait foi)',
       noteAvec: 'J’ai lu et j’accepte « {titre} »',
       noteSans: 'J’ai lu et j’accepte ce document',
       legende: 'Acceptations — les deux cases sont obligatoires',

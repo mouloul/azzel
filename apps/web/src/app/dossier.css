@@ -563,6 +563,15 @@
   padding: var(--az-space-3) 0;
 }
 
+/* Texte français (seul à faire foi) dépliable sous la traduction : pas de carte
+   dans la carte. */
+.dossier-section .document .document--francais {
+  padding: 0;
+  margin-block: var(--az-space-3);
+  background: none;
+  box-shadow: none;
+}
+
 /* Les cases d'acceptation sont des cartes, comme les choix d'épreuve et de
    genre : même langage pour la même action. */
 .dossier-form .option:has(input[type='checkbox']) {
