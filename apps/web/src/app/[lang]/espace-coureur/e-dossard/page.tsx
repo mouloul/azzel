@@ -9,6 +9,7 @@ import { ValeurLtr } from '@/components/valeur-ltr';
 import { lireTelephoneAssistance } from '@/lib/assistance-phone';
 import { textesAssistance } from '@/lib/assistance-textes';
 import { attributsContenuBase } from '@/lib/contenu-base';
+import { nomEpreuveDansLaLangue, nomEpreuveTraduit } from '@/lib/nom-epreuve';
 import { lectureBorneeOuIndisponible } from '@/lib/lecture-bornee';
 import { messageErreurPage } from '@/lib/message-erreur-page';
 import { CONNEXION_PATH } from '@/modules/iam/constants';
@@ -186,8 +187,11 @@ export default async function EdossardPage({ params }: Partial<PropsLangue> = {}
             <p className="edossard-identite" {...attributsBase}>
               {edossard.prenom} {edossard.nom}
             </p>
-            <p className="edossard-epreuve" {...attributsBase}>
-              {edossard.epreuveNom}
+            <p
+              className="edossard-epreuve"
+              {...(nomEpreuveTraduit(langue, edossard.epreuveSlug) === null ? attributsBase : {})}
+            >
+              {nomEpreuveDansLaLangue(langue, edossard.epreuveSlug, edossard.epreuveNom)}
             </p>
             {edossard.dossard !== null ? (
               <p className="edossard-numero">

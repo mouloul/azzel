@@ -13,6 +13,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Map as LeafletMap, Marker as LeafletMarker } from 'leaflet';
 
 import { libellerFraicheurCourse } from '@/lib/course/fraicheur-course';
+import { nomEpreuveDansLaLangue } from '@/lib/nom-epreuve';
 
 // Story 7.3 (FR-19, NFR-7, AD-7, budget vitrine) — carte publique anonyme de
 // la course. PARE-CHemin-CRITIQUE : la section est FERMÉE par défaut, RIEN
@@ -149,7 +150,7 @@ export function libellePastille(
       age: libelleDerniereConnue(position.capteA, maintenant, langue),
     });
   }
-  return `${position.dossard} — ${position.epreuveNom}`;
+  return `${position.dossard} — ${nomEpreuveDansLaLangue(langue, position.epreuveSlug, position.epreuveNom)}`;
 }
 
 /**
@@ -162,7 +163,7 @@ export function libelleLignePosition(
   maintenant: Date,
   langue: Langue = 'fr',
 ): string {
-  return `${position.dossard} — ${position.epreuveNom} — ${suffixePosition(position, maintenant, langue)}`;
+  return `${position.dossard} — ${nomEpreuveDansLaLangue(langue, position.epreuveSlug, position.epreuveNom)} — ${suffixePosition(position, maintenant, langue)}`;
 }
 
 /** Fin de la ligne de position : âge, ou « dernière position connue » si estompée. */
@@ -193,7 +194,7 @@ export function LignePosition({
   }
   return (
     <>
-      <bdi dir="ltr">{position.dossard}</bdi> — <bdi>{position.epreuveNom}</bdi> —{' '}
+      <bdi dir="ltr">{position.dossard}</bdi> — <bdi>{nomEpreuveDansLaLangue(langue, position.epreuveSlug, position.epreuveNom)}</bdi> —{' '}
       {suffixePosition(position, maintenant, langue)}
     </>
   );

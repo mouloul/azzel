@@ -81,7 +81,9 @@ export const revalidate = 60;
 
 export default async function HomePage({ params }: PropsLangue) {
   const langue = await langueDePage(params);
-  const { accueil, vitrine } = dictionnaire(langue);
+  const { accueil, coquille, vitrine } = dictionnaire(langue);
+  // Titre du hero : « {lieu} » porte l'emphase (<em>), le reste de la phrase l'entoure.
+  const [titreAvant = '', titreApres = ''] = accueil.hero.titreModele.split('{lieu}');
   // Chaque lecture en base est bornée (lib/lecture-bornee) : une base muette
   // ne doit ni bloquer le build, ni figer l'accueil.
   const [telephone, partenaires, parcours, retourImages, places, dateCourseBrute] = await Promise.all([
@@ -97,7 +99,7 @@ export default async function HomePage({ params }: PropsLangue) {
   // charge rien avant le clic : le budget de premier chargement est intact.
   const teaser = retourImages.trailer ?? resolveTrailerPlayer(TEASER_PROVISOIRE);
   const dateCourse = dateCourseDansLaLangue(langue, dateCourseBrute);
-  const evenement = jsonLdEvenement(dateCourseBrute.iso);
+  const evenement = jsonLdEvenement(dateCourseBrute.iso, langue);
 
   return (
     <>
@@ -132,8 +134,9 @@ export default async function HomePage({ params }: PropsLangue) {
         <div className="aa-hero__veil" aria-hidden="true" />
         <div className="aa-hero__body">
           <h1 className="aa-hero__title" id="titre-accueil">
-            {`${accueil.hero.titre} `}
-            <em>Aït Aïssi</em>
+            {titreAvant}
+            <em>{coquille.nomLieu}</em>
+            {titreApres === '' ? null : titreApres}
           </h1>
           <Crete />
           {/* Recette du 04/11/2026 : les quatre clés formaient un tableau cloisonné

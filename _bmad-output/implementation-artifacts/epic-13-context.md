@@ -26,7 +26,7 @@ Un visiteur ou un coureur arabophone, puis anglophone, fait tout son parcours da
 - Budget de performance vitrine (NFR-2, 300 Kio de chemin critique, 350 Kio de poids réel) : tenu et mesuré en CI sur `/` et sur `/ar` ; le JavaScript client de `/` n'augmente pas.
 - Accessibilité (NFR-11) : contrastes AA+, frappe de 15 px minimum, cibles tactiles suffisantes, revérifiés sur `/ar`.
 - Dates et heures via `Intl` en `ar-DZ`, chiffres occidentaux (0-9) conservés pour dossards, temps, distances et dates, fuseau d'Alger.
-- Les noms propres (village, épreuves) ne sont pas traduits.
+- Noms de lieux (village, stade, forêt, wilaya) et noms d'épreuves traduits hors fr (décision PO du 07/12/2026) : arabe sous /ar, latin en anglais ; les marques (Azzel) restent inchangées. Le nom d'épreuve vient du dictionnaire par slug (`lib/nom-epreuve.ts`), le nom en base ne sert qu'en fr. « Week-end Sportif Aït Aïssi » se dit « تظاهرة آيت عيسي الرياضية » en arabe. Le logo existe en versions française, arabe et anglaise.
 - Juridique : décharge et règlement traduits à titre indicatif avec la mention « seule la version française fait foi » et un accès direct au français ; l'acceptation horodatée référence la version française et note la langue d'affichage. Si le français a changé sans mise à jour de la traduction, on affiche le français seul.
 - Les erreurs de domaine exposées au coureur passent par des codes traduits côté interface, jamais par une chaîne française du serveur.
 - Le canal d'assistance humaine reste visible et indique que l'assistance répond en français, en arabe et en anglais.

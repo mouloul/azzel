@@ -1206,6 +1206,7 @@ export async function getChecklistState(
       ? null
       : {
           epreuve: coureur.epreuveNom,
+          epreuveSlug: coureur.epreuveSlug,
           distanceKm: coureur.distanceKm,
           categorieAge:
             AGE_CATEGORY_LABELS[coureur.categorieAge as AgeCategory] ?? coureur.categorieAge,

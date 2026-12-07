@@ -19,6 +19,9 @@ import {
 import { nomPointDePassage, serviceTraduit } from '@/modules/contenus/parcours/libelles-points';
 import type { ReactNode } from 'react';
 
+import { ValeurLtr } from '@/components/valeur-ltr';
+import { nomEpreuveTraduit, nomPorteLaDistance } from '@/lib/nom-epreuve';
+
 import type {
   EpreuveSectionParcours,
   MetriquesEpreuve,
@@ -64,7 +67,20 @@ function surtitreEpreuve(
   epreuve: EpreuveSectionParcours,
   formatKm: (valeur: number) => string,
   uniteKm: string,
-): string {
+  langue: Langue,
+): ReactNode {
+  // Hors français : nom traduit (dictionnaire, par slug) ; la distance n'est
+  // ajoutée que si le nom ne la porte pas, et ses chiffres sont isolés en ltr.
+  const traduit = nomEpreuveTraduit(langue, epreuve.slug);
+  if (traduit !== null) {
+    return nomPorteLaDistance(traduit, epreuve.distanceKm) ? (
+      traduit
+    ) : (
+      <>
+        {traduit} · <ValeurLtr langue={langue}>{`${formatKm(epreuve.distanceKm)}${NBSP}${uniteKm}`}</ValeurLtr>
+      </>
+    );
+  }
   const nom = nomCourt(epreuve.nom);
   const valeur = formatKm(epreuve.distanceKm);
   const dejaDit = new RegExp(`(?<![\\d,])${valeur}\\s*${uniteKm}`, 'i');
@@ -191,7 +207,7 @@ function PanneauEpreuve({
           {presentation?.phare === true ? (
             <span className="aa-chip aa-chip--phare">{section.epreuvePhare}</span>
           ) : null}
-          <span>{surtitreEpreuve(epreuve, formatKm, textes.unites.km)}</span>
+          <span>{surtitreEpreuve(epreuve, formatKm, textes.unites.km, langue)}</span>
         </p>
         <h3 className="aa-parcours-accueil__titre">{presentation?.titre ?? epreuve.nom}</h3>
         {presentation !== undefined ? (

@@ -17,12 +17,18 @@ describe('presentationsEpreuves', () => {
     });
   });
 
-  it('ar : textes arabes, noms d’épreuves non traduits', () => {
+  it('ar : textes et noms d’épreuves en arabe (décision PO du 07/12/2026)', () => {
     const ar = presentationsEpreuves('ar');
-    expect(ar.longue?.titre).toBe('Le Grand Trail d’Aït Aïssi');
-    expect(ar.moyenne?.titre).toBe('Le 13 km d’Aït Aïssi');
+    expect(ar.longue?.titre).toBe('الترايل الكبير لآيت عيسي');
+    expect(ar.moyenne?.titre).toBe('سباق 13 كم لآيت عيسي');
     expect(ar.longue?.texte).toMatch(/[؀-ۿ]/);
     expect(ar.moyenne?.texte).toMatch(/[؀-ۿ]/);
     expect(ar.longue?.phare).toBe(true);
+  });
+
+  it('en : noms d’épreuves en anglais', () => {
+    const en = presentationsEpreuves('en');
+    expect(en.longue?.titre).toBe('The Aït Aïssi Grand Trail');
+    expect(en.moyenne?.titre).toBe('The Aït Aïssi 13 km');
   });
 });

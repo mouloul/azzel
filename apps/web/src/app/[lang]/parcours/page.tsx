@@ -8,7 +8,7 @@ import { presentationsEpreuves } from '@/components/presentations-epreuves';
 import { RavitaillementsListe } from '@/components/ravitaillements-liste';
 import { SectionParcours } from '@/components/section-parcours';
 import { lectureBornee } from '@/lib/lecture-bornee';
-import { NOM_SITE, partage } from '@/lib/seo';
+import { nomSite, partage } from '@/lib/seo';
 import { getParcoursDoc } from '@/modules/contenus/parcours/lecture';
 import { getSectionParcours, SECTION_PARCOURS_VIDE } from '@/modules/contenus/section-parcours';
 
@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: PropsLangue): Promise<Metadat
   return metadonneesDePage(params, '/parcours', {
     title,
     description,
-    ...partage({ titre: `${title} — ${NOM_SITE}`, description, chemin: '/parcours', langue }),
+    ...partage({ titre: `${title} — ${nomSite(langue)}`, description, chemin: '/parcours', langue }),
   });
 }
 

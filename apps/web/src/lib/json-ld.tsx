@@ -1,6 +1,8 @@
+import { dictionnaire, type Langue } from '@azzel/shared';
+
 import { RESEAUX_SOCIAUX } from '@/components/reseaux-sociaux';
 
-import { IMAGE_PARTAGE, NOM_SITE, SITE_URL } from './seo';
+import { IMAGE_PARTAGE, nomSite, SITE_URL } from './seo';
 
 /**
  * Données structurées schema.org (JSON-LD) lues par Google, Bing et les
@@ -10,25 +12,29 @@ import { IMAGE_PARTAGE, NOM_SITE, SITE_URL } from './seo';
 
 const ACCUEIL = `${SITE_URL}/`;
 const ID_ORGANISATION = `${SITE_URL}/#organisation`;
-const NOM_ORGANISATION = 'Week-end Sportif Aït Aïssi';
 
 /**
  * Lieu de départ : stade Agni Lhoudh. Coordonnées du point « Départ » de
  * parcours.json, arrondies à 5 décimales (~1 m).
  */
-const DEPART = {
-  '@type': 'Place',
-  name: 'Stade Agni Lhoudh',
-  address: {
-    '@type': 'PostalAddress',
-    addressLocality: 'Aït Aïssi, Yakouren',
-    addressRegion: 'Tizi Ouzou',
-    addressCountry: 'DZ',
-  },
-  geo: { '@type': 'GeoCoordinates', latitude: 36.76262, longitude: 4.43488 },
-} as const;
+function depart(langue: Langue) {
+  return {
+    '@type': 'Place',
+    name: dictionnaire(langue).coquille.lieuDepart,
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: 'Aït Aïssi, Yakouren',
+      addressRegion: 'Tizi Ouzou',
+      addressCountry: 'DZ',
+    },
+    geo: { '@type': 'GeoCoordinates', latitude: 36.76262, longitude: 4.43488 },
+  } as const;
+}
 
-export function jsonLdSite() {
+/** Nom (et description) dans la langue de la page : `fr` quand elle n'est pas connue. */
+export function jsonLdSite(langue: Langue = 'fr') {
+  const NOM_ORGANISATION = dictionnaire(langue).coquille.nomEvenement;
+  const NOM_SITE = nomSite(langue);
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -47,7 +53,7 @@ export function jsonLdSite() {
         name: NOM_SITE,
         alternateName: NOM_ORGANISATION,
         url: ACCUEIL,
-        inLanguage: 'fr',
+        inLanguage: langue,
         publisher: { '@id': ID_ORGANISATION },
       },
     ],
@@ -62,23 +68,23 @@ export function jsonLdSite() {
  * (`DateCourseAffichee.iso`) : une saison ne fait pas une date schema.org.
  * Distances : celles des tracés publiés, comme la page de garde.
  */
-export function jsonLdEvenement(dateIso: string | undefined) {
+export function jsonLdEvenement(dateIso: string | undefined, langue: Langue = 'fr') {
   if (!dateIso) {
     return null;
   }
+  const { nomEvenement: NOM_ORGANISATION, descriptionEvenement } = dictionnaire(langue).coquille;
   return {
     '@context': 'https://schema.org',
     '@type': 'SportsEvent',
-    name: `${NOM_SITE} ${dateIso.slice(0, 4)}`,
-    description:
-      'Trail en Kabylie : 28 km et 13 km sur les sentiers d’Aït Aïssi et dans la forêt de Yakouren, au départ du stade Agni Lhoudh. Deux jours de sport et de fête, initiations à d’autres sports pour petits et grands.',
+    name: `${nomSite(langue)} ${dateIso.slice(0, 4)}`,
+    description: descriptionEvenement,
     startDate: dateIso,
     eventStatus: 'https://schema.org/EventScheduled',
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     sport: 'https://en.wikipedia.org/wiki/Trail_running',
     url: ACCUEIL,
     image: [`${SITE_URL}${IMAGE_PARTAGE.url}`, `${SITE_URL}/charte/photos-2026/aitaissi-2026-ligne-depart-1280.webp`],
-    location: DEPART,
+    location: depart(langue),
     organizer: { '@type': 'SportsOrganization', '@id': ID_ORGANISATION, name: NOM_ORGANISATION, url: ACCUEIL },
   };
 }

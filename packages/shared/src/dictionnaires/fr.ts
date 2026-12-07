@@ -10,6 +10,19 @@
  */
 export const fr = {
   coquille: {
+    nomLieu: 'Aït Aïssi',
+    nomSite:
+      'Trail d’Aït Aïssi',
+    nomEvenement:
+      'Week-end Sportif Aït Aïssi',
+    descriptionSite:
+      'Inscriptions, e-dossard et gestion de course pour le Trail d’Aït Aïssi et le Week-end Sportif Aït Aïssi — Sport, Santé et Citoyenneté, au village d’Aït Aïssi (Yakouren).',
+    descriptionEvenement:
+      'Trail en Kabylie : 28 km et 13 km sur les sentiers d’Aït Aïssi et dans la forêt de Yakouren, au départ du stade Agni Lhoudh. Deux jours de sport et de fête, initiations à d’autres sports pour petits et grands.',
+    lieuDepart:
+      'Stade Agni Lhoudh',
+    imageAlt:
+      'Trail d’Aït Aïssi, 2ᵉ édition : coureurs sur la ligne de départ, 28 km et 13 km',
     lienEvitement: 'Aller au contenu',
     logoAria: 'Week-end Sportif Aït Aïssi — Accueil',
     navigationEntete: 'La course',
@@ -101,6 +114,7 @@ export const fr = {
     hero: {
       photoAlt: 'Coureurs rassemblés au départ du trail, au stade Agni Lhoudh, édition 2026',
       titre: 'Week-end Sportif',
+      titreModele: 'Week-end Sportif {lieu}',
       date: 'Date',
       edition: '2ᵉ édition',
       epreuves: 'Épreuves',
@@ -134,6 +148,10 @@ export const fr = {
     },
     epreuves: {
       surtitre: 'Les épreuves',
+      titreLongue: 'Le Grand Trail d’Aït Aïssi',
+      titreMoyenne: 'Le 13 km d’Aït Aïssi',
+      nomLongue: 'Le 28 km',
+      nomMoyenne: 'Le 13 km',
       titre: 'Deux trails au départ du stade',
       chapeau:
         '{date}, deux courses de trail partent du stade Agni Lhoudh, sur les sentiers de la forêt de Yakouren.',

@@ -64,6 +64,8 @@ export interface EdossardState {
   prenom: string;
   nom: string;
   epreuveNom: string;
+  /** Slug de l'épreuve : l'interface traduit le nom hors français. */
+  epreuveSlug?: string;
   editionNom: string;
 }
 

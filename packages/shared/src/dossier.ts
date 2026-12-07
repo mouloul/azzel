@@ -83,6 +83,8 @@ export interface ChecklistPiece {
 
 export interface ChecklistRecap {
   epreuve: string;
+  /** Slug de l'épreuve : l'interface traduit le nom hors français. */
+  epreuveSlug?: string;
   distanceKm: number;
   categorieAge: string;
   tshirt: string;

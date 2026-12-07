@@ -19,6 +19,7 @@ import {
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { libellerFraicheurCourse } from '@/lib/course/fraicheur-course';
+import { nomEpreuveDansLaLangue, nomEpreuveTraduit } from '@/lib/nom-epreuve';
 
 // Story 7.2 — résultats publics en direct (FR-16, SM-5, AD-7). Le serveur
 // rend TOUT en SSR (lisible < 5 s sur 3G lent) ; ce composant n'est qu'un
@@ -73,8 +74,8 @@ function dirNombre(langue: Langue): 'ltr' | undefined {
 }
 
 /** Nom court d'une épreuve (avant le tiret cadratin) : options compactes. */
-function nomCourtEpreuve(nom: string): string {
-  return nom.split(' — ')[0] ?? nom;
+function nomCourtEpreuve(nom: string, langue: Langue = 'fr', slug?: string): string {
+  return nomEpreuveTraduit(langue, slug) ?? nom.split(' — ')[0] ?? nom;
 }
 
 /** Chiffres d'une saisie : la recherche porte sur le numéro de dossard.
@@ -179,12 +180,14 @@ function TableauClassement({
   lignes,
   idTitre,
   epreuveNom,
+  epreuveSlug,
   langue,
   libelles,
 }: {
   lignes: readonly LigneClassement[];
   idTitre: string;
   epreuveNom: string;
+  epreuveSlug: string;
   langue: Langue;
   libelles: LibellesResultats;
 }): ReactNode {
@@ -195,7 +198,7 @@ function TableauClassement({
       className="resultats-defile"
       role="region"
       tabIndex={0}
-      aria-label={interpoler(tableau.aria, { epreuve: nomCourtEpreuve(epreuveNom) })}
+      aria-label={interpoler(tableau.aria, { epreuve: nomCourtEpreuve(epreuveNom, langue, epreuveSlug) })}
     >
       <table className="socle-table resultats-table" aria-labelledby={idTitre}>
         <thead>
@@ -348,7 +351,7 @@ function BarreRecherche({
               <option value={FILTRE_TOUTES}>{recherche.toutes}</option>
               {epreuves.map((epreuve) => (
                 <option key={epreuve.epreuveSlug} value={epreuve.epreuveSlug}>
-                  {nomCourtEpreuve(epreuve.epreuveNom)}
+                  {nomCourtEpreuve(epreuve.epreuveNom, langue, epreuve.epreuveSlug)}
                 </option>
               ))}
             </select>
@@ -612,7 +615,9 @@ export function VueResultats({
                   <span className="resultats-dossard" dir={dir}>
                     {arrive.dossard}
                   </span>
-                  <span className="resultats-arrive-epreuve">{arrive.epreuveNom}</span>
+                  <span className="resultats-arrive-epreuve">
+                    {nomEpreuveDansLaLangue(langue, arrive.epreuveSlug, arrive.epreuveNom)}
+                  </span>
                   <span className="resultats-arrive-temps" dir={dir}>
                     {arrive.tempsMs !== null ? formaterDureeCourse(arrive.tempsMs, langue) : '—'}
                   </span>
@@ -641,7 +646,7 @@ export function VueResultats({
                   className="socle-entete-titre resultats-epreuve-titre"
                   id={`resultats-epreuve-${epreuve.epreuveSlug}`}
                 >
-                  {epreuve.epreuveNom}
+                  {nomEpreuveDansLaLangue(langue, epreuve.epreuveSlug, epreuve.epreuveNom)}
                 </h3>
                 <p className="resultats-epreuve-meta">
                   {epreuve.distanceKm} {libelles.epreuve.km}
@@ -668,6 +673,7 @@ export function VueResultats({
                   lignes={lignes}
                   idTitre={`resultats-epreuve-${epreuve.epreuveSlug}`}
                   epreuveNom={epreuve.epreuveNom}
+                  epreuveSlug={epreuve.epreuveSlug}
                   langue={langue}
                   libelles={libelles}
                 />

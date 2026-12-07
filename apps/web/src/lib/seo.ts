@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { cheminLocalise, type Langue } from '@azzel/shared';
+import { cheminLocalise, dictionnaire, type Langue } from '@azzel/shared';
 
 /**
  * Domaine public de prod : base des URL absolues (OpenGraph, canonique,
@@ -9,7 +9,13 @@ import { cheminLocalise, type Langue } from '@azzel/shared';
  */
 export const SITE_URL = 'https://trail-ait-aissi.com';
 
-export const NOM_SITE = 'Trail d’Aït Aïssi';
+/** Nom du site en français (admin, volontaires, bientôt) ; les pages publiques passent par `nomSite(langue)`. */
+export const NOM_SITE = dictionnaire('fr').coquille.nomSite;
+
+/** Nom du site dans la langue de la page (siteName OpenGraph, titres de partage). */
+export function nomSite(langue: Langue = 'fr'): string {
+  return dictionnaire(langue).coquille.nomSite;
+}
 
 /**
  * Image d'aperçu (Facebook, WhatsApp, X, LinkedIn) : 1200 × 630, servie en
@@ -48,11 +54,11 @@ export function partage({
     openGraph: {
       type: 'website',
       locale: LOCALE_OPEN_GRAPH[langue],
-      siteName: NOM_SITE,
+      siteName: nomSite(langue),
       url,
       title: titre,
       description,
-      images: [IMAGE_PARTAGE],
+      images: [langue === 'fr' ? IMAGE_PARTAGE : { ...IMAGE_PARTAGE, alt: dictionnaire(langue).coquille.imageAlt }],
     },
     twitter: {
       card: 'summary_large_image',

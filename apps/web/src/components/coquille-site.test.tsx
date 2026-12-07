@@ -119,11 +119,11 @@ describe('coquille du site — langue et direction (story 13.1)', () => {
     expect(html).toMatch(/^<html lang="ar" dir="rtl"/);
     expect(html).toContain('>انتقل إلى المحتوى</a>');
     expect(html).toContain(
-      'aria-label="نهاية الأسبوع الرياضية آيت عيسي — الصفحة الرئيسية" href="/ar"',
+      'aria-label="تظاهرة آيت عيسي الرياضية — الصفحة الرئيسية" href="/ar"',
     );
     expect(html).toContain('href="/ar/parcours"');
     expect(html).toContain('aria-label="السباق"');
-    expect(html).toContain('aria-label="نهاية الأسبوع الرياضية"');
+    expect(html).toContain('aria-label="التظاهرة الرياضية"');
     expect(html).not.toContain('Aller au contenu');
   });
 

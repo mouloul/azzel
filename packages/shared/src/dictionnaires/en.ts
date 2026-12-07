@@ -2,10 +2,24 @@ import type { Dictionnaire } from './fr';
 
 /**
  * Brouillon anglais (story 13.1) : relu en story 13.9 avant toute activation
- * en production. Les noms propres (Azzel, Aït Aïssi) ne sont pas traduits.
+ * en production. Noms de lieux en latin (décision PO du 07/12/2026) ; marques
+ * (Azzel) inchangées ; noms d'épreuves traduits.
  */
 export const en: Dictionnaire = {
   coquille: {
+    nomLieu: 'Aït Aïssi',
+    nomSite:
+      'Aït Aïssi Trail',
+    nomEvenement:
+      'Aït Aïssi Sports Weekend',
+    descriptionSite:
+      'Registration, e-bib and race management for the Aït Aïssi Trail and the Aït Aïssi Sports Weekend — Sport, Health and Citizenship, in the village of Aït Aïssi (Yakouren).',
+    descriptionEvenement:
+      'Trail running in Kabylie: 28 km and 13 km on the paths of Aït Aïssi and in the Yakouren forest, starting from the Agni Lhoudh stadium. Two days of sport and celebration, with introductions to other sports for young and old.',
+    lieuDepart:
+      'Agni Lhoudh Stadium',
+    imageAlt:
+      'Aït Aïssi Trail, 2nd edition: runners on the start line, 28 km and 13 km',
     lienEvitement: 'Skip to content',
     logoAria: 'Aït Aïssi Sports Weekend — Home',
     navigationEntete: 'The race',
@@ -92,6 +106,7 @@ export const en: Dictionnaire = {
     hero: {
       photoAlt: 'Runners gathered at the start of the trail, at the Agni Lhoudh stadium, 2026 edition',
       titre: 'Sports Weekend',
+      titreModele: 'Sports Weekend {lieu}',
       date: 'Date',
       edition: '2nd edition',
       epreuves: 'Races',
@@ -125,6 +140,10 @@ export const en: Dictionnaire = {
     },
     epreuves: {
       surtitre: 'The races',
+      titreLongue: 'The Aït Aïssi Grand Trail',
+      titreMoyenne: 'The Aït Aïssi 13 km',
+      nomLongue: '28 km race',
+      nomMoyenne: '13 km race',
       titre: 'Two trails starting at the stadium',
       chapeau:
         '{date}, two trail races start from the Agni Lhoudh stadium, on the paths of the Yakouren forest.',

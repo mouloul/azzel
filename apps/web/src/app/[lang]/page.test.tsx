@@ -639,6 +639,11 @@ describe('accueil vitrine — traduit en arabe (13.3.2)', () => {
     expect(htmlAr).toContain('المقاعد المتاحة: 150</strong> من أصل 600.');
   });
 
+  it('titre du hero : nom du village en arabe (décision PO du 07/12/2026)', () => {
+    expect(htmlAr).toContain('<em>آيت عيسي</em>');
+    expect(htmlAr).not.toContain('<em>Aït Aïssi</em>');
+  });
+
   it('date de course : rédigée en arabe depuis la forme structurée, jamais en français', () => {
     expect(htmlAr).toContain('في ربيع 2027');
     expect(htmlAr).toContain('ربيع 2027</dd>');

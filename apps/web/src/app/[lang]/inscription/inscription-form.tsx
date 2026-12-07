@@ -15,6 +15,7 @@ import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { AssistanceButton } from '@/components/assistance-button';
 import { attributsContenuBase } from '@/lib/contenu-base';
 import { erreurAffichee, messagesChampsServeur } from '@/lib/erreur-affichee';
+import { nomEpreuveDansLaLangue, nomEpreuveTraduit, nomPorteLaDistance } from '@/lib/nom-epreuve';
 import { suivreEvenement } from '@/lib/stats-evenement';
 
 import {
@@ -34,6 +35,7 @@ import {
 } from '@/modules/inscriptions/domain';
 import {
   type Pays,
+  type Wilaya,
   WILAYAS,
   WILAYA_ETRANGER,
   libelleProvenance,
@@ -108,6 +110,7 @@ export function InscriptionForm({
   phraseDateCourse,
   dateCloture,
   paysLocalises,
+  wilayasLocalisees,
 }: {
   state: InscriptionState;
   assistancePhone: string;
@@ -122,6 +125,8 @@ export function InscriptionForm({
   dateCloture: string;
   /** Pays dans la langue de la page, calculés côté serveur (absent en `fr` : liste d'origine). */
   paysLocalises?: readonly Pays[];
+  /** Wilayas dans la langue de la page, calculées côté serveur (absent en `fr` : liste d'origine). */
+  wilayasLocalisees?: readonly Wilaya[];
 }) {
   const t = textes.form;
   const champs = (textes.erreurs.champs ?? {}) as Readonly<Record<string, unknown>>;
@@ -292,16 +297,24 @@ export function InscriptionForm({
   // avec le pays dans la langue de la page.
   // Épreuve du récapitulatif : en `fr`, `libelleEpreuve` d'origine ; ailleurs, la distance
   // ajoutée (si le nom ne la porte pas déjà) passe par le gabarit du dictionnaire.
-  const libelleRecap = (epreuve: { nom: string; distanceKm: number }): string => {
+  const libelleRecap = (epreuve: { slug?: string; nom: string; distanceKm: number }): string => {
     const libelle = libelleEpreuve(epreuve.nom, epreuve.distanceKm);
-    return langue === 'fr' || libelle === epreuve.nom
-      ? libelle
-      : `${epreuve.nom} (${interpoler(t.epreuve.distance, { valeur: epreuve.distanceKm })})`;
+    const nom = nomEpreuveDansLaLangue(langue, epreuve.slug, epreuve.nom);
+    const porteLaDistance = nomEpreuveTraduit(langue, epreuve.slug) !== null
+      ? nomPorteLaDistance(nom, epreuve.distanceKm)
+      : libelle === epreuve.nom;
+    return langue === 'fr' || porteLaDistance
+      ? langue === 'fr' ? libelle : nom
+      : `${nom} (${interpoler(t.epreuve.distance, { valeur: epreuve.distanceKm })})`;
   };
 
   const provenance = (): string => {
-    if (langue === 'fr' || values.wilaya !== WILAYA_ETRANGER) {
+    if (langue === 'fr') {
       return libelleProvenance(values.wilaya, values.pays);
+    }
+    if (values.wilaya !== WILAYA_ETRANGER) {
+      const nom = wilayasLocalisees?.find((wilaya) => wilaya.code === values.wilaya)?.nom;
+      return nom === undefined ? libelleProvenance(values.wilaya, values.pays) : `${nom} (${values.wilaya})`;
     }
     const nomPays = paysLocalises?.find((pays) => pays.code === values.pays)?.nom;
     return nomPays ? `${t.identite.etranger} — ${nomPays}` : t.identite.etranger;
@@ -479,7 +492,7 @@ export function InscriptionForm({
                   aria-describedby={errorFor('wilaya') !== null ? errorId('wilaya') : undefined}
                 >
                   <option value="">{t.identite.choisirWilaya}</option>
-                  {WILAYAS.map((wilaya) => (
+                  {(wilayasLocalisees ?? WILAYAS).map((wilaya) => (
                     <option key={wilaya.code} value={wilaya.code}>
                       {`${wilaya.code} — ${wilaya.nom}`}
                     </option>
@@ -516,10 +529,12 @@ export function InscriptionForm({
                           .join(' ') || undefined
                       }
                     />
-                    <span className="option-label">{epreuve.nom}</span>
+                    <span className="option-label">{nomEpreuveDansLaLangue(langue, epreuve.slug, epreuve.nom)}</span>
                     {/* Les noms seedés portent déjà la distance : la répéter en
                         dessous donnait « La Longue — 35 km » puis « 35 km ». */}
-                    {libelleEpreuve(epreuve.nom, epreuve.distanceKm) !== epreuve.nom && (
+                    {(nomEpreuveTraduit(langue, epreuve.slug) !== null
+                      ? !nomPorteLaDistance(nomEpreuveDansLaLangue(langue, epreuve.slug, epreuve.nom), epreuve.distanceKm)
+                      : libelleEpreuve(epreuve.nom, epreuve.distanceKm) !== epreuve.nom) && (
                       <span className="meta">
                         {interpoler(t.epreuve.distance, { valeur: epreuve.distanceKm })}
                       </span>

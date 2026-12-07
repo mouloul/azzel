@@ -199,6 +199,7 @@ describe('getChecklistState — consolidation des six pièces', () => {
     expect(validation.motifRefus).toBeUndefined();
     expect(state.recap).toEqual({
       epreuve: 'Le 28 km — 35 km',
+      epreuveSlug: 'longue',
       distanceKm: 35,
       categorieAge: '18–39 ans',
       tshirt: 'M',

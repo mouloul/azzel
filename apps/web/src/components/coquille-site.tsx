@@ -18,7 +18,7 @@ import { SelecteurLangue } from '@/components/selecteur-langue';
 import { StatsUmami } from '@/components/stats-umami';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { JsonLd, jsonLdSite } from '@/lib/json-ld';
-import { NOM_SITE, partage, SITE_URL } from '@/lib/seo';
+import { nomSite, partage, SITE_URL } from '@/lib/seo';
 import { buildThemeInitScript } from '@/lib/theme';
 import { CONNEXION_PATH } from '@/modules/iam/constants';
 
@@ -27,24 +27,26 @@ import { CONNEXION_PATH } from '@/modules/iam/constants';
  * `admin`, `volontaires`) : chacune rend son propre `<html>` via
  * `CoquilleSite` et réexporte ces valeurs.
  */
-const DESCRIPTION =
-  'Inscriptions, e-dossard et gestion de course pour le Trail d’Aït Aïssi et le Week-end Sportif Aït Aïssi — Sport, Santé et Citoyenneté, au village d’Aït Aïssi (Yakouren).';
-
 // Aperçu de partage par défaut, sans URL canonique : chaque page publique
 // déclare la sienne (lib/seo), les autres n'en ont pas.
-const { openGraph, twitter } = partage({ titre: NOM_SITE, description: DESCRIPTION, chemin: '/' });
+export function metadataRacineLangue(langue: Langue): Metadata {
+  const { nomEvenement, descriptionSite } = dictionnaire(langue).coquille;
+  const { openGraph, twitter } = partage({ titre: nomSite(langue), description: descriptionSite, chemin: '/', langue });
+  return {
+    // Base des URL absolues (og:image, canonique) : le domaine de prod.
+    metadataBase: new URL(SITE_URL),
+    title: {
+      default: `${nomSite(langue)} — ${nomEvenement}`,
+      template: `%s — ${nomEvenement}`,
+    },
+    description: descriptionSite,
+    openGraph: { ...openGraph, url: undefined },
+    twitter,
+  };
+}
 
-export const metadataRacine: Metadata = {
-  // Base des URL absolues (og:image, canonique) : le domaine de prod.
-  metadataBase: new URL(SITE_URL),
-  title: {
-    default: `${NOM_SITE} — Week-end Sportif Aït Aïssi`,
-    template: '%s — Week-end Sportif Aït Aïssi',
-  },
-  description: DESCRIPTION,
-  openGraph: { ...openGraph, url: undefined },
-  twitter,
-};
+/** Français : admin, volontaires et bientôt (la vitrine `[lang]` passe par `metadataRacineLangue`). */
+export const metadataRacine: Metadata = metadataRacineLangue('fr');
 
 const themeInitScript = buildThemeInitScript();
 
@@ -141,7 +143,7 @@ export function CoquilleSite({
         {/* Onglet « Mon trail » (bord droit) : session lue côté client, à
             l'ouverture de l'encart seulement — le layout reste statique. */}
         {/* Organisation et site (schema.org) : toutes les pages, garde comprise. */}
-        <JsonLd donnees={jsonLdSite()} />
+        <JsonLd donnees={jsonLdSite(langue)} />
         <MonTrail
           libelles={textes.chrome.monTrail}
           liens={{

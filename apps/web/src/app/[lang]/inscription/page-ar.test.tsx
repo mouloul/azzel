@@ -100,6 +100,14 @@ describe('/ar/inscription — aucun français d’interface (story 13.4.2)', () 
     expect(await rendu('fr')).toContain('href="/espace-coureur"');
   });
 
+  it('wilayas : noms arabes sous ar, liste d’origine en fr (décision PO du 07/12/2026)', async () => {
+    serviceMock.getInscriptionState.mockResolvedValue({ edition: EDITION, epreuves: EPREUVES, coureur: null });
+    const ar = await rendu('ar');
+    expect(ar).toContain('<option value="15">15 — تيزي وزو</option>');
+    expect(ar).not.toContain('Tizi Ouzou');
+    expect(await rendu('fr')).toContain('<option value="15">15 — Tizi Ouzou</option>');
+  });
+
   it('compteur de places : transmis avec la langue', async () => {
     serviceMock.getInscriptionState.mockResolvedValue({ edition: EDITION, epreuves: EPREUVES, coureur: null });
     const ar = await rendu('ar');

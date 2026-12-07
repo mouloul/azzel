@@ -215,7 +215,8 @@ describe('page /ar/parcours — texte d’interface en arabe (13.3.3)', () => {
     const balises = html.match(/<[a-z0-9]+[^>]*dir="ltr"[^>]*>/g) ?? [];
     expect(balises.length).toBeGreaterThan(0);
     for (const balise of balises) {
-      expect(balise).toMatch(/class="(aa-ravitos__piste|vp__zone|vp__toile)"/);
+      // `<span dir="ltr">` nu : ValeurLtr, feuille de chiffres isolée (jamais un conteneur de libellés).
+      expect(balise).toMatch(/^<span dir="ltr">$|class="(aa-ravitos__piste|vp__zone|vp__toile)"/);
     }
   });
 

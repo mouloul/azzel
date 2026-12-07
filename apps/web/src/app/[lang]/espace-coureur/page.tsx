@@ -14,6 +14,7 @@ import { ModeleAvecValeur, ValeurLtr } from '@/components/valeur-ltr';
 import { lireTelephoneAssistance } from '@/lib/assistance-phone';
 import { textesAssistance } from '@/lib/assistance-textes';
 import { attributsContenuBase } from '@/lib/contenu-base';
+import { nomEpreuveTraduit, nomPorteLaDistance } from '@/lib/nom-epreuve';
 import { dateCourseDansLaLangue } from '@/lib/date-course';
 import { dateHeureDansLaLangue } from '@/lib/date-heure';
 import { lectureBorneeOuIndisponible } from '@/lib/lecture-bornee';
@@ -331,10 +332,11 @@ function EpreuveRecap({ recap, langue }: { recap: ChecklistRecap; langue: Langue
   if (langue === 'fr') {
     return <strong>{libelle}</strong>;
   }
+  const traduit = nomEpreuveTraduit(langue, recap.epreuveSlug);
   return (
     <strong>
-      <span {...attributsContenuBase(langue)}>{recap.epreuve}</span>
-      {libelle !== recap.epreuve && (
+      {traduit !== null ? traduit : <span {...attributsContenuBase(langue)}>{recap.epreuve}</span>}
+      {(traduit !== null ? !nomPorteLaDistance(traduit, recap.distanceKm) : libelle !== recap.epreuve) && (
         <>
           {' ('}
           <ModeleAvecValeur

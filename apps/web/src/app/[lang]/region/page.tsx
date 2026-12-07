@@ -7,7 +7,7 @@ import { CorpsContenu } from '@/components/corps-contenu';
 import { Crete, Frise } from '@/components/frise';
 import { attributsContenuBase } from '@/lib/contenu-base';
 import { lectureBornee } from '@/lib/lecture-bornee';
-import { NOM_SITE, partage } from '@/lib/seo';
+import { nomSite, partage } from '@/lib/seo';
 import { getRegionPage, REGION_PAGE_VIDE } from '@/modules/contenus/service';
 
 import '../../vitrine-textes.css';
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: PropsLangue): Promise<Metadat
   return metadonneesDePage(params, '/region', {
     title,
     description,
-    ...partage({ titre: `${title} — ${NOM_SITE}`, description, chemin: '/region', langue }),
+    ...partage({ titre: `${title} — ${nomSite(langue)}`, description, chemin: '/region', langue }),
   });
 }
 

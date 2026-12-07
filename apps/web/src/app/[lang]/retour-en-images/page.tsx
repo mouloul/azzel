@@ -7,7 +7,7 @@ import { AaPhoto } from '@/components/aa-photo';
 import { Crete, Frise } from '@/components/frise';
 import { attributsContenuBase } from '@/lib/contenu-base';
 import { lectureBornee } from '@/lib/lecture-bornee';
-import { NOM_SITE, partage } from '@/lib/seo';
+import { nomSite, partage } from '@/lib/seo';
 import {
   RETOUR_IMAGES_PAGE_VIDE,
   type RetourImagesPageView,
@@ -55,7 +55,7 @@ export async function generateMetadata({ params }: PropsLangue): Promise<Metadat
   return metadonneesDePage(params, '/retour-en-images', {
     title,
     description,
-    ...partage({ titre: `${title} — ${NOM_SITE}`, description, chemin: '/retour-en-images', langue }),
+    ...partage({ titre: `${title} — ${nomSite(langue)}`, description, chemin: '/retour-en-images', langue }),
   });
 }
 

@@ -240,13 +240,13 @@ describe('CarteCourse et pastilles — arabe (13.3.4)', () => {
   });
 
   it('pastille et ligne de liste : âge et « dernière position connue » en arabe, dossard en chiffres 0-9', () => {
-    expect(libellePastille(POSITION_RECENTE, MAINTENANT, 'ar')).toBe('201 — Le 28 km — 35 km');
+    expect(libellePastille(POSITION_RECENTE, MAINTENANT, 'ar')).toBe('201 — سباق 28 كم');
     expect(libellePastille(POSITION_ESTOMPEE, MAINTENANT, 'ar')).toBe('آخر موضع معروف منذ 1 سا');
     expect(libelleLignePosition(POSITION_RECENTE, MAINTENANT, 'ar')).toBe(
-      '201 — Le 28 km — 35 km — منذ 19 د',
+      '201 — سباق 28 كم — منذ 19 د',
     );
     expect(libelleLignePosition(POSITION_ESTOMPEE, MAINTENANT, 'ar')).toBe(
-      '202 — Le 28 km — 35 km — آخر موضع معروف منذ 1 سا',
+      '202 — سباق 28 كم — آخر موضع معروف منذ 1 سا',
     );
     expect(libelleLignePosition(POSITION_ESTOMPEE, MAINTENANT, 'ar')).not.toMatch(/[\u0660-\u0669]|il y a/);
   });
@@ -256,7 +256,7 @@ describe('CarteCourse et pastilles — arabe (13.3.4)', () => {
       <LignePosition position={POSITION_ESTOMPEE} maintenant={MAINTENANT} langue="ar" />,
     );
     expect(ar).toBe(
-      '<bdi dir="ltr">202</bdi> — <bdi>Le 28 km — 35 km</bdi> — آخر موضع معروف منذ 1 سا',
+      '<bdi dir="ltr">202</bdi> — <bdi>سباق 28 كم</bdi> — آخر موضع معروف منذ 1 سا',
     );
     const fr = renderToStaticMarkup(
       <LignePosition position={POSITION_RECENTE} maintenant={MAINTENANT} langue="fr" />,

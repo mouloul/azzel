@@ -18,7 +18,7 @@ import { textesAssistance } from '@/lib/assistance-textes';
 import { ContenuBase } from '@/components/contenu-base';
 import { dateCourseDansLaLangue } from '@/lib/date-course';
 import { lectureBornee, lectureBorneeOuIndisponible } from '@/lib/lecture-bornee';
-import { paysDansLaLangue } from '@/modules/inscriptions/provenance';
+import { paysDansLaLangue, wilayasDansLaLangue } from '@/modules/inscriptions/provenance';
 
 import {
   COUREUR_STATUS_EN_VALIDATION,
@@ -217,6 +217,7 @@ export default async function InscriptionPage({ params }: Partial<PropsLangue> =
       phraseDateCourse={dateCourse.phrase}
       dateCloture={dateCloture}
       paysLocalises={langue === 'fr' ? undefined : paysDansLaLangue(langue)}
+      wilayasLocalisees={langue === 'fr' ? undefined : wilayasDansLaLangue(langue)}
     >
       <FilEtapes etapes={etapesInscription(state.coureur, langue)} langue={langue} />
       <CompteurPlaces places={places} langue={langue} />

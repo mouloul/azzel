@@ -101,7 +101,7 @@ describe('section partenaires — langues (13.3.2)', () => {
   it('ar : titres et libellé du lien en arabe, nom du sponsor marqué lang="fr" dir="ltr"', () => {
     const html = renderToStaticMarkup(<SectionPartenaires view={view} langue="ar" />);
     expect(html).toContain('الشركاء');
-    expect(html).toContain('يدعمون نهاية الأسبوع');
+    expect(html).toContain('يدعمون التظاهرة');
     expect(html).toContain('الشريك الرئيسي');
     expect(html).toContain('aria-label="زيارة موقع Ifri"');
     expect(html).toMatch(/<a(?![^>]*lang=)[^>]*><span lang="fr" dir="ltr">Ifri<\/span><\/a>/);

@@ -1,9 +1,10 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 import { LANGUES, estLangue } from '@azzel/shared';
 
-import { CoquilleSite, metadataRacine } from '@/components/coquille-site';
+import { CoquilleSite, metadataRacineLangue } from '@/components/coquille-site';
 import { languesServies } from '@/lib/alternates';
 
 /** Seules les langues connues existent ; tout autre segment est une 404. */
@@ -13,7 +14,11 @@ export function generateStaticParams() {
   return LANGUES.map((lang) => ({ lang }));
 }
 
-export const metadata = metadataRacine;
+/** Metadata racine par langue (gabarit de titre, description, siteName) ; langue inconnue : français (la 404 est rendue par le layout). */
+export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
+  const { lang } = await params;
+  return metadataRacineLangue(estLangue(lang) ? lang : 'fr');
+}
 
 /**
  * Racine des pages publiques et coureur. La langue vient de l'URL (`params`),
