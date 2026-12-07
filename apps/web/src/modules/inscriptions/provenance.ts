@@ -183,6 +183,82 @@ const NOMS_WILAYAS_AR: Readonly<Record<string, string>> = {
   '69': 'مسعد',
 };
 
+/**
+ * Noms amazighs (Tamaziɣt) des 69 wilayas, affichés sous /ta (story 13.10).
+ * Seul le libellé change : le code stocké et l'ordre restent ceux de WILAYAS.
+ */
+const NOMS_WILAYAS_TA: Readonly<Record<string, string>> = {
+  '01': 'Adrar',
+  '02': 'Ccelf',
+  '03': 'Laɣwaṭ',
+  '04': 'Umm Lbwaqi',
+  '05': 'Batna',
+  '06': 'Bgayet',
+  '07': 'Biskra',
+  '08': 'Beccar',
+  '09': 'Lblida',
+  '10': 'Tubirett',
+  '11': 'Tamanṛaset',
+  '12': 'Tbessa',
+  '13': 'Tilimsan',
+  '14': 'Tihert',
+  '15': 'Tizi Wezzu',
+  '16': 'Lezzayer',
+  '17': 'Ǧelfa',
+  '18': 'Jijel',
+  '19': 'Sṭif',
+  '20': 'Saɛida',
+  '21': 'Skikda',
+  '22': 'Sidi Bel Ɛebbas',
+  '23': 'Ɛennaba',
+  '24': 'Galma',
+  '25': 'Qsenṭina',
+  '26': 'Lmedya',
+  '27': 'Mestɣanem',
+  '28': 'Lmsila',
+  '29': 'Muɛasker',
+  '30': 'Warjlan',
+  '31': 'Wehran',
+  '32': 'Lbiyaḍ',
+  '33': 'Illizi',
+  '34': 'Bordj Bu Ɛrirej',
+  '35': 'Bumerdas',
+  '36': 'Ṭṭarf',
+  '37': 'Tinduf',
+  '38': 'Tisemsilt',
+  '39': 'Lwad',
+  '40': 'Xenccla',
+  '41': 'Suq Ahras',
+  '42': 'Tipaza',
+  '43': 'Mila',
+  '44': 'Ɛin Defla',
+  '45': 'Nnaɛma',
+  '46': 'Ɛin Tmucent',
+  '47': 'Taɣerdayt',
+  '48': 'Ɣilizan',
+  '49': 'Timimun',
+  '50': 'Bordj Baǧi Mxtar',
+  '51': 'Wlad Ǧellal',
+  '52': 'Beni Ɛebbas',
+  '53': 'In Ṣalaḥ',
+  '54': 'In Gezzam',
+  '55': 'Tuggurt',
+  '56': 'Ǧanet',
+  '57': 'Lmɣayer',
+  '58': 'Lmenyaɛa',
+  '59': 'Aflu',
+  '60': 'Labyeḍ Sidi Cikh',
+  '61': 'Leɛrica',
+  '62': 'Lqenṭra',
+  '63': 'Barika',
+  '64': 'Bu Saɛada',
+  '65': 'Bir Lɛater',
+  '66': 'Qsar Lbuxari',
+  '67': 'Qsar Cellala',
+  '68': 'Ɛin Wessara',
+  '69': 'Mesɛad',
+};
+
 /** Anglais : graphies latines d'origine, sauf la capitale. */
 const NOMS_WILAYAS_EN: Readonly<Record<string, string>> = { '16': 'Algiers' };
 
@@ -194,7 +270,8 @@ export function wilayasDansLaLangue(langue: Langue): readonly Wilaya[] {
   if (langue === 'fr') {
     return WILAYAS;
   }
-  const noms = langue === 'ar' ? NOMS_WILAYAS_AR : NOMS_WILAYAS_EN;
+  const noms =
+    langue === 'ar' ? NOMS_WILAYAS_AR : langue === 'ta' ? NOMS_WILAYAS_TA : NOMS_WILAYAS_EN;
   return WILAYAS.map((wilaya) => ({ code: wilaya.code, nom: noms[wilaya.code] ?? wilaya.nom }));
 }
 
@@ -488,8 +565,14 @@ export function paysDansLaLangue(langue: Langue): readonly Pays[] {
     return PAYS;
   }
   const locale = localeDe(langue);
-  const noms = new Intl.DisplayNames([locale], { type: 'region' });
-  return PAYS.map((pays) => ({ code: pays.code, nom: noms.of(pays.code) ?? pays.nom })).sort(
+  // Amazigh : `localeDe('ta')` donne le format français (dates, nombres), mais
+  // les noms de pays viennent de CLDR `kab` ; quand Intl n'en a pas (il rend le
+  // code tel quel), repli sur le nom français.
+  const noms = new Intl.DisplayNames([langue === 'ta' ? 'kab' : locale], { type: 'region' });
+  return PAYS.map((pays) => {
+    const nom = noms.of(pays.code);
+    return { code: pays.code, nom: nom === undefined || nom === pays.code ? pays.nom : nom };
+  }).sort(
     (a, b) => a.nom.localeCompare(b.nom, locale),
   );
 }

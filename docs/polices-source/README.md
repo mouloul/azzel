@@ -37,6 +37,18 @@ arabe : aucun écart). Gain : 42,8 → 14,2 Ko (400) et 44,3 → 14,5 Ko (700). 
 même liste borne l'`unicode-range` du @font-face dans
 `apps/web/src/lib/tokens-css.ts`.
 
+Story 13.10 (amazigh, écriture latine berbère) : sous-ensemble `latin-ext` de
+Fontsource (Barlow Condensed 500–800, Inter 400–700), pour les lettres que
+`latin` n'a pas : ɛ ɣ ḍ ṭ ẓ ṛ ṣ ḥ č ǧ et leurs capitales Ɛ Ɣ Ḍ Ṭ Ẓ Ṛ Ṣ Ḥ Č Ǧ.
+Les fichiers servis sont restreints à ces 20 lettres (liste TAMAZIGHT_UNICODES du
+script ; 3 Ko par fichier au lieu de 14 à 35 Ko). **Barlow Condensed n'a pas
+ɛ ɣ ḍ ṭ ẓ ṛ ṣ ḥ ni Ɛ Ɣ Ḍ Ṭ Ẓ Ṛ Ṣ Ḥ Ǧ, même dans `latin-ext`** : son fichier
+ne porte que č Č ǧ. Les autres lettres des titres sont servies par Inter,
+déclaré sous le nom « Barlow Condensed » avec un `unicode-range` limité à ces
+lettres (aucune pile modifiée, aucun saut de mise en page). Un titre amazigh
+mêle donc quelques lettres Inter, plus larges, à du Barlow Condensed : à
+remplacer par une condensée complète si la charte l'exige.
+
 ## Régénérer les fichiers servis
 
 ```bash

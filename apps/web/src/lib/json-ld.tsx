@@ -1,4 +1,4 @@
-import { dictionnaire, type Langue } from '@azzel/shared';
+import { baliseLang, dictionnaire, type Langue } from '@azzel/shared';
 
 import { RESEAUX_SOCIAUX } from '@/components/reseaux-sociaux';
 
@@ -53,7 +53,7 @@ export function jsonLdSite(langue: Langue = 'fr') {
         name: NOM_SITE,
         alternateName: NOM_ORGANISATION,
         url: ACCUEIL,
-        inLanguage: langue,
+        inLanguage: baliseLang(langue),
         publisher: { '@id': ID_ORGANISATION },
       },
     ],
