@@ -131,9 +131,13 @@ describe('requestLoginCode — langue du code (story 13.5)', () => {
     expect((await langueEnvoyee({})).langue).toBe('fr');
   });
 
-  it('anglais (page ou compte) : français tant que la 13.8 n’est pas faite', async () => {
-    expect((await langueEnvoyee({ pageLangue: 'en' })).langue).toBe('fr');
-    expect((await langueEnvoyee({ compte: 'en' })).langue).toBe('fr');
+  it('anglais (page ou compte) : le code part en anglais', async () => {
+    expect((await langueEnvoyee({ pageLangue: 'en' })).langue).toBe('en');
+    expect((await langueEnvoyee({ compte: 'en' })).langue).toBe('en');
+  });
+
+  it('page française, compte anglais : la page l’emporte', async () => {
+    expect((await langueEnvoyee({ pageLangue: 'fr', compte: 'en' })).langue).toBe('fr');
   });
 });
 

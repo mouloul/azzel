@@ -927,6 +927,30 @@ describe.skipIf(testUrls === null)('notifications — intégration Postgres (bas
     expect(mien?.subject).not.toBe(INSCRIPTION_RECUE_SUBJECT);
   });
 
+  it('story 13.8 — ligne en anglais : mise en file avec locale en, envoi en anglais avec lien /en/espace-coureur', async () => {
+    const session = await createSession();
+    await setLocale(session, 'en');
+    await submitInscription(session, validInput(), { store, triggerOutbox: noTrigger });
+    expect(rowsOf(await outboxRows(), session, 'inscription_recue')[0]?.locale).toBe('en');
+    await setLocale(session, 'fr');
+
+    const envoyes: { to: string; subject: string; text: string; html: string }[] = [];
+    const resume = await processOutbox(10, {
+      store: outbox,
+      send: async (to, subject, text, html) => {
+        envoyes.push({ to, subject, text, html });
+      },
+    });
+    expect(resume.failed).toBe(0);
+    const mien = envoyes.find((message) => message.to === session.email);
+    expect(mien).toBeDefined();
+    expect(mien?.html).toContain('<html lang="en">');
+    expect(mien?.html).not.toContain('dir=');
+    expect(mien?.html).toContain('/en/espace-coureur');
+    expect(mien?.text).toContain('/en/espace-coureur');
+    expect(mien?.subject).toBe('Azzel — we have received your registration');
+  });
+
   it('poison (attempts ≥ 5) : exclu de la file, ligne visible en base, comptée par le CLI', async () => {
     const session = await createSession();
     await submitInscription(session, validInput(), { store, triggerOutbox: noTrigger });

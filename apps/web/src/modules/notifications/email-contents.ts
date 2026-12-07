@@ -93,8 +93,8 @@ export interface InscriptionExpireePayload {
 export const ESPACE_COUREUR_PATH = '/espace-coureur';
 
 /**
- * Lien vers l'espace coureur. En arabe, il est préfixé `/ar` ; en français (et en
- * anglais, tant que les gabarits anglais n'existent pas) il reste sans préfixe.
+ * Lien vers l'espace coureur. En arabe et en anglais, il est préfixé (`/ar`, `/en`) ;
+ * en français il reste sans préfixe.
  * Jamais utilisé pour le lien de l'app coureurs (`readRunnersAppUrl`).
  */
 export function readEspaceCoureurUrl(langue: Langue = 'fr'): string {
@@ -133,8 +133,8 @@ export interface NotificationEmailOptions {
   /** Story 6.4 — lien vers l'app coureurs (RUNNERS_APP_URL, repli APP_URL). */
   runnersAppUrl: string;
   /**
-   * Story 13.5 — langue de l'e-mail (défaut `fr`). `en` rend le français tant que
-   * les gabarits anglais n'existent pas (13.8). L'invitation volontaire reste en français.
+   * Story 13.5 / 13.8 — langue de l'e-mail (défaut `fr`). L'invitation volontaire
+   * reste en français.
    */
   langue?: Langue;
 }

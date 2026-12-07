@@ -16,6 +16,8 @@ import {
 import {
   LOGO_EMAIL_PATH,
   LOGO_EMAIL_PATH_AR,
+  LOGO_EMAIL_PATH_EN,
+  langueEmail,
   echapperHtml,
   rendreEmail,
   type ContenuEmail,
@@ -227,17 +229,12 @@ describe('e-mails coureurs en arabe', () => {
     expect(sansSlug.html).toContain('Le 28 km — 35 km');
   });
 
-  it('le français n’emploie ni dir ni police arabe, et l’anglais rend le français', () => {
+  it('le français n’emploie ni dir ni police arabe', () => {
     const fr = buildNotificationEmail('dossier_valide', PAYLOADS.dossier_valide, OPTIONS);
     expect(fr.html).toContain('<html lang="fr">');
     expect(fr.html).not.toContain('dir=');
     expect(fr.html).not.toContain('Tahoma');
     expect(fr.html).toContain(`src="${echapperHtml(`http://localhost:3000${LOGO_EMAIL_PATH}`)}"`);
-    const en = buildNotificationEmail('dossier_valide', PAYLOADS.dossier_valide, {
-      ...OPTIONS,
-      langue: 'en',
-    });
-    expect(en).toEqual(fr);
   });
 
   it('l’invitation des volontaires reste en français quelle que soit la langue', () => {
@@ -263,5 +260,116 @@ describe('e-mails coureurs en arabe', () => {
     expect(html).not.toContain('Saisis ce code');
     expect(html).not.toContain('Salut');
     expect(html).not.toMatch(/[\u0660-\u0669]/);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Story 13.8 — e-mails en anglais
+// ---------------------------------------------------------------------------
+
+const OPTIONS_EN = {
+  ...OPTIONS,
+  espaceCoureurUrl: 'https://azzel.dz/en/espace-coureur',
+  connexionUrl: 'https://azzel.dz/en/connexion',
+  langue: 'en' as const,
+};
+
+describe('e-mails coureurs en anglais', () => {
+  it('langueEmail ne ramène plus l’anglais au français', () => {
+    expect(langueEmail('en')).toBe('en');
+    expect(langueEmail('ar')).toBe('ar');
+    expect(langueEmail('fr')).toBe('fr');
+    expect(langueEmail(undefined)).toBe('fr');
+  });
+
+  it.each(TYPES_COUREUR)('%s : objet, texte et HTML en anglais, lang="en" sans dir', (type) => {
+    const email = buildNotificationEmail(type, PAYLOADS[type], OPTIONS_EN);
+    const fr = buildNotificationEmail(type, PAYLOADS[type], OPTIONS);
+    expect(email.subject).not.toBe(fr.subject);
+    expect(email.text).toContain('Hi Yani,');
+    expect(email.html).toContain('<html lang="en">');
+    expect(email.html).not.toContain('dir=');
+    expect(email.html).not.toContain('Tahoma');
+    expect(email.html).not.toContain('&nbsp;:');
+    expect(email.html).not.toMatch(/&nbsp;[;!?%»]/);
+    expect(email.html).not.toContain('<bdi>');
+    expect(email.html).not.toContain('<span dir="ltr">');
+    expect(email.html).toContain(`src="${echapperHtml(`http://localhost:3000${LOGO_EMAIL_PATH_EN}`)}"`);
+    expect(email.html).toContain('alt="Aït Aïssi Sports Weekend"');
+    expect(email.html).toContain('Aït Aïssi village, Yakouren');
+    expect(email.html).toContain('The Azzel team');
+    expect(email.text.endsWith('See you soon,\nThe Azzel team')).toBe(true);
+    expect(email.text).not.toMatch(/[\u2066\u2068\u2069]/);
+    expect(email.html).not.toContain('undefined');
+    expect(email.text).not.toContain('undefined');
+  });
+
+  it.each(TYPES_COUREUR)('%s : aucun fragment français du dictionnaire fr', (type) => {
+    const email = buildNotificationEmail(type, PAYLOADS[type], OPTIONS_EN);
+    const ensemble = `${email.subject}\n${email.text}\n${email.html}`;
+    const sansSaisie = ensemble.replaceAll('Reçu illisible', '').replaceAll('Le 28 km — 35 km', '');
+    const fautifs = textesFrancais().filter((fragment) => sansSaisie.includes(fragment));
+    expect(fautifs).toEqual([]);
+  });
+
+  it('ponctuation anglaise dans le texte brut et pas d’espace avant « : »', () => {
+    const refuse = buildNotificationEmail('dossier_refuse', PAYLOADS.dossier_refuse, OPTIONS_EN);
+    expect(refuse.text).toContain('Reason: Reçu illisible');
+    expect(refuse.text).toContain('Call the team: +213 555 010 200');
+    expect(refuse.text).toContain('Resume my file:\nhttps://azzel.dz/en/espace-coureur');
+    expect(refuse.html).toContain('Call the team: <a href="tel:+213555010200"');
+  });
+
+  it('dates à l’anglaise, chiffres occidentaux, valeurs non isolées', () => {
+    const j7 = buildNotificationEmail('rappel_j7', PAYLOADS.rappel_j7, OPTIONS_EN);
+    expect(j7.text).toMatch(/26 March 2027|March 26, 2027|Friday/);
+    expect(j7.text).toContain('2027');
+    const preuve = buildNotificationEmail('rappel_preuve', PAYLOADS.rappel_preuve, OPTIONS_EN);
+    expect(preuve.text).toContain('Hi Yani,');
+    expect(preuve.text).toMatch(/March 2027|2027/);
+  });
+
+  it('traduit le nom de l’épreuve par son slug, et garde le nom saisi à défaut', () => {
+    const avecSlug = buildNotificationEmail(
+      'dossier_valide',
+      { prenom: 'Yani', epreuve: 'Le 28 km', epreuveSlug: 'longue' },
+      OPTIONS_EN,
+    );
+    expect(avecSlug.html).toContain(dictionnaire('en').accueil.epreuves.nomLongue);
+    expect(avecSlug.html).not.toContain('Le 28 km');
+    const sansSlug = buildNotificationEmail('dossier_valide', PAYLOADS.dossier_valide, OPTIONS_EN);
+    expect(sansSlug.html).toContain('Le 28 km — 35 km');
+  });
+
+  it('les liens du texte sont aussi dans le HTML et pointent vers /en pour le site, jamais pour l’app coureurs', () => {
+    const inscription = buildNotificationEmail('inscription_recue', PAYLOADS.inscription_recue, OPTIONS_EN);
+    expect(inscription.html).toContain('href="https://azzel.dz/en/espace-coureur"');
+    const j7 = buildNotificationEmail('rappel_j7', PAYLOADS.rappel_j7, OPTIONS_EN);
+    expect(j7.html).toContain('href="https://coureurs.azzel.dz"');
+    expect(j7.html).not.toContain('/en/');
+  });
+
+  it('l’invitation des volontaires reste en français en anglais aussi', () => {
+    const fr = buildNotificationEmail('invitation_volontaire', PAYLOADS.invitation_volontaire, {
+      ...OPTIONS_EN,
+      langue: 'fr',
+    });
+    const en = buildNotificationEmail('invitation_volontaire', PAYLOADS.invitation_volontaire, OPTIONS_EN);
+    expect(en).toEqual(fr);
+  });
+
+  it('code de connexion en anglais : objet, texte et HTML, code de gauche à droite', () => {
+    expect(buildLoginCodeEmailSubject('en')).toBe('Your Azzel sign-in code');
+    expect(buildLoginCodeEmailSubject('en')).not.toBe(buildLoginCodeEmailSubject('fr'));
+    const texte = buildLoginCodeEmailText('654321', 'en');
+    expect(texte).toBe('Your Azzel code: 654321 — valid for 10 minutes.');
+    const html = buildLoginCodeEmailHtml('654321', 'en');
+    expect(html).toContain('<html lang="en">');
+    expect(html).not.toContain('dir=');
+    expect(html).toContain('>654321</td>');
+    expect(html).toContain('Enter this code on the sign-in page:');
+    expect(html).toContain('Hi,');
+    expect(html).not.toContain('Saisis');
+    expect(html).not.toContain('Salut');
   });
 });

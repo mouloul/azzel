@@ -25,14 +25,11 @@ import { readAppUrl } from './app-url';
  *   est échappée : un prénom ne doit pas pouvoir injecter de balises.
  */
 
-/**
- * Langue de rendu d'un e-mail : `fr` ou `ar`. Les gabarits anglais n'existent
- * pas encore (story 13.8) : un compte réglé sur `en` reçoit le français.
- */
-export type LangueEmail = Extract<Langue, 'fr' | 'ar'>;
+/** Langue de rendu d'un e-mail : `fr`, `ar` ou `en` (story 13.8). */
+export type LangueEmail = Extract<Langue, 'fr' | 'ar' | 'en'>;
 
 export function langueEmail(langue: Langue | undefined): LangueEmail {
-  return langue === 'ar' ? 'ar' : 'fr';
+  return langue === 'ar' || langue === 'en' ? langue : 'fr';
 }
 
 /** Textes communs en français : les constantes historiques en dérivent. */
@@ -49,6 +46,15 @@ export const LOGO_EMAIL_PATH = '/charte/logos/aitaissi-logo-email.png';
 
 /** Même PNG avec la marque en arabe, rendu depuis `aitaissi-logo-negatif-ar.svg`. */
 export const LOGO_EMAIL_PATH_AR = '/charte/logos/aitaissi-logo-email-ar.png';
+
+/** Même PNG avec la marque en anglais, rendu depuis `aitaissi-logo-negatif-en.svg`. */
+export const LOGO_EMAIL_PATH_EN = '/charte/logos/aitaissi-logo-email-en.png';
+
+function logoDe(langue: LangueEmail): string {
+  if (langue === 'ar') return LOGO_EMAIL_PATH_AR;
+  if (langue === 'en') return LOGO_EMAIL_PATH_EN;
+  return LOGO_EMAIL_PATH;
+}
 
 /**
  * Isolats bidirectionnels Unicode. Les contenus arabes entourent d'un isolat
@@ -130,7 +136,7 @@ const POLICE_CODE = "ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', mo
 // Texte
 // ---------------------------------------------------------------------------
 
-/** Deux-points : espace avant en français, collé en arabe. */
+/** Deux-points : espace avant en français, collé en arabe et en anglais. */
 function deuxPoints(langue: LangueEmail): string {
   return langue === 'fr' ? ' :' : ':';
 }
@@ -188,6 +194,9 @@ function texteHtml(valeur: string, langue: LangueEmail): string {
     return echappe
       .replace(new RegExp(`${LRI}([^${PDI}]*)${PDI}`, 'g'), '<span dir="ltr">$1</span>')
       .replace(new RegExp(`${FSI}([^${PDI}]*)${PDI}`, 'g'), '<bdi>$1</bdi>');
+  }
+  if (langue === 'en') {
+    return echappe;
   }
   return echappe.replace(/ ([:;!?%»])/g, '&nbsp;$1').replace(/« /g, '«&nbsp;');
 }
@@ -322,7 +331,7 @@ export function rendreEmailHtml(contenu: ContenuEmail, langueDemandee?: Langue):
   const commun = dictionnaire(langue).emails.commun;
   const police = langue === 'ar' ? POLICE_TEXTE_AR : POLICE_TEXTE;
   const policeTitre = langue === 'ar' ? POLICE_TITRE_AR : POLICE_TITRE;
-  const logoUrl = echapperHtml(readAppUrl(langue === 'ar' ? LOGO_EMAIL_PATH_AR : LOGO_EMAIL_PATH));
+  const logoUrl = echapperHtml(readAppUrl(logoDe(langue)));
   const policeBarlow = echapperHtml(
     readAppUrl('/charte/fonts/barlow-condensed-latin-700-normal.woff2'),
   );

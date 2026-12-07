@@ -62,6 +62,22 @@ describe('racine [lang] — langues actives', () => {
     await expect(rendreLang('en')).rejects.toSatisfy(estNotFound);
   });
 
+  it('fr,ar,en : /en servi en anglais, et en proposé dans le sélecteur', async () => {
+    process.env.AZZEL_LANGUES_ACTIVES = 'fr,ar,en';
+    const en = (await rendreLang('en')) as ReactElement<{ langue: string; languesSelecteur: string[] }>;
+    expect(isValidElement(en)).toBe(true);
+    expect(en.props.langue).toBe('en');
+    expect(en.props.languesSelecteur).toEqual(['fr', 'ar', 'en']);
+  });
+
+  it('fr,en : /en servi, /ar reste une 404', async () => {
+    process.env.AZZEL_LANGUES_ACTIVES = 'fr,en';
+    const en = (await rendreLang('en')) as ReactElement<{ langue: string; languesSelecteur: string[] }>;
+    expect(en.props.langue).toBe('en');
+    expect(en.props.languesSelecteur).toEqual(['fr', 'en']);
+    await expect(rendreLang('ar')).rejects.toSatisfy(estNotFound);
+  });
+
   it('segment inconnu : 404', async () => {
     process.env.AZZEL_LANGUES_ACTIVES = 'fr,ar,en';
     await expect(rendreLang('xx')).rejects.toSatisfy(estNotFound);

@@ -374,6 +374,37 @@ describe.skipIf(testUrls === null)(
       expect(await store.findTraduction(orgAId, 'region', 'ar')).toBeNull();
     });
 
+    it('traductions (13.8) : PUT en sert /en/region, repli fr marqué non traduit ailleurs et sans traduction', async () => {
+      const francais = await store.findContenuBySlug(orgAId, 'region');
+      const creee = await updateContenuTraduction(
+        sessionA,
+        'region',
+        'en',
+        { titre: 'Aït Aïssi and the Yakouren forest', corps: 'The village lies at the foot of the mountain.' },
+        { store },
+      );
+      expect(creee).toMatchObject({ slug: 'region', locale: 'en' });
+
+      const pageEn = await getRegionPage({ store }, 'en');
+      expect(pageEn.blocs.find((bloc) => bloc.slug === 'region')).toMatchObject({
+        titre: 'Aït Aïssi and the Yakouren forest',
+        corps: 'The village lies at the foot of the mountain.',
+        traduit: true,
+      });
+      // Les blocs sans traduction anglaise restent en français, marqués non traduits.
+      expect(pageEn.blocs.filter((bloc) => bloc.traduit)).toHaveLength(1);
+      expect(pageEn.blocs.find((bloc) => bloc.slug === 'hebergement')?.traduit).toBe(false);
+      // Arabe et français : inchangés.
+      expect((await getRegionPage({ store }, 'ar')).blocs.every((bloc) => !bloc.traduit)).toBe(true);
+      expect((await getRegionPage({ store })).blocs.find((bloc) => bloc.slug === 'region')).toMatchObject({
+        titre: francais!.titre,
+        traduit: false,
+      });
+
+      await deleteContenuTraduction(sessionA, 'region', 'en', { updatedAt: creee.updatedAt }, { store });
+      expect((await getRegionPage({ store }, 'en')).blocs.every((bloc) => !bloc.traduit)).toBe(true);
+    });
+
     it('traductions : verrou optimiste (409) à l’écriture et à la suppression', async () => {
       const v1 = await updateContenuTraduction(
         sessionA,

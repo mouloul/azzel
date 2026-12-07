@@ -1631,7 +1631,15 @@ describe.skipIf(testUrls === null)('inscriptions — intégration Postgres (base
   // Story 13.6 — décharge et règlement traduits à titre indicatif. Seule la
   // version française fait foi : les versions enregistrées restent françaises,
   // la langue d'affichage se déduit côté serveur.
-  describe('documents traduits (story 13.6)', () => {
+  describe('documents traduits (story 13.6, anglais en 13.8)', () => {
+    async function rejouerMigration(nom: string): Promise<void> {
+      const fichier = path.join(
+        MIGRATION_DIRS.find((dir) => dir.endsWith(path.join('inscriptions', 'migrations'))) ?? '',
+        nom,
+      );
+      await sql.unsafe(await readFile(fichier, 'utf8'));
+    }
+
     async function acceptationLocales(coureurId: string) {
       const rows = await sql`
         SELECT decharge_version, decharge_locale, reglement_version, reglement_locale
@@ -1640,19 +1648,21 @@ describe.skipIf(testUrls === null)('inscriptions — intégration Postgres (base
       return rows[0];
     }
 
-    it('migration 0059 : traductions arabes semées pour la version française en vigueur, RLS forcée', async () => {
+    it('migrations 0059 et 0060 : traductions arabes et anglaises semées pour la version française en vigueur, RLS forcée', async () => {
       const rows = await sql`
         SELECT t.slug, t.locale, t.titre, t.source_version, d.version, length(t.content) AS taille
         FROM document_traduction t
         JOIN document d ON d.organisation_id = t.organisation_id AND d.slug = t.slug
-        ORDER BY t.slug
+        ORDER BY t.slug, t.locale
       `;
       expect(rows.map((row) => [row.slug, row.locale, row.source_version, row.version])).toEqual([
         ['decharge', 'ar', 'v2', 'v2'],
+        ['decharge', 'en', 'v2', 'v2'],
         ['reglement', 'ar', 'v3', 'v3'],
+        ['reglement', 'en', 'v3', 'v3'],
       ]);
       for (const row of rows) {
-        expect(row.titre).toMatch(/[\u0600-\u06FF]/);
+        expect(row.titre).toMatch(row.locale === 'ar' ? /[\u0600-\u06FF]/ : /^[A-Za-z ]+$/);
         expect(Number(row.taille)).toBeGreaterThan(1000);
       }
       const rls = await sql`
@@ -1662,6 +1672,34 @@ describe.skipIf(testUrls === null)('inscriptions — intégration Postgres (base
       // Rôle applicatif sans organisation courante : aucune ligne visible.
       const sansOrganisation = await app`SELECT count(*)::int AS n FROM document_traduction`;
       expect(sansOrganisation[0]?.n).toBe(0);
+    });
+
+    it('migration 0060 : textes anglais exacts, rejouable, et non semée si le français a changé', async () => {
+      const lire = () => sql`
+        SELECT slug, titre, content FROM document_traduction WHERE locale = 'en' ORDER BY slug
+      `;
+      const [decharge, reglement] = await lire();
+      expect(decharge?.slug).toBe('decharge');
+      expect(decharge?.titre).toBe('Health Waiver and Acceptance of Risks');
+      expect(decharge?.content).toContain('HEALTH WAIVER AND ACCEPTANCE OF RISKS');
+      expect(decharge?.content).not.toMatch(/[\u0600-\u06FF]/);
+      expect(reglement?.titre).toBe('Internal Rules');
+      expect(reglement?.content).toContain('INTERNAL RULES');
+      expect(reglement?.content).not.toMatch(/[\u0600-\u06FF]/);
+      // Rejouée : rien n'est dupliqué ni réécrit.
+      await rejouerMigration('0060_documents_traductions_en.sql');
+      expect(await lire()).toEqual([decharge, reglement]);
+      // Français retouché depuis : la traduction n'est pas semée à tort.
+      await sql`DELETE FROM document_traduction WHERE locale = 'en'`;
+      await sql`UPDATE document SET version = 'v4' WHERE slug = 'reglement'`;
+      try {
+        await rejouerMigration('0060_documents_traductions_en.sql');
+        expect((await lire()).map((row) => row.slug)).toEqual(['decharge']);
+      } finally {
+        await sql`UPDATE document SET version = 'v3' WHERE slug = 'reglement'`;
+        await rejouerMigration('0060_documents_traductions_en.sql');
+      }
+      expect((await lire()).map((row) => row.slug)).toEqual(['decharge', 'reglement']);
     });
 
     it('migration 0059 : langues et slugs contraints, une traduction par (organisation, slug, langue)', async () => {
@@ -1687,11 +1725,7 @@ describe.skipIf(testUrls === null)('inscriptions — intégration Postgres (base
       `;
       expect((await acceptationLocales(summary.id))?.decharge_locale).toBeNull();
 
-      const fichier = path.join(
-        MIGRATION_DIRS.find((dir) => dir.endsWith(path.join('inscriptions', 'migrations'))) ?? '',
-        '0059_documents_traductions.sql',
-      );
-      await sql.unsafe(await readFile(fichier, 'utf8'));
+      await rejouerMigration('0059_documents_traductions.sql');
 
       expect(await acceptationLocales(summary.id)).toEqual({
         decharge_version: 'v1',
@@ -1700,8 +1734,9 @@ describe.skipIf(testUrls === null)('inscriptions — intégration Postgres (base
         reglement_locale: 'fr',
       });
       // Rejouée : toujours une traduction par document, aucune dupliquée.
+      await rejouerMigration('0060_documents_traductions_en.sql');
       const total = await sql`SELECT count(*)::int AS n FROM document_traduction`;
-      expect(total[0]?.n).toBe(2);
+      expect(total[0]?.n).toBe(4);
       // Dossier non accepté : langue vide.
       const autre = await submitInscription(await createSession(), validInput(), { store });
       expect((await acceptationLocales(autre.id))?.reglement_locale).toBeNull();
@@ -1779,20 +1814,64 @@ describe.skipIf(testUrls === null)('inscriptions — intégration Postgres (base
           reglement_locale: 'fr',
         });
       } finally {
-        await sql.unsafe(
-          await readFile(
-            path.join(
-              MIGRATION_DIRS.find((dir) => dir.endsWith(path.join('inscriptions', 'migrations'))) ?? '',
-              '0059_documents_traductions.sql',
-            ),
-            'utf8',
-          ),
-        );
+        await rejouerMigration('0059_documents_traductions.sql');
+        await rejouerMigration('0060_documents_traductions_en.sql');
       }
     });
 
+    it('page en, traductions à jour : traduction anglaise jointe, texte français conservé', async () => {
+      const session = await createSession();
+      const state = await getAcceptancesState(session, { store }, 'en');
+      expect(state.documents.map((d) => [d.slug, d.version, d.traduction?.langue])).toEqual([
+        ['decharge', 'v2', 'en'],
+        ['reglement', 'v3', 'en'],
+      ]);
+      expect(state.documents[0]?.content).toContain('TRAIL AÏT AÏSSI');
+      expect(state.documents[0]?.traduction?.titre).toBe('Health Waiver and Acceptance of Risks');
+      expect(state.documents[0]?.traduction?.content).toContain('I acknowledge and accept');
+    });
+
+    it('page en, traduction périmée : français seul pour ce document', async () => {
+      const session = await createSession();
+      await sql`UPDATE document SET version = 'v4' WHERE slug = 'reglement'`;
+      const state = await getAcceptancesState(session, { store }, 'en');
+      expect(state.documents.find((d) => d.slug === 'decharge')?.traduction?.langue).toBe('en');
+      expect(state.documents.find((d) => d.slug === 'reglement')?.traduction).toBeUndefined();
+    });
+
+    it('acceptation sous en, traductions à jour : versions françaises, langue en', async () => {
+      const session = await createSession();
+      const summary = await submitInscription(session, validInput(), { store });
+      const result = await acceptDocuments(
+        session,
+        { decharge: true, reglement: true, langue: 'en' },
+        { store },
+      );
+      expect(result.decharge.version).toBe('v2');
+      expect(result.reglement.version).toBe('v3');
+      expect(await acceptationLocales(summary.id)).toEqual({
+        decharge_version: 'v2',
+        decharge_locale: 'en',
+        reglement_version: 'v3',
+        reglement_locale: 'en',
+      });
+    });
+
+    it('acceptation sous en, traduction périmée : français pour ce document seulement', async () => {
+      const session = await createSession();
+      const summary = await submitInscription(session, validInput(), { store });
+      await sql`UPDATE document SET version = 'v4' WHERE slug = 'reglement'`;
+      await acceptDocuments(session, { decharge: true, reglement: true, langue: 'en' }, { store });
+      expect(await acceptationLocales(summary.id)).toEqual({
+        decharge_version: 'v2',
+        decharge_locale: 'en',
+        reglement_version: 'v4',
+        reglement_locale: 'fr',
+      });
+    });
+
     it('langue falsifiée ou champ locale du client : traités comme fr', async () => {
-      for (const corps of [{ langue: 'xx' }, { langue: 'en' }, { locale: 'ar', decharge_locale: 'ar' }]) {
+      for (const corps of [{ langue: 'xx' }, { locale: 'ar', decharge_locale: 'ar' }]) {
         const session = await createSession();
         const summary = await submitInscription(session, validInput(), { store });
         await acceptDocuments(session, { decharge: true, reglement: true, ...corps }, { store });

@@ -20,6 +20,7 @@ import { fragmentsFrancaisPresents } from '@/test/textes-interface';
 
 const PARAMS_FR = Promise.resolve({ lang: 'fr' });
 const PARAMS_AR = Promise.resolve({ lang: 'ar' });
+const PARAMS_EN = Promise.resolve({ lang: 'en' });
 
 const BLOCS = [
   {
@@ -254,5 +255,44 @@ describe('page /region — contenus traduits (13.7)', () => {
     expect(await rendu(BLOCS_MIXTES.map((bloc) => ({ ...bloc, titre: bloc.titre, corps: bloc.corps })))).not.toContain(
       'lang="fr"',
     );
+  });
+});
+
+describe('page /region — contenus traduits en anglais (13.8)', () => {
+  const BLOCS_EN = [
+    { slug: 'region', titre: 'The region', corps: 'English text about the village.', traduit: true },
+    { slug: 'hebergement', titre: 'Hébergement', corps: 'Ou dormir au village.', traduit: false },
+  ];
+
+  async function renduEn(blocs: unknown[]): Promise<string> {
+    contenusServiceMock.getRegionPage.mockResolvedValue({ blocs });
+    const flux = await renderToReadableStream(<RegionPage params={PARAMS_EN} />);
+    return await new Response(flux).text();
+  }
+
+  it('la langue en est transmise au service', async () => {
+    await renduEn(BLOCS_EN);
+    expect(contenusServiceMock.getRegionPage).toHaveBeenLastCalledWith({}, 'en');
+  });
+
+  it('/en : bloc traduit affiché sans marque, bloc sans traduction en français marqué lang="fr" dir="ltr"', async () => {
+    const html = await renduEn(BLOCS_EN);
+    const sections = html.match(/<section[^>]*aa-region-section[^>]*>/g) ?? [];
+    expect(sections).toHaveLength(2);
+    expect(sections[0]).not.toContain('lang=');
+    expect(sections[0]).not.toContain('dir=');
+    expect(sections[1]).toContain('lang="fr"');
+    expect(sections[1]).toContain('dir="ltr"');
+    expect(html).toContain('English text about the village.');
+    expect(html).toContain('Ou dormir au village.');
+  });
+
+  it('/en : tous les blocs traduits, aucune marque lang="fr" sur les blocs', async () => {
+    const html = await renduEn(BLOCS_EN.map((bloc) => ({ ...bloc, traduit: true })));
+    const sections = html.match(/<section[^>]*aa-region-section[^>]*>/g) ?? [];
+    expect(sections).toHaveLength(2);
+    for (const section of sections) {
+      expect(section).not.toContain('lang="fr"');
+    }
   });
 });
